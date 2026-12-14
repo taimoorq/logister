@@ -58,11 +58,34 @@ Expired months usually are not empty. Error events stay while their group is ope
 bin/rails logister:postgres:partitioning:expired
 ```
 
-`compact` means the partition has at least 256 MB of estimated reclaimable space. Compaction runs `VACUUM (FULL, ANALYZE)` on one partition. It writes a copy of only the live rows, so it needs free disk space for that copy and its indexes. While it reads the old file, it holds an `ACCESS EXCLUSIVE` lock on that partition. Queries that cannot rule out the month wait until it finishes, for example lookups by error group, and foreign-key checks when the projector records new error occurrences. That is why it runs only in the nightly window, with a short lock timeout and a statement timeout.
+`compact` means the partition has at least 256 MB of estimated reclaimable space. Compaction runs `VACUUM (FULL, ANALYZE)` on one partition. It writes a copy of only the live rows, so it needs free disk space for that copy and its indexes. While it reads the old file, it holds an `ACCESS EXCLUSIVE` lock on that partition.
+
+### Each compaction is a short Logister outage
+
+While a partition is being rewritten, Logister stops answering requests, ingest included. The outage lasts as long as the rewrite. That is up to the statement timeout, which is 10 minutes by default for the nightly job.
+
+Every query that cannot rule out the locked month waits until the rewrite ends. That includes the ingest path itself. New events are written to the current month, but before the insert, ingest checks for a duplicate by project and client UUID, with no `occurred_at`. For example, `IngestEventPersistence#existing_event` falls back to `project.ingest_events.find_by(uuid: ...)`. PostgreSQL cannot skip any partition for that lookup, so it waits on the locked one. Waiting ingest requests then fill every web server thread. Pages, the API and `/up` all stop responding, even though `/up` does not touch the database. Lookups by error group, and the projector's foreign-key checks when it records new error occurrences, wait too.
+
+Measured on a hosted instance on 2026-12-14. Five expired partitions, about 20.6 GB in total, were compacted one at a time with a 5-second lock timeout:
+
+| Partition | Rewrite time |
+| --- | ---: |
+| 2026_06 | 37 s |
+| 2026_08 | 42 s |
+| 2026_05 | 43 s |
+| 2026_09 | 78 s |
+| 2026_07 | 116 s |
+
+- Rewrite time grows with the size of the old file. The rows kept are few, so their number hardly matters.
+- `/up` was probed every 5 seconds with a 10-second timeout. It timed out on 13 of 42 probes, during four of the five rewrites. The worst was 6 of 12 during the 116-second rewrite. The 37-second rewrite caused none.
+- Logister answered again as soon as each rewrite finished. No errors were logged, and ingest returned 201 and 202 responses afterwards.
+- The five rewrites returned about 20.5 GB: the volume went from 84% to 64% used. WAL stayed at 1.9 GB.
+
+Clients that send telemetry asynchronously are not slowed down by the stall, but they can lose events during it. For example, an SDK with a 2-second request timeout and a 1,000-event queue sees its requests time out while a rewrite runs. It drops events once its queue fills. Synchronous clients wait or fail for the same period. Choose a window when your applications send the least, and lower `LOGISTER_PARTITION_COMPACTION_MAX_SECONDS` to shorten the worst case. A partition that cannot be rewritten in that time is then skipped as `statement_timeout`, and you can compact it by hand.
 
 ### Compacting a partition by hand
 
-Use the manual task when nightly reclamation is turned off, or for a partition it skipped as `rewrite_too_large` or `statement_timeout`. Run it in a quiet window, one partition at a time, after retention has finished deleting from that month:
+Use the manual task when nightly reclamation is turned off, or for a partition it skipped as `rewrite_too_large` or `statement_timeout`. It causes the same [outage](#each-compaction-is-a-short-logister-outage) for as long as the rewrite runs, up to its `STATEMENT_TIMEOUT`. Run it in a quiet window, one partition at a time, after retention has finished deleting from that month:
 
 ```sh
 bin/rails "logister:postgres:partitioning:compact[ingest_events_partitioned_2026_05]"
@@ -76,7 +99,7 @@ The first command is a dry run that prints the partition size, the estimated rec
 
 `PostgresStorageReclamationJob` runs once a night on the `maintenance` queue, at the start of `LOGISTER_STORAGE_RECLAMATION_WINDOW` (default `00:45-01:45` UTC). It ends at least 15 minutes before the 02:00 retention sweep, and it does no work outside the window. Each run does two steps, in this order:
 
-1. **Compact expired partitions.** It compacts at most `LOGISTER_PARTITION_COMPACTION_PER_RUN` partitions (default 1) whose recommended action is `compact`, starting with the one that has the most reclaimable space. It reads the candidate list again before each partition.
+1. **Compact expired partitions.** It compacts at most `LOGISTER_PARTITION_COMPACTION_PER_RUN` partitions (default 1) whose recommended action is `compact`, starting with the one that has the most reclaimable space. It reads the candidate list again before each partition. Each compaction is a [short Logister outage](#each-compaction-is-a-short-logister-outage), ingest included, for as long as the rewrite runs.
 2. **Prune the retired ledger backlog.** It deletes outbox and delivery rows of sources that retention already retired, in batches of 500, up to `LOGISTER_LEDGER_PRUNE_ROWS_PER_RUN` rows (default 1,000,000). The next night continues from where this one stopped. See [Signal-specific replay buffers](#signal-specific-replay-buffers).
 
 Only one run works at a time: a second run that cannot take the reclamation advisory lock is held as `already_running`.
@@ -84,7 +107,7 @@ Only one run works at a time: a second run that cannot take the reclamation advi
 | Guard | Applies to | Behavior |
 | --- | --- | --- |
 | Quiet window | Both steps | No compaction starts with less than 5 minutes left. A rewrite's `statement_timeout` is the smaller of `LOGISTER_PARTITION_COMPACTION_MAX_SECONDS` (default 600) and the time left in the window, less 2 minutes. The ledger step stops between batches at the same point. |
-| Lock timeout | Compaction | `VACUUM FULL` waits at most 3 seconds for its lock. If another session holds the partition, the run skips it (`lock_unavailable`) and tries the next candidate. |
+| Lock timeout | Compaction | `VACUUM FULL` waits at most 3 seconds for its lock, and new queries on that partition queue behind it meanwhile. If another session holds the partition, the run skips it (`lock_unavailable`) and tries the next candidate. |
 | Statement timeout | Compaction | A rewrite that times out is rolled back. The run stops compacting, and that partition is skipped as `recent_timeout` for 7 days. |
 | Retention activity | Both steps | Compaction is held while any non-dry-run retention run is queued, running, waiting or retrying (`retention_active`), because it may still delete rows from expired months. The ledger step waits only while a run is `running`, and stops between batches if one starts. |
 | Rewrite size | Compaction | A partition whose estimated rewrite (live rows × 2 KB, at most its size) exceeds `LOGISTER_PARTITION_COMPACTION_MAX_REWRITE_MB` (default 1024) is skipped as `rewrite_too_large`. |
@@ -100,7 +123,7 @@ Set `LOGISTER_POSTGRES_DISK_LIMIT_MB` to the used size at which the volume stops
 | `LOGISTER_STORAGE_RECLAMATION_WINDOW` | `00:45-01:45` | Daily UTC window, `HH:MM-HH:MM`, at most 6 hours, and it may cross midnight. The job is scheduled at its start. Restart workers after changing it. |
 | `LOGISTER_PARTITION_COMPACTION_PER_RUN` | 1 | Partitions compacted per night. `0` turns off compaction. |
 | `LOGISTER_PARTITION_COMPACTION_MAX_REWRITE_MB` | 1024 | Largest estimated rewrite done automatically. |
-| `LOGISTER_PARTITION_COMPACTION_MAX_SECONDS` | 600 | Longest statement timeout for one rewrite. |
+| `LOGISTER_PARTITION_COMPACTION_MAX_SECONDS` | 600 | Longest statement timeout for one rewrite, and so the longest outage it can cause. |
 | `LOGISTER_LEDGER_PRUNE_ROWS_PER_RUN` | 1000000 | Retired outbox rows scanned per night. `0` turns off the ledger step. |
 | `LOGISTER_STORAGE_RECLAMATION_WAL_BUDGET_MB` | 4096 | WAL the cluster may write during one run. |
 | `LOGISTER_STORAGE_RECLAMATION_MAX_RETAINED_WAL_MB` | 4096 | WAL held by replication slots above which the run holds. |

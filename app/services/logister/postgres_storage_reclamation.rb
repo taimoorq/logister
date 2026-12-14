@@ -12,7 +12,12 @@ module Logister
   #    retired, continuing from where the previous night stopped.
   #
   # Each step checks its guards before it starts and between units of work,
-  # and stops at the first limit it reaches. Nothing here waits on a lock.
+  # and stops at the first limit it reaches. A second run does not queue: the
+  # run lock is a try-lock. VACUUM FULL waits at most COMPACTION_LOCK_TIMEOUT
+  # for its lock. Once it holds the lock, every query that reads the
+  # partition waits for the rewrite, ingest's duplicate lookup included, so
+  # Logister stops answering for as long as the rewrite runs. Ledger batches
+  # take ordinary row locks, in the same order as retention.
   class PostgresStorageReclamation
     EVENT_NAME = "postgres_storage_reclamation.logister"
     ADVISORY_LOCK_KEY = "logister:postgres_storage_reclamation"

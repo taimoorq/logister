@@ -251,10 +251,14 @@ module Logister
     end
 
     # VACUUM FULL rewrites only the live rows, but holds an ACCESS EXCLUSIVE
-    # lock on the partition while it reads the whole old heap. Queries that
-    # cannot prune this month wait during the rewrite, so it runs only in a
-    # quiet window: nightly from PostgresStorageReclamation, with a short lock
-    # timeout and a statement timeout, or by an operator.
+    # lock on the partition while it reads the whole old heap. Every query
+    # that cannot prune this month waits for the rewrite. That includes
+    # ingest: IngestEventPersistence#existing_event looks an event up by
+    # project and client UUID without occurred_at. Waiting ingest requests
+    # fill every web thread, so Logister stops answering until the rewrite
+    # ends (37 to 116 seconds per partition when measured). It runs
+    # only in a quiet window: nightly from PostgresStorageReclamation, with a
+    # short lock timeout and a statement timeout, or by an operator.
     def compact_partition(partition_name, now: Time.current, dry_run: true, lock_timeout: "5s",
                           statement_timeout: "30min")
       name = qualified_partition_name(partition_name)

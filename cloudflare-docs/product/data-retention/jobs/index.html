@@ -62,7 +62,8 @@ bin/rails logister:postgres:reclaim_storage
 
 # Run one pass now, inside the window.
 DRY_RUN=false CONFIRM=reclaim bin/rails logister:postgres:reclaim_storage</code></pre></div>
-              <p>Each run logs a <code>postgres_storage_reclamation</code> line. Skips that need a person, such as <code>rewrite_too_large</code>, <code>statement_timeout</code>, <code>wal_retention_high</code>, or <code>disk_headroom</code>, also log <code>postgres storage reclamation needs operator attention</code>. While compaction rewrites a partition, error-group pages and new error occurrences wait for it, so keep the window in your quietest hour.</p>
+              <p>Each run logs a <code>postgres_storage_reclamation</code> line. Skips that need a person, such as <code>rewrite_too_large</code>, <code>statement_timeout</code>, <code>wal_retention_high</code>, or <code>disk_headroom</code>, also log <code>postgres storage reclamation needs operator attention</code>.</p>
+              <div class="note warn"><h4>Each compaction is a short outage</h4><p>While a partition is rewritten, Logister stops answering, ingest included, until the rewrite ends: up to <code>LOGISTER_PARTITION_COMPACTION_MAX_SECONDS</code>, 10 minutes by default. Ingest checks for duplicate events by project and client UUID without a timestamp, so that lookup waits on the locked partition, and the waiting requests fill every web thread. On a hosted instance, rewriting five partitions of about 20.6 GB in total took 37 to 116 seconds each, and <code>/up</code> timed out on 13 of 42 probes. Logister recovered as soon as each rewrite ended. Asynchronous SDK clients are not slowed down, but those with short timeouts can drop events during the stall. Keep the window in the hour when your applications send the least.</p></div>
             </section>
             <section class="section">
               <p class="eyebrow">Worker topology</p>
