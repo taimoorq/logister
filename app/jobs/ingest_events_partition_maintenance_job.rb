@@ -29,7 +29,11 @@ class IngestEventsPartitionMaintenanceJob < ApplicationJob
     candidates = partitioning.compaction_candidates
     if candidates.any?
       summary = candidates.map { |partition| partition.slice(:name, :total_bytes, :estimated_reclaimable_bytes) }
-      Rails.logger.warn("ingest event partitions need operator compaction: #{summary.to_json}")
+      if Logister::PostgresStorageReclamation::Settings.from_env.enabled?
+        Rails.logger.info("ingest event partitions awaiting nightly compaction: #{summary.to_json}")
+      else
+        Rails.logger.warn("ingest event partitions need operator compaction: #{summary.to_json}")
+      end
     end
   ensure
     reschedule_sidekiq_recurring_job

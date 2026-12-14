@@ -87,6 +87,26 @@ RSpec.describe Logister::TelemetryLedgerCleanup, type: :model do
     expect(failed_delivery.reload).to be_terminal_failed
   end
 
+  it "bounds the backlog sweep by an upper id and a caller's continue check" do
+    first, second, third = Array.new(3) do
+      key, delivery = ledger(status: :completed)
+      key.update!(source_retired_at: now)
+      delivery.telemetry_outbox_event_id
+    end
+    checks = 0
+
+    capped = described_class.prune_retired_backlog(limit: 10, through_id: second, dry_run: false)
+    stopped = described_class.prune_retired_backlog(
+      limit: 10, after_id: capped.fetch(:next_after_id), dry_run: false, continue_if: -> { (checks += 1) < 1 }
+    )
+    rest = described_class.prune_retired_backlog(limit: 10, after_id: capped.fetch(:next_after_id), dry_run: false)
+
+    expect(capped).to include(pruned_outbox_events: 2, next_after_id: second, exhausted: true)
+    expect(stopped).to include(scanned_outbox_events: 0, next_after_id: second, exhausted: false)
+    expect(rest).to include(pruned_outbox_events: 1, next_after_id: third, exhausted: true)
+    expect(TelemetryOutboxEvent.where(id: [ first, second, third ])).to be_empty
+  end
+
   def ledger(status:)
     event = create(:ingest_event, :metric, occurred_at: now)
     key = TelemetryIdempotencyKey.create!(

@@ -19,7 +19,8 @@ module Logister
       GooglePlayImportSweepJob,
       IngestEventsPartitionMaintenanceJob,
       ClickhouseCoverageSealerJob,
-      TelemetryLedgerCleanupJob
+      TelemetryLedgerCleanupJob,
+      PostgresStorageReclamationJob
     ].freeze
 
     def self.install!(now = Time.current)

@@ -204,7 +204,7 @@ module Logister
     # hot-event cutoff. Retention deletes rows but never returns a partition's
     # disk space, and error events for open or retained groups can stay in an
     # expired month indefinitely. Empty partitions are dropped; sparse ones are
-    # reported for an operator-approved compaction.
+    # compacted by PostgresStorageReclamation in its nightly window.
     def expired_partitions(now: Time.current)
       return [] unless post_cutover?
 
@@ -252,8 +252,9 @@ module Logister
 
     # VACUUM FULL rewrites only the live rows, but holds an ACCESS EXCLUSIVE
     # lock on the partition while it reads the whole old heap. Queries that
-    # cannot prune this month wait during the rewrite, so this stays an
-    # operator action for a quiet window.
+    # cannot prune this month wait during the rewrite, so it runs only in a
+    # quiet window: nightly from PostgresStorageReclamation, with a short lock
+    # timeout and a statement timeout, or by an operator.
     def compact_partition(partition_name, now: Time.current, dry_run: true, lock_timeout: "5s",
                           statement_timeout: "30min")
       name = qualified_partition_name(partition_name)
@@ -263,7 +264,8 @@ module Logister
       end
 
       plan = partition.slice(
-        :name, :month, :total_bytes, :estimated_live_rows, :estimated_reclaimable_bytes, :recommended_action
+        :name, :month, :total_bytes, :estimated_live_rows, :estimated_reclaimable_bytes, :estimated_rewrite_bytes,
+        :recommended_action
       )
       return plan.merge(dry_run: true) if dry_run
 
@@ -417,6 +419,8 @@ module Logister
       from = Time.find_zone("UTC").parse(bounds[1])
       total_bytes = row.fetch("total_bytes").to_i
       live_rows = row.fetch("estimated_live_rows").to_i
+      # What a VACUUM FULL would write: the live rows and their indexes.
+      rewrite_bytes = [ live_rows * ESTIMATED_BYTES_PER_LIVE_ROW, total_bytes ].min
       {
         name: name,
         month: from.strftime("%Y-%m"),
@@ -425,7 +429,8 @@ module Logister
         heap_bytes: row.fetch("heap_bytes").to_i,
         total_bytes: total_bytes,
         estimated_live_rows: live_rows,
-        estimated_reclaimable_bytes: [ total_bytes - (live_rows * ESTIMATED_BYTES_PER_LIVE_ROW), 0 ].max
+        estimated_reclaimable_bytes: total_bytes - rewrite_bytes,
+        estimated_rewrite_bytes: rewrite_bytes
       }
     end
 

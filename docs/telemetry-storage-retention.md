@@ -50,15 +50,19 @@ Transient ClickHouse failures open a cache-backed circuit after the configured t
 
 Retention deletes rows, but a past month's partition keeps its disk space: new events go to the current month, so the freed space is never reused. A monthly partition is *expired* once its whole range is older than the longest hot-event retention window of any project (at least the 30-day default), plus one day.
 
-The same daily job detaches and drops an expired partition when it is empty. It takes a short `ACCESS EXCLUSIVE` lock on `ingest_events` (2-second lock timeout), rechecks that the partition is empty while holding it, and skips the month until the next run if the lock is busy. `DETACH PARTITION` also refuses a partition that error occurrences, error groups, or check-in monitors still reference.
+The same daily job, at 00:20 UTC, detaches and drops an expired partition when it is empty. It takes a short `ACCESS EXCLUSIVE` lock on `ingest_events` (2-second lock timeout), rechecks that the partition is empty while holding it, and skips the month until the next run if the lock is busy. `DETACH PARTITION` also refuses a partition that error occurrences, error groups, or check-in monitors still reference.
 
-Expired months usually are not empty. Error events stay while their group is open, and closed groups are kept forever unless the project sets an error retention window. The job logs `ingest event partitions need operator compaction` when an expired partition looks mostly empty (estimated reclaimable space of at least 256 MB). List expired partitions and the recommended action (`drop`, `compact`, `keep`, or `wait_for_retention` while a retention run is still active and may delete more rows from those months):
+Expired months usually are not empty. Error events stay while their group is open, and closed groups are kept forever unless the project sets an error retention window. Error occurrences, error groups and check-in monitors reference those rows, so the partition cannot be dropped. Compacting it keeps them and returns the rest of the file. The nightly [storage reclamation](#nightly-storage-reclamation) job does this automatically. List expired partitions and the recommended action (`drop`, `compact`, `keep`, or `wait_for_retention` while a retention run is still active and may delete more rows from those months):
 
 ```sh
 bin/rails logister:postgres:partitioning:expired
 ```
 
-Compaction runs `VACUUM (FULL, ANALYZE)` on one partition. It writes a copy of only the live rows, so it needs free disk space for that copy and its indexes. While it reads the old file, it holds an `ACCESS EXCLUSIVE` lock on that partition. Queries that cannot rule out the month (for example lookups by error group or foreign-key checks for new error occurrences) wait until it finishes. Run it in a quiet window, one partition at a time, after retention has finished deleting from that month:
+`compact` means the partition has at least 256 MB of estimated reclaimable space. Compaction runs `VACUUM (FULL, ANALYZE)` on one partition. It writes a copy of only the live rows, so it needs free disk space for that copy and its indexes. While it reads the old file, it holds an `ACCESS EXCLUSIVE` lock on that partition. Queries that cannot rule out the month wait until it finishes, for example lookups by error group, and foreign-key checks when the projector records new error occurrences. That is why it runs only in the nightly window, with a short lock timeout and a statement timeout.
+
+### Compacting a partition by hand
+
+Use the manual task when nightly reclamation is turned off, or for a partition it skipped as `rewrite_too_large` or `statement_timeout`. Run it in a quiet window, one partition at a time, after retention has finished deleting from that month:
 
 ```sh
 bin/rails "logister:postgres:partitioning:compact[ingest_events_partitioned_2026_05]"
@@ -66,7 +70,60 @@ DRY_RUN=false CONFIRM=compact LOCK_TIMEOUT=5s STATEMENT_TIMEOUT=30min \
   bin/rails "logister:postgres:partitioning:compact[ingest_events_partitioned_2026_05]"
 ```
 
-The first command is a dry run that prints the partition size and estimated reclaimable bytes. The task refuses partitions that are not expired. Plan one compaction per month in the maintenance window, because each month leaves a sparse partition behind once retention catches up.
+The first command is a dry run that prints the partition size, the estimated reclaimable bytes and the estimated rewrite size. The task refuses partitions that are not expired.
+
+### Nightly storage reclamation
+
+`PostgresStorageReclamationJob` runs once a night on the `maintenance` queue, at the start of `LOGISTER_STORAGE_RECLAMATION_WINDOW` (default `00:45-01:45` UTC). It ends at least 15 minutes before the 02:00 retention sweep, and it does no work outside the window. Each run does two steps, in this order:
+
+1. **Compact expired partitions.** It compacts at most `LOGISTER_PARTITION_COMPACTION_PER_RUN` partitions (default 1) whose recommended action is `compact`, starting with the one that has the most reclaimable space. It reads the candidate list again before each partition.
+2. **Prune the retired ledger backlog.** It deletes outbox and delivery rows of sources that retention already retired, in batches of 500, up to `LOGISTER_LEDGER_PRUNE_ROWS_PER_RUN` rows (default 1,000,000). The next night continues from where this one stopped. See [Signal-specific replay buffers](#signal-specific-replay-buffers).
+
+Only one run works at a time: a second run that cannot take the reclamation advisory lock is held as `already_running`.
+
+| Guard | Applies to | Behavior |
+| --- | --- | --- |
+| Quiet window | Both steps | No compaction starts with less than 5 minutes left. A rewrite's `statement_timeout` is the smaller of `LOGISTER_PARTITION_COMPACTION_MAX_SECONDS` (default 600) and the time left in the window, less 2 minutes. The ledger step stops between batches at the same point. |
+| Lock timeout | Compaction | `VACUUM FULL` waits at most 3 seconds for its lock. If another session holds the partition, the run skips it (`lock_unavailable`) and tries the next candidate. |
+| Statement timeout | Compaction | A rewrite that times out is rolled back. The run stops compacting, and that partition is skipped as `recent_timeout` for 7 days. |
+| Retention activity | Both steps | Compaction is held while any non-dry-run retention run is queued, running, waiting or retrying (`retention_active`), because it may still delete rows from expired months. The ledger step waits only while a run is `running`, and stops between batches if one starts. |
+| Rewrite size | Compaction | A partition whose estimated rewrite (live rows × 2 KB, at most its size) exceeds `LOGISTER_PARTITION_COMPACTION_MAX_REWRITE_MB` (default 1024) is skipped as `rewrite_too_large`. |
+| WAL budget | Both steps | The run stops at `LOGISTER_STORAGE_RECLAMATION_WAL_BUDGET_MB` (default 4096) of WAL written by the whole cluster since it started. A compaction is not started if twice its rewrite would cross the budget. |
+| WAL retention | Both steps | When a replication slot holds back more than `LOGISTER_STORAGE_RECLAMATION_MAX_RETAINED_WAL_MB` (default 4096) of WAL, for example behind a lagging replica, compaction is held and the ledger step stops (`wal_retention_high`). |
+| Disk limit | Both steps | Only when `LOGISTER_POSTGRES_DISK_LIMIT_MB` is set. Used space is the size of the default tablespace (every database on the cluster) plus the WAL directory, or `max_wal_size` if the role cannot list it. A compaction needs room for three times its rewrite plus 1 GB. The ledger step needs room for the rest of the WAL budget plus 1 GB. Otherwise the run skips or holds with `disk_headroom`, or `disk_usage_unknown` if the size cannot be read. |
+
+Set `LOGISTER_POSTGRES_DISK_LIMIT_MB` to the used size at which the volume stops accepting writes. For example, a 100 GB volume that turns read-only at 90% has a limit of `92160`. The database role reads every database's size through `pg_tablespace_size('pg_default')`. Without the limit, the rewrite-size and WAL guards still bound each run.
+
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| `LOGISTER_STORAGE_RECLAMATION` | `auto` | Set to `off` to turn off both steps. The partition maintenance job then logs `need operator compaction` again. |
+| `LOGISTER_STORAGE_RECLAMATION_WINDOW` | `00:45-01:45` | Daily UTC window, `HH:MM-HH:MM`, at most 6 hours, and it may cross midnight. The job is scheduled at its start. Restart workers after changing it. |
+| `LOGISTER_PARTITION_COMPACTION_PER_RUN` | 1 | Partitions compacted per night. `0` turns off compaction. |
+| `LOGISTER_PARTITION_COMPACTION_MAX_REWRITE_MB` | 1024 | Largest estimated rewrite done automatically. |
+| `LOGISTER_PARTITION_COMPACTION_MAX_SECONDS` | 600 | Longest statement timeout for one rewrite. |
+| `LOGISTER_LEDGER_PRUNE_ROWS_PER_RUN` | 1000000 | Retired outbox rows scanned per night. `0` turns off the ledger step. |
+| `LOGISTER_STORAGE_RECLAMATION_WAL_BUDGET_MB` | 4096 | WAL the cluster may write during one run. |
+| `LOGISTER_STORAGE_RECLAMATION_MAX_RETAINED_WAL_MB` | 4096 | WAL held by replication slots above which the run holds. |
+| `LOGISTER_POSTGRES_DISK_LIMIT_MB` | unset | Used size at which the database volume stops accepting writes. |
+
+Each run logs one `postgres_storage_reclamation {...}` line and emits the `postgres_storage_reclamation.logister` notification with the same result. A skip or hold that needs a person, such as `rewrite_too_large`, `statement_timeout`, `recent_timeout`, `wal_retention_high`, `disk_headroom` or `disk_usage_unknown`, also logs `postgres storage reclamation needs operator attention`. Holds such as `retention_active`, `outside_window` or `pass_complete` are expected and logged only in the run line.
+
+See what tonight's run would do, from any time of day:
+
+```sh
+bin/rails logister:postgres:reclaim_storage
+```
+
+The dry run evaluates every guard, names the partition it would compact, and counts up to 5,000 retired ledger rows without deleting them or moving the cursor. To run one pass now, during an approved maintenance window:
+
+```sh
+DRY_RUN=false CONFIRM=reclaim bin/rails logister:postgres:reclaim_storage
+DRY_RUN=false CONFIRM=reclaim IGNORE_WINDOW=true bin/rails logister:postgres:reclaim_storage
+```
+
+The first form refuses outside the configured window. With `IGNORE_WINDOW=true`, the pass gets the window's length from now. Every other guard still applies.
+
+The ledger cursor and the 7-day timeout marks are kept in Sidekiq's Redis under `logister:postgres_storage_reclamation:state` for 120 days. If they are lost, the next run starts a new pass from the first outbox row, which repeats no deletes.
 
 ## PostgreSQL analytical transition runbook
 
@@ -131,14 +188,16 @@ These are initial hosted-service targets after 30 consecutive days of complete w
 
 Keep idempotency keys and their immutable acceptance metadata for their separate 120-day retry horizon even when the hot source buffer is shorter, and retain projection watermarks for at least the longest user-query and reconciliation window. Retention locks each idempotency key, outbox, delivery set, and source in order; source deletion commits with `source_retired_at`, so a later retry can return its accepted identifiers from the key's acceptance metadata while delivery repair refuses to create work that requires a deleted source. In the same transaction, retention deletes the source's outbox row and its deliveries, which are complete by then, so these two tables follow the hot source buffer instead of the 120-day key horizon. An outbox row whose delivery batch still needs replay is kept.
 
-Sources retired before this pruning existed keep their outbox and delivery rows until their key expires. Remove them sooner with the bounded backlog task. Each run handles at most `LIMIT` outbox rows (default 100,000) and prints `next_after_id`; pass it as `AFTER_ID` to continue:
+Sources retired before this pruning existed keep their outbox and delivery rows until their key expires. The [nightly storage reclamation](#nightly-storage-reclamation) job removes them sooner. A pass covers the outbox rows that existed when it began. Each night continues from the saved cursor, within the job's row, time and WAL limits, until the pass reaches its last row. Rows added after the pass began belong to sources that retention prunes inline. After a full pass, the job waits 30 days before it starts another, to collect rows whose replay protection has since ended. An outbox row whose delivery batch still needs replay is kept.
+
+To run the same sweep by hand, for example with nightly reclamation turned off, use the bounded backlog task. Each run handles at most `LIMIT` outbox rows (default 100,000) and prints `next_after_id`; pass it as `AFTER_ID` to continue:
 
 ```sh
 bin/rails logister:telemetry:prune_retired_ledger
 DRY_RUN=false CONFIRM=prune_retired LIMIT=100000 AFTER_ID=0 bin/rails logister:telemetry:prune_retired_ledger
 ```
 
-Deleted rows free space inside these tables for new rows. The files do not shrink, but the tables stop growing until new rows have used that space. If an incomplete delivery approaches the source-retention boundary, alert and pause deletion rather than converting it into a missing-source terminal failure.
+Deleted rows free space inside these tables for new rows once autovacuum has processed them. The files do not shrink, but the tables stop growing until new rows have used that space. If an incomplete delivery approaches the source-retention boundary, alert and pause deletion rather than converting it into a missing-source terminal failure.
 
 ### `trace_spans` decision
 

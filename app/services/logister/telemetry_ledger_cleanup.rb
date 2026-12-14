@@ -30,20 +30,29 @@ module Logister
 
     # Bounded sweep for outbox rows whose source was retired before retention
     # began pruning them inline. Pass the returned next_after_id to continue.
-    def self.prune_retired_backlog(limit:, after_id: 0, batch_size: DEFAULT_BATCH_SIZE, dry_run: true)
+    # through_id caps the sweep at an outbox id, and continue_if is called
+    # before each batch so a caller can stop on time or WAL budgets.
+    # exhausted is true once no retired row is left in the range.
+    def self.prune_retired_backlog(limit:, after_id: 0, through_id: nil, batch_size: DEFAULT_BATCH_SIZE,
+                                   dry_run: true, continue_if: nil)
       limit = Integer(limit)
       batch_size = batch_size.to_i.clamp(1, 5_000)
       cursor = Integer(after_id.presence || 0)
+      through_id = Integer(through_id) unless through_id.nil?
       scanned = 0
       pruned = 0
+      exhausted = false
 
       while scanned < limit
-        rows = TelemetryOutboxEvent.where(retired_key_predicate)
-                                   .where("telemetry_outbox_events.id > ?", cursor)
-                                   .order(:id)
-                                   .limit([ batch_size, limit - scanned ].min)
-                                   .pluck(:id, :telemetry_idempotency_key_id)
-        break if rows.empty?
+        break if continue_if && !continue_if.call
+
+        scope = TelemetryOutboxEvent.where(retired_key_predicate).where("telemetry_outbox_events.id > ?", cursor)
+        scope = scope.where("telemetry_outbox_events.id <= ?", through_id) if through_id
+        rows = scope.order(:id).limit([ batch_size, limit - scanned ].min).pluck(:id, :telemetry_idempotency_key_id)
+        if rows.empty?
+          exhausted = true
+          break
+        end
 
         scanned += rows.size
         cursor = rows.last.first
@@ -55,7 +64,13 @@ module Logister
         end
       end
 
-      { dry_run: dry_run, scanned_outbox_events: scanned, pruned_outbox_events: pruned, next_after_id: cursor }
+      {
+        dry_run: dry_run,
+        scanned_outbox_events: scanned,
+        pruned_outbox_events: pruned,
+        next_after_id: cursor,
+        exhausted: exhausted
+      }
     end
 
     def self.prune_locked_backlog_batch(key_ids, outbox_ids)
