@@ -107,6 +107,131 @@ RSpec.describe Logister::TelemetryLedgerCleanup, type: :model do
     expect(TelemetryOutboxEvent.where(id: [ first, second, third ])).to be_empty
   end
 
+  describe "across a sparse outbox" do
+    # Retired rows at both ends of a 40-id stretch of unretired outbox rows.
+    let!(:head) { retired_outbox }
+    let!(:unretired) { Array.new(2) { ledger(status: :completed).last.telemetry_outbox_event_id } }
+    let!(:tail) do
+      skip_outbox_ids(40)
+      retired_outbox
+    end
+    let(:start) { head - 1 }
+
+    def retired_outbox
+      key, delivery = ledger(status: :completed)
+      key.update!(source_retired_at: now)
+      delivery.telemetry_outbox_event_id
+    end
+
+    def skip_outbox_ids(count)
+      ActiveRecord::Base.connection.execute(<<~SQL.squish)
+        SELECT setval(pg_get_serial_sequence('telemetry_outbox_events', 'id'),
+                      (SELECT max(id) FROM telemetry_outbox_events) + #{Integer(count)})
+      SQL
+    end
+
+    # The id range of each outbox statement the block runs, from its binds.
+    def scanned_ranges
+      ranges = []
+      callback = lambda do |*, payload|
+        match = payload[:sql].match(/"telemetry_outbox_events"\."id" BETWEEN \$(\d+) AND \$(\d+)/)
+        next unless match
+
+        binds = payload[:type_casted_binds]
+        binds = binds.call if binds.respond_to?(:call)
+        ranges << match.captures.map { |position| Integer(binds.fetch(Integer(position) - 1)) }
+      end
+      ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { yield }
+      ranges
+    end
+
+    it "crosses the gap in bounded statements, moving the cursor through ranges with no retired rows" do
+      result = nil
+      ranges = scanned_ranges do
+        result = described_class.prune_retired_backlog(limit: 10, after_id: start, scan_ids: 10, dry_run: false)
+      end
+
+      expect(ranges.size).to be > 3
+      expect(ranges.size).to eq(result.fetch(:scan_statements))
+      expect(ranges.first.first).to eq(head)
+      expect(ranges.last.last).to eq(tail)
+      expect(ranges).to all(satisfy { |from, to| to - from < 10 })
+      expect(ranges.each_cons(2)).to all(satisfy { |(_, to), (from, _)| from == to + 1 })
+      expect(result).to include(pruned_outbox_events: 2, next_after_id: tail, through_id: tail, exhausted: true)
+      expect(TelemetryOutboxEvent.where(id: [ head, tail ])).to be_empty
+      expect(TelemetryOutboxEvent.where(id: unretired).count).to eq(2)
+    end
+
+    it "stops in the gap and reports a cursor past the ranges it read" do
+      checks = 0
+
+      stopped = described_class.prune_retired_backlog(
+        limit: 10, after_id: start, scan_ids: 10, dry_run: false, continue_if: -> { (checks += 1) <= 2 }
+      )
+      capped = described_class.prune_retired_backlog(
+        limit: 10, after_id: stopped.fetch(:next_after_id), scan_ids: 10, max_ids: 15, dry_run: false
+      )
+      rest = described_class.prune_retired_backlog(limit: 10, after_id: capped.fetch(:next_after_id), dry_run: false)
+
+      expect(stopped).to include(scan_statements: 2, pruned_outbox_events: 1, next_after_id: start + 20,
+                                 through_id: tail, exhausted: false)
+      expect(capped).to include(scan_statements: 2, pruned_outbox_events: 0, next_after_id: start + 35,
+                                exhausted: false)
+      expect(rest).to include(pruned_outbox_events: 1, next_after_id: tail, exhausted: true)
+    end
+
+    it "is exhausted only once the cursor reaches through_id" do
+      empty_range = described_class.prune_retired_backlog(
+        limit: 10, after_id: head, through_id: tail - 1, scan_ids: 100, dry_run: true
+      )
+      short_of_end = described_class.prune_retired_backlog(
+        limit: 10, after_id: head, scan_ids: 100, max_ids: tail - head - 1, dry_run: true
+      )
+
+      expect(empty_range).to include(scanned_outbox_events: 0, next_after_id: tail - 1, exhausted: true)
+      expect(short_of_end).to include(scanned_outbox_events: 0, next_after_id: tail - 1, through_id: tail,
+                                      exhausted: false)
+    end
+
+    it "runs its statements under a short statement timeout and restores the session's own" do
+      connection = ActiveRecord::Base.connection
+      before = connection.select_value("SHOW statement_timeout")
+      during = []
+
+      described_class.prune_retired_backlog(
+        limit: 10, after_id: start, scan_ids: 10, dry_run: true,
+        continue_if: -> { during << connection.select_value("SHOW statement_timeout") }
+      )
+
+      expect(during.uniq).to eq([ described_class::BACKLOG_STATEMENT_TIMEOUT ])
+      expect(connection.select_value("SHOW statement_timeout")).to eq(before)
+    end
+
+    it "stops at a range that times out and resumes from the range before it" do
+      allow(described_class).to receive(:prune_backlog_rows).and_wrap_original do |original, rows, **options|
+        raise ActiveRecord::QueryCanceled, "canceling statement due to statement timeout" if rows.map(&:first).include?(tail)
+
+        original.call(rows, **options)
+      end
+      before = ActiveRecord::Base.connection.select_value("SHOW statement_timeout")
+
+      timed_out = described_class.prune_retired_backlog(limit: 10, after_id: start, scan_ids: 10, dry_run: false)
+
+      expect(timed_out).to include(stopped_by: "statement_timeout", pruned_outbox_events: 1, exhausted: false)
+      expect(timed_out.fetch(:next_after_id)).to be_between(tail - 10, tail - 1)
+      expect(TelemetryOutboxEvent.exists?(tail)).to be(true)
+      expect(ActiveRecord::Base.connection.select_value("SHOW statement_timeout")).to eq(before)
+
+      allow(described_class).to receive(:prune_backlog_rows).and_call_original
+      retried = described_class.prune_retired_backlog(
+        limit: 10, after_id: timed_out.fetch(:next_after_id), scan_ids: 10, dry_run: false
+      )
+
+      expect(retried).to include(pruned_outbox_events: 1, next_after_id: tail, exhausted: true)
+      expect(TelemetryOutboxEvent.exists?(tail)).to be(false)
+    end
+  end
+
   def ledger(status:)
     event = create(:ingest_event, :metric, occurred_at: now)
     key = TelemetryIdempotencyKey.create!(

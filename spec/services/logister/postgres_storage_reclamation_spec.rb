@@ -300,13 +300,42 @@ RSpec.describe Logister::PostgresStorageReclamation do
     end
 
     it "previews a bounded slice without deleting or saving progress" do
-      ledger(status: :completed)
+      outbox = ledger(status: :completed)
+      state.save_ledger_cursor(after_id: outbox.id - 1, through_id: outbox.id)
 
       result = reclaim(now: now, dry_run: true, guard: guard, partitioning: partitioning, settings: settings)
 
       expect(result.fetch(:ledger)).to include(pruned_outbox_events: 1, pass_complete: true)
       expect(TelemetryOutboxEvent.count).to eq(1)
-      expect(state.ledger_cursor.through_id).to be_nil
+      expect(state.ledger_cursor).to have_attributes(after_id: outbox.id - 1, completed_at: nil)
+    end
+
+    it "reads at most two ranges in a preview, wherever the pass stands" do
+      outbox = ledger(status: :completed)
+      state.save_ledger_cursor(after_id: outbox.id - 30, through_id: outbox.id)
+
+      result = reclaim(now: now, dry_run: true, guard: guard, partitioning: partitioning,
+                       settings: settings(ledger_scan_ids: 10))
+
+      expect(result.fetch(:ledger)).to include(scan_statements: 2, next_after_id: outbox.id - 10,
+                                               pruned_outbox_events: 0, pass_complete: false)
+    end
+
+    it "passes the scan window on, and keeps the cursor of a range that timed out for the next run" do
+      outbox = ledger(status: :completed)
+      allow(Logister::TelemetryLedgerCleanup).to receive(:prune_retired_backlog).and_return(
+        scanned_outbox_events: 0, pruned_outbox_events: 0, scan_statements: 3, next_after_id: outbox.id - 1,
+        through_id: outbox.id, exhausted: false, stopped_by: "statement_timeout"
+      )
+
+      result = run(ledger_scan_ids: 25_000)
+
+      expect(Logister::TelemetryLedgerCleanup).to have_received(:prune_retired_backlog)
+        .with(hash_including(scan_ids: 25_000, max_ids: nil, after_id: 0, through_id: outbox.id))
+      expect(result.fetch(:ledger)).to include(stopped_by: "statement_timeout", pass_complete: false)
+      expect(described_class.attention(result)).to include(reason: "statement_timeout")
+      expect(state.ledger_cursor).to have_attributes(after_id: outbox.id - 1, through_id: outbox.id,
+                                                     completed_at: nil)
     end
   end
 

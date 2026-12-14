@@ -17,7 +17,9 @@ module Logister
   # for its lock. Once it holds the lock, every query that reads the
   # partition waits for the rewrite, ingest's duplicate lookup included, so
   # Logister stops answering for as long as the rewrite runs. Ledger batches
-  # take ordinary row locks, in the same order as retention.
+  # take ordinary row locks, in the same order as retention. Each ledger
+  # statement reads a bounded range of outbox ids under a short statement
+  # timeout, so the guards are checked again every few seconds.
   class PostgresStorageReclamation
     EVENT_NAME = "postgres_storage_reclamation.logister"
     ADVISORY_LOCK_KEY = "logister:postgres_storage_reclamation"
@@ -36,7 +38,9 @@ module Logister
     # whose replay protection has since ended.
     LEDGER_PASS_INTERVAL = 30.days
     LEDGER_BATCH_PAUSE = 0.05
+    # A preview reads at most this many ledger ranges, whatever time it runs.
     DRY_RUN_LEDGER_ROWS = 5_000
+    DRY_RUN_LEDGER_STATEMENTS = 2
     ATTENTION_REASONS = %w[
       disk_headroom
       disk_usage_unknown
@@ -204,6 +208,8 @@ module Logister
         limit: dry_run ? [ settings.ledger_rows_per_run, DRY_RUN_LEDGER_ROWS ].min : settings.ledger_rows_per_run,
         after_id: after_id,
         through_id: through_id,
+        scan_ids: settings.ledger_scan_ids,
+        max_ids: dry_run ? settings.ledger_scan_ids * DRY_RUN_LEDGER_STATEMENTS : nil,
         dry_run: dry_run,
         continue_if: continue_if
       )
@@ -213,7 +219,7 @@ module Logister
         status: "done",
         through_id: through_id,
         pass_complete: result.fetch(:exhausted),
-        stopped_by: stopped_by
+        stopped_by: stopped_by || result[:stopped_by]
       ).compact
     end
 

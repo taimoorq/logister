@@ -14,7 +14,8 @@ module Logister
         max_compaction_seconds: 10 * 60,
         wal_budget_mb: 4096,
         max_retained_wal_mb: 4096,
-        ledger_rows_per_run: 1_000_000
+        ledger_rows_per_run: 1_000_000,
+        ledger_scan_ids: TelemetryLedgerCleanup::DEFAULT_BACKLOG_SCAN_IDS
       }.freeze
 
       # A daily UTC time range. The end may be on the next day.
@@ -66,7 +67,8 @@ module Logister
       end
 
       attr_reader :window, :partitions_per_run, :max_rewrite_bytes, :max_compaction_seconds,
-                  :wal_budget_bytes, :max_retained_wal_bytes, :disk_limit_bytes, :ledger_rows_per_run
+                  :wal_budget_bytes, :max_retained_wal_bytes, :disk_limit_bytes, :ledger_rows_per_run,
+                  :ledger_scan_ids
 
       def self.from_env(env = ENV)
         new(
@@ -81,7 +83,11 @@ module Logister
             env, "LOGISTER_STORAGE_RECLAMATION_MAX_RETAINED_WAL_MB", :max_retained_wal_mb
           ).megabytes,
           disk_limit_bytes: optional_positive_integer(env, "LOGISTER_POSTGRES_DISK_LIMIT_MB")&.megabytes,
-          ledger_rows_per_run: non_negative_integer(env, "LOGISTER_LEDGER_PRUNE_ROWS_PER_RUN", :ledger_rows_per_run)
+          ledger_rows_per_run: non_negative_integer(env, "LOGISTER_LEDGER_PRUNE_ROWS_PER_RUN", :ledger_rows_per_run),
+          ledger_scan_ids: [
+            positive_integer(env, "LOGISTER_LEDGER_PRUNE_SCAN_IDS", :ledger_scan_ids),
+            TelemetryLedgerCleanup::MAX_BACKLOG_SCAN_IDS
+          ].min
         )
       end
 
@@ -115,7 +121,8 @@ module Logister
                      wal_budget_bytes: DEFAULTS[:wal_budget_mb].megabytes,
                      max_retained_wal_bytes: DEFAULTS[:max_retained_wal_mb].megabytes,
                      disk_limit_bytes: nil,
-                     ledger_rows_per_run: DEFAULTS[:ledger_rows_per_run])
+                     ledger_rows_per_run: DEFAULTS[:ledger_rows_per_run],
+                     ledger_scan_ids: DEFAULTS[:ledger_scan_ids])
         @enabled = enabled
         @window = window
         @partitions_per_run = partitions_per_run
@@ -125,6 +132,7 @@ module Logister
         @max_retained_wal_bytes = max_retained_wal_bytes
         @disk_limit_bytes = disk_limit_bytes
         @ledger_rows_per_run = ledger_rows_per_run
+        @ledger_scan_ids = ledger_scan_ids
       end
 
       def enabled?
@@ -141,7 +149,8 @@ module Logister
           wal_budget_bytes: wal_budget_bytes,
           max_retained_wal_bytes: max_retained_wal_bytes,
           disk_limit_bytes: disk_limit_bytes,
-          ledger_rows_per_run: ledger_rows_per_run
+          ledger_rows_per_run: ledger_rows_per_run,
+          ledger_scan_ids: ledger_scan_ids
         }
       end
     end

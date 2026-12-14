@@ -100,15 +100,16 @@ The first command is a dry run that prints the partition size, the estimated rec
 `PostgresStorageReclamationJob` runs once a night on the `maintenance` queue, at the start of `LOGISTER_STORAGE_RECLAMATION_WINDOW` (default `00:45-01:45` UTC). It ends at least 15 minutes before the 02:00 retention sweep, and it does no work outside the window. Each run does two steps, in this order:
 
 1. **Compact expired partitions.** It compacts at most `LOGISTER_PARTITION_COMPACTION_PER_RUN` partitions (default 1) whose recommended action is `compact`, starting with the one that has the most reclaimable space. It reads the candidate list again before each partition. Each compaction is a [short Logister outage](#each-compaction-is-a-short-logister-outage), ingest included, for as long as the rewrite runs.
-2. **Prune the retired ledger backlog.** It deletes outbox and delivery rows of sources that retention already retired, in batches of 500, up to `LOGISTER_LEDGER_PRUNE_ROWS_PER_RUN` rows (default 1,000,000). The next night continues from where this one stopped. See [Signal-specific replay buffers](#signal-specific-replay-buffers).
+2. **Prune the retired ledger backlog.** It deletes outbox and delivery rows of sources that retention already retired, up to `LOGISTER_LEDGER_PRUNE_ROWS_PER_RUN` rows (default 1,000,000). Each statement reads at most `LOGISTER_LEDGER_PRUNE_SCAN_IDS` outbox ids (default 50,000) and 500 retired rows. The next night continues from where this one stopped. See [Signal-specific replay buffers](#signal-specific-replay-buffers).
 
 Only one run works at a time: a second run that cannot take the reclamation advisory lock is held as `already_running`.
 
 | Guard | Applies to | Behavior |
 | --- | --- | --- |
-| Quiet window | Both steps | No compaction starts with less than 5 minutes left. A rewrite's `statement_timeout` is the smaller of `LOGISTER_PARTITION_COMPACTION_MAX_SECONDS` (default 600) and the time left in the window, less 2 minutes. The ledger step stops between batches at the same point. |
+| Quiet window | Both steps | No compaction starts with less than 5 minutes left. A rewrite's `statement_timeout` is the smaller of `LOGISTER_PARTITION_COMPACTION_MAX_SECONDS` (default 600) and the time left in the window, less 2 minutes. The ledger step stops between statements at the same point. |
 | Lock timeout | Compaction | `VACUUM FULL` waits at most 3 seconds for its lock, and new queries on that partition queue behind it meanwhile. If another session holds the partition, the run skips it (`lock_unavailable`) and tries the next candidate. |
 | Statement timeout | Compaction | A rewrite that times out is rolled back. The run stops compacting, and that partition is skipped as `recent_timeout` for 7 days. |
+| Ledger scan range | Ledger step | Each statement reads one range of at most `LOGISTER_LEDGER_PRUNE_SCAN_IDS` outbox ids and times out after 30 seconds. The saved cursor moves to the end of each range, including ranges with no retired rows, and every other guard is checked again before the next range. A statement that times out is rolled back and stops the step (`statement_timeout`). The next night retries that range. |
 | Retention activity | Both steps | Compaction is held while any non-dry-run retention run is queued, running, waiting or retrying (`retention_active`), because it may still delete rows from expired months. The ledger step waits only while a run is `running`, and stops between batches if one starts. |
 | Rewrite size | Compaction | A partition whose estimated rewrite (live rows × 2 KB, at most its size) exceeds `LOGISTER_PARTITION_COMPACTION_MAX_REWRITE_MB` (default 1024) is skipped as `rewrite_too_large`. |
 | WAL budget | Both steps | The run stops at `LOGISTER_STORAGE_RECLAMATION_WAL_BUDGET_MB` (default 4096) of WAL written by the whole cluster since it started. A compaction is not started if twice its rewrite would cross the budget. |
@@ -124,7 +125,8 @@ Set `LOGISTER_POSTGRES_DISK_LIMIT_MB` to the used size at which the volume stops
 | `LOGISTER_PARTITION_COMPACTION_PER_RUN` | 1 | Partitions compacted per night. `0` turns off compaction. |
 | `LOGISTER_PARTITION_COMPACTION_MAX_REWRITE_MB` | 1024 | Largest estimated rewrite done automatically. |
 | `LOGISTER_PARTITION_COMPACTION_MAX_SECONDS` | 600 | Longest statement timeout for one rewrite, and so the longest outage it can cause. |
-| `LOGISTER_LEDGER_PRUNE_ROWS_PER_RUN` | 1000000 | Retired outbox rows scanned per night. `0` turns off the ledger step. |
+| `LOGISTER_LEDGER_PRUNE_ROWS_PER_RUN` | 1000000 | Retired outbox rows handled per night. `0` turns off the ledger step. |
+| `LOGISTER_LEDGER_PRUNE_SCAN_IDS` | 50000 | Outbox ids one ledger statement reads, at most 1000000. Lower it if a range times out. |
 | `LOGISTER_STORAGE_RECLAMATION_WAL_BUDGET_MB` | 4096 | WAL the cluster may write during one run. |
 | `LOGISTER_STORAGE_RECLAMATION_MAX_RETAINED_WAL_MB` | 4096 | WAL held by replication slots above which the run holds. |
 | `LOGISTER_POSTGRES_DISK_LIMIT_MB` | unset | Used size at which the database volume stops accepting writes. |
@@ -211,13 +213,17 @@ These are initial hosted-service targets after 30 consecutive days of complete w
 
 Keep idempotency keys and their immutable acceptance metadata for their separate 120-day retry horizon even when the hot source buffer is shorter, and retain projection watermarks for at least the longest user-query and reconciliation window. Retention locks each idempotency key, outbox, delivery set, and source in order; source deletion commits with `source_retired_at`, so a later retry can return its accepted identifiers from the key's acceptance metadata while delivery repair refuses to create work that requires a deleted source. In the same transaction, retention deletes the source's outbox row and its deliveries, which are complete by then, so these two tables follow the hot source buffer instead of the 120-day key horizon. An outbox row whose delivery batch still needs replay is kept.
 
-Sources retired before this pruning existed keep their outbox and delivery rows until their key expires. The [nightly storage reclamation](#nightly-storage-reclamation) job removes them sooner. A pass covers the outbox rows that existed when it began. Each night continues from the saved cursor, within the job's row, time and WAL limits, until the pass reaches its last row. Rows added after the pass began belong to sources that retention prunes inline. After a full pass, the job waits 30 days before it starts another, to collect rows whose replay protection has since ended. An outbox row whose delivery batch still needs replay is kept.
+Sources retired before this pruning existed keep their outbox and delivery rows until their key expires. The [nightly storage reclamation](#nightly-storage-reclamation) job removes them sooner. A pass covers the outbox rows that existed when it began. Each night continues from the saved cursor, within the job's row, time and WAL limits, until the cursor reaches the pass's last outbox id. Rows added after the pass began belong to sources that retention prunes inline. After a full pass, the job waits 30 days before it starts another, to collect rows whose replay protection has since ended. An outbox row whose delivery batch still needs replay is kept.
 
-To run the same sweep by hand, for example with nightly reclamation turned off, use the bounded backlog task. Each run handles at most `LIMIT` outbox rows (default 100,000) and prints `next_after_id`; pass it as `AFTER_ID` to continue:
+Most outbox rows are not retired. Once the backlog is gone, about 90% of them belong to sources still inside their retention window, so finding the few retired rows means reading every row in between. The sweep therefore reads the outbox one bounded id range per statement, under a 30-second statement timeout, and moves its cursor to the end of each range even when the range had no retired rows.
+
+**Do not sweep the outbox in one unbounded statement on a shared cluster.** A guard cannot stop a statement that is already running. In December 2026, before the sweep had ranges, a manual run with `LIMIT=100000 BATCH_SIZE=1000` pruned 615,601 rows on a hosted instance. Its last chunk found only 15,601 retired rows, but one statement read outbox ids from about 3.4 million to 13.6 million and ran for 1,374 seconds (23 minutes). For that time, IO pressure on the shared volume averaged about 75% over a minute and 83% over five minutes, which slowed every other application on the cluster.
+
+To run the same sweep by hand, for example with nightly reclamation turned off, use the backlog task. Each run handles at most `LIMIT` retired outbox rows (default 100,000) and reads at most `MAX_IDS` outbox ids (default 1,000,000), in statements of `SCAN_IDS` ids (default 50,000) under the same 30-second timeout. It prints `next_after_id`, the end of the last range it read, and `stopped_by: statement_timeout` if a range timed out. Pass `next_after_id` as `AFTER_ID` to continue. `exhausted` is true once the run reaches the highest outbox id that existed when it started:
 
 ```sh
 bin/rails logister:telemetry:prune_retired_ledger
-DRY_RUN=false CONFIRM=prune_retired LIMIT=100000 AFTER_ID=0 bin/rails logister:telemetry:prune_retired_ledger
+DRY_RUN=false CONFIRM=prune_retired LIMIT=100000 MAX_IDS=1000000 AFTER_ID=0 bin/rails logister:telemetry:prune_retired_ledger
 ```
 
 Deleted rows free space inside these tables for new rows once autovacuum has processed them. The files do not shrink, but the tables stop growing until new rows have used that space. If an incomplete delivery approaches the source-retention boundary, alert and pause deletion rather than converting it into a missing-source terminal failure.
