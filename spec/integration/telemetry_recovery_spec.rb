@@ -122,7 +122,7 @@ RSpec.describe "Telemetry crash recovery against real stores", type: :model do
   def start_worker(environment, log)
     Process.spawn(environment, RbConfig.ruby, "-S", "bundle", "exec", "sidekiq",
       "-e", "test", "-C", "config/sidekiq-core.yml", "-r", "./spec/fixtures/telemetry_recovery_boot.rb",
-      "-t", "2", chdir: Rails.root.to_s, out: [ log, "a" ], err: [ :child, :out ])
+      "-t", "3", chdir: Rails.root.to_s, out: [ log, "a" ], err: [ :child, :out ])
   end
 
   def await_condition(log, seconds: 30)

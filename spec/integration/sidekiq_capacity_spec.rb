@@ -24,7 +24,7 @@ RSpec.describe "Production core worker capacity" do
       }
       worker_pid = Process.spawn(environment, RbConfig.ruby, "-S", "bundle", "exec", "sidekiq",
         "-e", "test", "-C", "config/sidekiq-core.yml", "-r", "./spec/fixtures/sidekiq_capacity_boot.rb",
-        "-t", "2", chdir: Rails.root.to_s, out: [ log, "a" ], err: [ :child, :out ])
+        "-t", "3", chdir: Rails.root.to_s, out: [ log, "a" ], err: [ :child, :out ])
       pool = Sidekiq::RedisConnection.create(url: redis_url, size: 1)
       client = Sidekiq::Client.new(pool: pool)
       token = "capacity:#{SecureRandom.hex(8)}"
