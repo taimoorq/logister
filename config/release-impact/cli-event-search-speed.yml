@@ -1,0 +1,20 @@
+---
+schema_version: 1
+id: cli-event-search-speed
+release_version: 4.1.3
+summary: Bound the follow-cursor lookup of the CLI event list so searches with rare
+  or no matches stop reading whole partitions. Records, order, and cursors are unchanged.
+backend:
+  bump: patch
+  compatibility: compatible
+  activation: immediate
+contracts:
+- cli_api
+contract_sha256:
+  cli_api: 11b431974799ad814c6291defba09b52bb053851461e978ffd7c5124e9a44139
+consumers:
+  logister-cli:
+    bump: none
+    reason: The event list returns the same records in the same order with the same page
+      and follow cursors; only the server-side lookup changes. Existing signed cursors
+      remain accepted and no package update is required.

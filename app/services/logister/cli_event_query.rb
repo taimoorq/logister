@@ -78,7 +78,44 @@ module Logister
       octet_length(ingest_events.context::text) > #{CONTEXT_BYTES_LIMIT} AS cli_context_truncated
     SQL
 
+    LATER_INGESTED_SQL = "(ingest_events.created_at, ingest_events.uuid) > (?, ?::uuid)"
+
     class << self
+      # Returns [created_at, uuid] of the most recently ingested event in
+      # scope, or nil when nothing matches. This is the value a follow cursor
+      # starts from, so it must be exact.
+      #
+      # Asking PostgreSQL for it directly (ORDER BY created_at DESC LIMIT 1)
+      # makes the planner walk the created_at index newest-first and test each
+      # row against the filters. When matches are rare or absent, that walk
+      # reads every row the project has in each partition the time range
+      # touches, however short the range is.
+      #
+      # Two bounded lookups replace it. The newest matching event by
+      # occurred_at is found through the same indexes as the list page; no
+      # tie-break is needed because any matching event is a valid lower bound.
+      # Only events ingested after that one can be the answer, and they are
+      # few unless events arrive long after they occurred.
+      def high_water(scope)
+        # Sent without bind parameters so both lookups are planned for the
+        # values they carry. As a cached generic plan the second one cannot
+        # tell how few events were ingested after the first, and scans the
+        # whole time range.
+        IngestEvent.with_connection do |connection|
+          connection.unprepared_statement do
+            newest = scope.reorder(occurred_at: :desc).pick(:created_at, :uuid)
+            next if newest.nil?
+
+            # OFFSET 0 stops the planner from merging the subquery into the
+            # outer ORDER BY and LIMIT, which would bring the index walk back.
+            later = scope.where(LATER_INGESTED_SQL, *newest).reselect(:created_at, :uuid).offset(0)
+            IngestEvent.from(later, :ingest_events)
+                       .order(created_at: :desc, uuid: :desc)
+                       .pick(:created_at, :uuid) || newest
+          end
+        end
+      end
+
       def summary(scope)
         scope.reselect(
           Arel.sql(BASE_PROJECTION_SQL),
