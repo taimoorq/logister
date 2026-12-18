@@ -11,6 +11,8 @@ RSpec.describe AddCliEventErrorLevelIndex do
     "USING btree (project_id, occurred_at DESC, uuid DESC) " \
       "WHERE (((level)::text = 'error'::text) OR ((level)::text = 'fatal'::text))"
   end
+  let(:concurrent_limits) { [ "SET lock_timeout = '0'", "SET statement_timeout = '10min'" ] }
+  let(:limits_reset) { [ "RESET lock_timeout", "RESET statement_timeout" ] }
 
   it "is already satisfied by the schema the app ships" do
     allow(migration).to receive(:execute).and_call_original
@@ -83,13 +85,22 @@ RSpec.describe AddCliEventErrorLevelIndex do
     allow(migration).to receive(:valid_index?).with("idx_ie_cli_error_level_2026_12").and_return(false, false, true)
     allow(migration).to receive(:index_definition_compatible?).and_return(true)
 
-    expect(migration).to receive(:execute).with("DROP INDEX CONCURRENTLY public.idx_ie_cli_error_level_2026_12").ordered
-    expect(migration).to receive(:execute).with(
-      "CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_ie_cli_error_level_2026_12 " \
-      "ON ingest_events_partitioned_2026_12 #{leaf_definition}"
-    ).ordered
+    statements = []
+    allow(migration).to receive(:execute) { |sql| statements << sql }
 
-    migration.send(:create_regular_index, "ingest_events_partitioned_2026_12", "idx_ie_cli_error_level_2026_12")
+    migration.suppress_messages do
+      migration.send(:create_regular_index, "ingest_events_partitioned_2026_12", "idx_ie_cli_error_level_2026_12")
+    end
+
+    expect(statements).to eq([
+      *concurrent_limits,
+      "DROP INDEX CONCURRENTLY public.idx_ie_cli_error_level_2026_12",
+      *limits_reset,
+      *concurrent_limits,
+      "CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_ie_cli_error_level_2026_12 " \
+      "ON ingest_events_partitioned_2026_12 #{leaf_definition}",
+      *limits_reset
+    ])
   end
 
   it "refuses a valid leaf index with a different definition" do
@@ -119,12 +130,171 @@ RSpec.describe AddCliEventErrorLevelIndex do
     migration.down
   end
 
-  it "bounds lock waits and restores the session setting when a resumable step fails" do
-    expect(migration).to receive(:execute).with("SET lock_timeout = '5s'").ordered
-    expect(migration).to receive(:execute).with("RESET lock_timeout").ordered
+  it "gives up after five seconds on the statements that queue ingest behind their lock" do
+    statements = []
+    allow(migration).to receive(:execute) { |sql| statements << sql }
+    allow(migration).to receive(:index_present?).and_return(false)
+    allow(migration).to receive(:index_definition_compatible?).and_return(true)
+
+    migration.suppress_messages { migration.send(:ensure_partitioned_parent_index!) }
+
+    expect(statements).to eq([
+      "SET lock_timeout = '5s'",
+      "CREATE INDEX idx_ie_cli_error_level_occurred ON ONLY public.ingest_events #{leaf_definition}",
+      "RESET lock_timeout"
+    ])
+  end
+
+  it "lifts the limits again when a resumable step fails" do
+    statements = []
+    allow(migration).to receive(:execute) do |sql|
+      statements << sql
+      raise ActiveRecord::QueryCanceled, "stuck build" if sql.start_with?("CREATE INDEX CONCURRENTLY")
+    end
+    allow(migration).to receive(:index_present?).and_return(false)
 
     expect do
-      migration.send(:with_lock_timeout) { raise ActiveRecord::LockWaitTimeout, "busy partition" }
-    end.to raise_error(ActiveRecord::LockWaitTimeout, "busy partition")
+      migration.suppress_messages do
+        migration.send(:create_regular_index, "ingest_events_partitioned_2026_12", "idx_ie_cli_error_level_2026_12")
+      end
+    end.to raise_error(ActiveRecord::QueryCanceled, "stuck build")
+
+    expect(statements.first(2)).to eq(concurrent_limits)
+    expect(statements.last(2)).to eq(limits_reset)
+  end
+
+  describe "while another session is reading the table" do
+    # CREATE INDEX CONCURRENTLY cannot run inside the example transaction. These
+    # examples run the migration against a scratch partitioned table with the
+    # columns of ingest_events, and drop it afterwards.
+    self.use_transactional_tests = false
+
+    let(:connection) { ActiveRecord::Base.connection }
+    let(:probe_table) { "public.cli_error_level_probe" }
+    let(:probe_parent) { "idx_cli_error_level_probe_occurred" }
+    let(:probe_leaves) do
+      %w[idx_ie_cli_error_level_cli_error_level_probe_2026_11 idx_ie_cli_error_level_cli_error_level_probe_2026_12]
+    end
+    let(:readers) { [] }
+
+    before do
+      stub_const("#{described_class}::TABLE", probe_table)
+      stub_const("#{described_class}::PARENT_INDEX", probe_parent)
+      connection.execute("DROP TABLE IF EXISTS #{probe_table}")
+      connection.execute("CREATE TABLE #{probe_table} (LIKE public.ingest_events) PARTITION BY RANGE (occurred_at)")
+      { "2026_11" => %w[2026-11-01 2026-12-01], "2026_12" => %w[2026-12-01 2027-01-01] }.each do |month, (from, to)|
+        connection.execute(<<~SQL.squish)
+          CREATE TABLE #{probe_table}_#{month} PARTITION OF #{probe_table}
+          FOR VALUES FROM ('#{from}') TO ('#{to}')
+        SQL
+      end
+    end
+
+    after do
+      readers.each(&:close)
+      connection.execute("DROP TABLE IF EXISTS #{probe_table}")
+    end
+
+    # A session outside the connection pool that reads the table in a
+    # REPEATABLE READ transaction, keeps that snapshot open for `seconds`, and
+    # then commits by itself.
+    def hold_snapshot(seconds)
+      config = ActiveRecord::Base.connection_db_config.configuration_hash
+      reader = PG.connect(
+        { dbname: config[:database], host: config[:host], port: config[:port], user: config[:username],
+          password: config[:password] }.compact
+      )
+      readers << reader
+      reader.exec("BEGIN ISOLATION LEVEL REPEATABLE READ")
+      reader.exec("SELECT count(*) FROM #{probe_table}")
+      reader.send_query("SELECT pg_sleep(#{seconds}); COMMIT")
+      reader
+    end
+
+    def run_migration
+      migration.suppress_messages { migration.up }
+    end
+
+    def clock
+      Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    end
+
+    def session_limits
+      %w[lock_timeout statement_timeout].index_with { |name| connection.select_value("SHOW #{name}") }
+    end
+
+    def parent_valid?
+      connection.select_value(<<~SQL.squish)
+        SELECT indisvalid FROM pg_index WHERE indexrelid = to_regclass('public.#{probe_parent}')
+      SQL
+    end
+
+    # Every index on the scratch partitions: name => [valid, attached to the parent].
+    def leaf_indexes
+      connection.select_rows(<<~SQL.squish).to_h { |name, valid, attached| [ name, [ valid, attached ] ] }
+        SELECT leaf.relname, metadata.indisvalid, inheritance.inhparent IS NOT NULL
+        FROM pg_index metadata
+        JOIN pg_class leaf ON leaf.oid = metadata.indexrelid
+        JOIN pg_inherits partition ON partition.inhrelid = metadata.indrelid
+        LEFT JOIN pg_inherits inheritance
+          ON inheritance.inhrelid = metadata.indexrelid
+          AND inheritance.inhparent = to_regclass('public.#{probe_parent}')
+        WHERE partition.inhparent = to_regclass('#{probe_table}')
+        ORDER BY leaf.relname
+      SQL
+    end
+
+    it "waits for a transaction that holds a snapshot longer than the lock limit, then finishes" do
+      stub_const("#{described_class}::LOCK_TIMEOUT", "200ms")
+      limits_before = session_limits
+      started = clock
+      hold_snapshot(1.0)
+
+      run_migration
+
+      expect(clock - started).to be >= 1.0
+      expect(parent_valid?).to be(true)
+      expect(leaf_indexes).to eq(probe_leaves.index_with { [ true, true ] })
+      expect(session_limits).to eq(limits_before)
+    end
+
+    it "stops a build that outlasts the statement limit and resumes on the next run" do
+      stub_const("#{described_class}::CONCURRENT_STATEMENT_TIMEOUT", "300ms")
+      limits_before = session_limits
+      reader = hold_snapshot(1.0)
+
+      expect { run_migration }.to raise_error(ActiveRecord::QueryCanceled)
+
+      expect(parent_valid?).to be(false)
+      expect(leaf_indexes).to eq(probe_leaves.first => [ false, false ])
+      expect(session_limits).to eq(limits_before)
+
+      reader.get_last_result
+      stub_const("#{described_class}::CONCURRENT_STATEMENT_TIMEOUT", "30s")
+      run_migration
+
+      expect(parent_valid?).to be(true)
+      expect(leaf_indexes).to eq(probe_leaves.index_with { [ true, true ] })
+      expect(session_limits).to eq(limits_before)
+    end
+
+    it "runs each kind of statement under its own limits" do
+      limits_before = session_limits
+      limits = {}
+      allow(migration).to receive(:execute).and_wrap_original do |original, sql|
+        kind = sql[/\A(?:CREATE INDEX CONCURRENTLY|CREATE INDEX|ALTER INDEX)/]
+        limits[kind] = session_limits if kind
+        original.call(sql)
+      end
+
+      run_migration
+
+      expect(limits).to eq(
+        "CREATE INDEX" => { "lock_timeout" => "5s", "statement_timeout" => limits_before.fetch("statement_timeout") },
+        "CREATE INDEX CONCURRENTLY" => { "lock_timeout" => "0", "statement_timeout" => "10min" },
+        "ALTER INDEX" => { "lock_timeout" => "5s", "statement_timeout" => limits_before.fetch("statement_timeout") }
+      )
+      expect(session_limits).to eq(limits_before)
+    end
   end
 end
