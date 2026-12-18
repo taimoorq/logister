@@ -8,7 +8,28 @@ class AddCliEventErrorLevelIndex < ActiveRecord::Migration[8.1]
   disable_ddl_transaction!
 
   TABLE = "public.ingest_events"
-  LOCK_TIMEOUT = "5s"
+  # Creating the parent index and attaching a leaf index take locks that ingest
+  # and reads queue behind. One attempt waits this long for its lock, so it
+  # holds that traffic for two seconds at most. Ordinary queries end sooner
+  # than that, so the first attempt normally succeeds.
+  LOCK_TIMEOUT = "2s"
+  # A longer query in the way fails every attempt until it ends, so the
+  # statement is tried again after a pause. Five seconds lets the requests
+  # that queued behind an attempt finish, which takes them milliseconds, and
+  # keeps traffic held for at most two seconds in every seven while waiting.
+  LOCK_RETRY_PAUSE_SECONDS = 5
+  # How long one such statement keeps trying before the migration fails. Eight
+  # minutes outlasts the longest query seen on the table (about six minutes),
+  # and with the ten-minute limit below it keeps one partition's build and
+  # attach inside the release command's 30 minutes.
+  LOCK_RETRY_BUDGET_SECONDS = 8 * 60
+  # Longest run of one CREATE or DROP INDEX CONCURRENTLY, including its wait
+  # for transactions that were already open. Ten minutes covers the estimated
+  # build of production's largest partition when this was written (under two
+  # minutes) plus the longest query seen on the table (about six minutes), and
+  # is a third of the release command's 30 minutes (--release-command-timeout
+  # in .github/workflows/release.yml), so one stuck wait cannot use all of it.
+  CONCURRENT_STATEMENT_TIMEOUT = "10min"
   PARENT_INDEX = "idx_ie_cli_error_level_occurred"
   CHILD_INDEX_PREFIX = "idx_ie_cli_error_level"
   # Written the way pg_get_indexdef prints it back, so an existing index can
@@ -21,12 +42,10 @@ class AddCliEventErrorLevelIndex < ActiveRecord::Migration[8.1]
   SQL
 
   def up
-    with_lock_timeout do
-      if partitioned_table?
-        create_partitioned_index
-      else
-        create_regular_index(TABLE, PARENT_INDEX)
-      end
+    if partitioned_table?
+      create_partitioned_index
+    else
+      create_regular_index(TABLE, PARENT_INDEX)
     end
   end
 
@@ -39,14 +58,53 @@ class AddCliEventErrorLevelIndex < ActiveRecord::Migration[8.1]
 
   private
 
-  # This migration is deliberately resumable. Bound every DDL lock wait for
-  # parent creation, concurrent child creation/drop, and partition attachment;
-  # a later deploy can retry from the valid indexes already completed.
-  def with_lock_timeout
-    execute "SET lock_timeout = #{quote(LOCK_TIMEOUT)}"
+  # This migration is deliberately resumable: when a limit below stops it, a
+  # later deploy continues from the valid indexes already completed.
+
+  # Creating the parent index and attaching a leaf index take locks that ingest
+  # and reads queue behind, so each attempt gives up after LOCK_TIMEOUT instead
+  # of holding that queue. A query that is still using the partition fails
+  # every attempt until it ends, so the statement is tried again after a
+  # pause, for up to LOCK_RETRY_BUDGET_SECONDS.
+  def execute_with_lock_timeout(sql)
+    started = monotonic_seconds
+    attempt = 1
+    begin
+      with_session_settings(lock_timeout: LOCK_TIMEOUT) { execute sql }
+    rescue ActiveRecord::LockWaitTimeout
+      waited = monotonic_seconds - started
+      if waited + LOCK_RETRY_PAUSE_SECONDS >= LOCK_RETRY_BUDGET_SECONDS
+        say "lock still busy after #{attempt} attempts over #{waited.round} s; giving up, a rerun continues here", true
+        raise
+      end
+
+      say "lock busy for #{LOCK_TIMEOUT} on attempt #{attempt} (#{waited.round} s so far); " \
+          "retrying in #{LOCK_RETRY_PAUSE_SECONDS} s", true
+      sleep LOCK_RETRY_PAUSE_SECONDS
+      attempt += 1
+      retry
+    end
+  end
+
+  # A concurrent build or drop waits for every transaction that was open
+  # before it, and PostgreSQL counts that wait against lock_timeout: with a
+  # lock limit, one query that outlives it cancels the statement and leaves an
+  # invalid index. While it waits it holds only SHARE UPDATE EXCLUSIVE, which
+  # blocks neither reads nor writes, so it runs without a lock limit and is
+  # bounded by CONCURRENT_STATEMENT_TIMEOUT instead.
+  def execute_concurrently(sql)
+    with_session_settings(lock_timeout: "0", statement_timeout: CONCURRENT_STATEMENT_TIMEOUT) { execute sql }
+  end
+
+  def with_session_settings(settings)
+    settings.each { |name, value| execute "SET #{name} = #{quote(value)}" }
     yield
   ensure
-    execute "RESET lock_timeout"
+    settings.each_key { |name| execute "RESET #{name}" }
+  end
+
+  def monotonic_seconds
+    Process.clock_gettime(Process::CLOCK_MONOTONIC)
   end
 
   def create_partitioned_index
@@ -58,7 +116,7 @@ class AddCliEventErrorLevelIndex < ActiveRecord::Migration[8.1]
 
       child_index = child_index_name(partition)
       create_regular_index(partition, child_index)
-      execute <<~SQL.squish
+      execute_with_lock_timeout <<~SQL.squish
         ALTER INDEX public.#{PARENT_INDEX}
         ATTACH PARTITION public.#{child_index}
       SQL
@@ -74,7 +132,7 @@ class AddCliEventErrorLevelIndex < ActiveRecord::Migration[8.1]
     end
 
     drop_invalid_index_concurrently(index)
-    execute <<~SQL.squish
+    execute_concurrently <<~SQL.squish
       CREATE INDEX CONCURRENTLY IF NOT EXISTS #{index}
       ON #{table} #{DEFINITION}
     SQL
@@ -138,7 +196,7 @@ class AddCliEventErrorLevelIndex < ActiveRecord::Migration[8.1]
       raise ActiveRecord::MigrationError, "#{PARENT_INDEX} exists with an incompatible definition"
     end
 
-    execute <<~SQL.squish
+    execute_with_lock_timeout <<~SQL.squish
       CREATE INDEX #{PARENT_INDEX}
       ON ONLY #{TABLE} #{DEFINITION}
     SQL
@@ -151,7 +209,7 @@ class AddCliEventErrorLevelIndex < ActiveRecord::Migration[8.1]
     return unless index_present?(index_name)
     return if valid_index?(index_name)
 
-    execute "DROP INDEX CONCURRENTLY public.#{index_name}"
+    execute_concurrently "DROP INDEX CONCURRENTLY public.#{index_name}"
   end
 
   def index_present?(index_name)
