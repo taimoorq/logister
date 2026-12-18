@@ -2,6 +2,28 @@
 
 All notable changes to Logister will be documented in this file.
 
+## v4.1.3 - 2026-12-18
+
+### Added
+
+- Reclaim PostgreSQL disk space every night. `PostgresStorageReclamationJob` runs in a quiet window, `00:45-01:45` UTC by default. Each run compacts at most one expired `ingest_events` partition, then deletes outbox and delivery rows of sources that retention already deleted. Guards on the window, rewrite size, WAL and disk usage bound every run. See "Nightly storage reclamation" in `docs/telemetry-storage-retention.md`.
+- `bin/rails logister:postgres:reclaim_storage` shows what the next nightly run would do, and can run one pass by hand.
+
+### Improved
+
+- `bin/rails logister:telemetry:prune_retired_ledger` reads the outbox in bounded id ranges (`SCAN_IDS`, at most `MAX_IDS` per run). A pass that finds few retired rows no longer holds one long query on the database.
+
+### Changed
+
+- Refresh the gem bundle, including Puma 8.2.0, Sidekiq 8.1.8, Thruster 0.1.29, pg 1.7.1, redis 6.1.1 and the AWS SDK, and the npm build dependencies.
+
+### Upgrade Notes
+
+- No migration is required. SDKs and CLI clients remain compatible, and no add-on release is required.
+- Nightly reclamation is on by default. Each partition compaction stalls Logister, ingest included, for as long as the rewrite runs, up to `LOGISTER_PARTITION_COMPACTION_MAX_SECONDS` (default 10 minutes). Move the window to your quietest time with `LOGISTER_STORAGE_RECLAMATION_WINDOW`, or set `LOGISTER_STORAGE_RECLAMATION=off` to keep compacting by hand.
+- Set `LOGISTER_POSTGRES_DISK_LIMIT_MB` to the used size at which your database volume stops accepting writes. The run then also checks free disk space before each step.
+- On a large instance, the first ledger pass reads the whole outbox over one or more nights. If you already cleared the backlog with `prune_retired_ledger`, set `LOGISTER_LEDGER_PRUNE_ROWS_PER_RUN=0` to turn the ledger step off.
+
 ## v4.1.2 - 2026-11-19
 
 ### Changed
