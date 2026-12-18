@@ -3,6 +3,11 @@
 module Logister
   class TelemetryLedgerCleanup
     DEFAULT_BATCH_SIZE = 500
+    # Outbox ids one backlog statement reads. Measured at about 7,400 ids a
+    # second on a busy shared volume, 50,000 ids take about 7 seconds.
+    DEFAULT_BACKLOG_SCAN_IDS = 50_000
+    MAX_BACKLOG_SCAN_IDS = 1_000_000
+    BACKLOG_STATEMENT_TIMEOUT = "30s"
 
     def self.call(expired_before: Time.current, batch_size: DEFAULT_BATCH_SIZE, watermarks_before: nil)
       new(
@@ -28,35 +33,88 @@ module Logister
                           .delete_all
     end
 
-    # Bounded sweep for outbox rows whose source was retired before retention
-    # began pruning them inline. Pass the returned next_after_id to continue.
-    def self.prune_retired_backlog(limit:, after_id: 0, batch_size: DEFAULT_BATCH_SIZE, dry_run: true)
+    # Sweep for outbox rows whose source was retired before retention began
+    # pruning them inline. Most outbox rows are not retired, and finding the
+    # few that are means reading every row in between. So each statement
+    # covers at most scan_ids outbox ids, as well as at most batch_size rows,
+    # and runs under BACKLOG_STATEMENT_TIMEOUT.
+    #
+    # The sweep runs from after_id to through_id, which defaults to the
+    # highest outbox id when it starts. It stops at limit retired rows, after
+    # max_ids ids, when continue_if (called before each statement) returns
+    # false, or when a statement times out (stopped_by: "statement_timeout").
+    # next_after_id is the end of the last range it finished, even a range
+    # with no retired rows, so pass it as after_id to continue. exhausted is
+    # true only once next_after_id reaches through_id.
+    def self.prune_retired_backlog(limit:, after_id: 0, through_id: nil, batch_size: DEFAULT_BATCH_SIZE,
+                                   scan_ids: DEFAULT_BACKLOG_SCAN_IDS, max_ids: nil, dry_run: true, continue_if: nil)
       limit = Integer(limit)
       batch_size = batch_size.to_i.clamp(1, 5_000)
+      scan_ids = Integer(scan_ids).clamp(1, MAX_BACKLOG_SCAN_IDS)
       cursor = Integer(after_id.presence || 0)
+      through_id = through_id.nil? ? TelemetryOutboxEvent.maximum(:id).to_i : Integer(through_id)
+      stop_id = max_ids.nil? ? through_id : [ through_id, cursor + Integer(max_ids) ].min
       scanned = 0
       pruned = 0
+      statements = 0
+      stopped_by = nil
 
-      while scanned < limit
-        rows = TelemetryOutboxEvent.where(retired_key_predicate)
-                                   .where("telemetry_outbox_events.id > ?", cursor)
-                                   .order(:id)
-                                   .limit([ batch_size, limit - scanned ].min)
-                                   .pluck(:id, :telemetry_idempotency_key_id)
-        break if rows.empty?
+      begin
+        with_backlog_statement_timeout do
+          while cursor < stop_id && scanned < limit
+            break if continue_if && !continue_if.call
 
-        scanned += rows.size
-        cursor = rows.last.first
-        key_ids = rows.map(&:last)
-        pruned += if dry_run
-          TelemetryOutboxEvent.where(id: rows.map(&:first)).where(replay_requirement.arel.exists.not).count
-        else
-          prune_locked_backlog_batch(key_ids, rows.map(&:first))
+            range_end = [ cursor + scan_ids, stop_id ].min
+            take = [ batch_size, limit - scanned ].min
+            rows = TelemetryOutboxEvent.where(retired_key_predicate)
+                                       .where(id: (cursor + 1)..range_end)
+                                       .order(:id)
+                                       .limit(take)
+                                       .pluck(:id, :telemetry_idempotency_key_id)
+            statements += 1
+            pruned += prune_backlog_rows(rows, dry_run: dry_run) if rows.any?
+            scanned += rows.size
+            # A full batch may leave retired rows later in the range.
+            cursor = rows.size == take ? rows.last.first : range_end
+          end
         end
+      rescue ActiveRecord::QueryCanceled
+        stopped_by = "statement_timeout"
       end
 
-      { dry_run: dry_run, scanned_outbox_events: scanned, pruned_outbox_events: pruned, next_after_id: cursor }
+      {
+        dry_run: dry_run,
+        scanned_outbox_events: scanned,
+        pruned_outbox_events: pruned,
+        scan_statements: statements,
+        next_after_id: cursor,
+        through_id: through_id,
+        exhausted: cursor >= through_id,
+        stopped_by: stopped_by
+      }.compact
     end
+
+    def self.prune_backlog_rows(rows, dry_run:)
+      outbox_ids = rows.map(&:first)
+      return TelemetryOutboxEvent.where(id: outbox_ids).where(replay_requirement.arel.exists.not).count if dry_run
+
+      prune_locked_backlog_batch(rows.map(&:last), outbox_ids)
+    end
+    private_class_method :prune_backlog_rows
+
+    # Sets the timeout for this session and puts the previous value back, so
+    # it also covers the row locks and deletes of each batch.
+    def self.with_backlog_statement_timeout
+      connection = TelemetryOutboxEvent.connection
+      previous = connection.select_value("SHOW statement_timeout")
+      connection.execute("SET statement_timeout = #{connection.quote(BACKLOG_STATEMENT_TIMEOUT)}")
+      begin
+        yield
+      ensure
+        connection.execute("SET statement_timeout = #{connection.quote(previous)}")
+      end
+    end
+    private_class_method :with_backlog_statement_timeout
 
     def self.prune_locked_backlog_batch(key_ids, outbox_ids)
       TelemetryIdempotencyKey.transaction do

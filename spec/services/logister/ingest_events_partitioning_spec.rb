@@ -143,6 +143,7 @@ RSpec.describe Logister::IngestEventsPartitioning do
       expect(candidates).to include("public.ingest_events_partitioned_2026_04")
       expect(candidates).not_to include("public.ingest_events_partitioned_2026_10")
       expect(plan).to include(name: "public.ingest_events_partitioned_2026_04", month: "2026-04", dry_run: true)
+      expect(plan.fetch(:estimated_rewrite_bytes) + plan.fetch(:estimated_reclaimable_bytes)).to eq(plan.fetch(:total_bytes))
       expect { partitioning.compact_partition("ingest_events_partitioned_2026_10", now: now) }
         .to raise_error(described_class::CutoverError, /past every project's retention window/)
       expect { partitioning.compact_partition("ingest_events_partitioned_default", now: now) }

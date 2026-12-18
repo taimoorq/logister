@@ -84,8 +84,9 @@ namespace :logister do
       puts JSON.pretty_generate(results)
     end
 
-    desc "Drop outbox and delivery rows of retired sources in one bounded batch. Defaults to dry run. " \
-         "Use DRY_RUN=false CONFIRM=prune_retired to delete; pass AFTER_ID from the previous run to continue."
+    desc "Drop outbox and delivery rows of retired sources, reading at most MAX_IDS outbox ids in ranges of " \
+         "SCAN_IDS. Defaults to dry run. Use DRY_RUN=false CONFIRM=prune_retired to delete; pass " \
+         "next_after_id as AFTER_ID to continue."
     task prune_retired_ledger: :environment do
       dry_run = ActiveModel::Type::Boolean.new.cast(ENV.fetch("DRY_RUN", "true"))
       abort "Refusing to prune without CONFIRM=prune_retired" if !dry_run && ENV["CONFIRM"] != "prune_retired"
@@ -94,6 +95,8 @@ namespace :logister do
         limit: ENV.fetch("LIMIT", 100_000),
         after_id: ENV.fetch("AFTER_ID", 0),
         batch_size: ENV.fetch("BATCH_SIZE", Logister::TelemetryLedgerCleanup::DEFAULT_BATCH_SIZE),
+        scan_ids: ENV.fetch("SCAN_IDS", Logister::TelemetryLedgerCleanup::DEFAULT_BACKLOG_SCAN_IDS),
+        max_ids: ENV.fetch("MAX_IDS", 1_000_000),
         dry_run: dry_run
       )
       puts JSON.pretty_generate(result)
