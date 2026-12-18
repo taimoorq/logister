@@ -10,9 +10,11 @@ backend:
   compatibility: compatible
   activation: immediate
 contracts:
+- cli_api
 - telemetry_ingest
 - integration_discovery
 contract_sha256:
+  cli_api: 11b431974799ad814c6291defba09b52bb053851461e978ffd7c5124e9a44139
   telemetry_ingest: 5efa58ea85a9abc7671218de0141a11e795a2476ea8efd65bb792c71c326a014
   integration_discovery: 8f3d07b41adb5be57b8a2ead94f891883ce460f27a24bfb825b44b02afa07947
 consumers:
@@ -54,5 +56,6 @@ consumers:
       then.
   logister-cli:
     bump: none
-    reason: CLI endpoints and response shapes are unchanged; the public docs and llms
-      files describe the new nightly maintenance job.
+    reason: CLI endpoints and response shapes are unchanged; only the backend release
+      identity advances, and the public docs and llms files describe the new nightly
+      maintenance job.
