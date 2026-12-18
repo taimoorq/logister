@@ -30,7 +30,7 @@ RSpec.describe "Backend release workflow controls" do
   it "builds one canonical digest and promotes that digest everywhere" do
     workflow = release_path.read
 
-    expect(workflow.scan("uses: docker/build-push-action@v7").length).to eq(1)
+    expect(workflow.scan("uses: docker/build-push-action@").length).to eq(1)
     expect(workflow).to include('CANONICAL_REFERENCE: ${{ steps.canonical.outputs.reference }}')
     expect(workflow).to include('docker buildx imagetools create --tag "${target}" "${CANONICAL_REFERENCE}"')
     expect(workflow).to include('--image "${CANONICAL_REFERENCE}"')
