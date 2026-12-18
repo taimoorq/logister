@@ -13,6 +13,15 @@ Capybara.register_driver :logister_selenium_chrome_headless do |app|
   # changes can land on <html> instead of the link and be lost. Reduced motion
   # turns the transitions off and runs the app's reduced-motion styles.
   options.add_argument("--force-prefers-reduced-motion")
+  # Capybara resets the browser between examples by loading about:blank and
+  # then clearing cookies. With the back/forward cache on, Chrome keeps the
+  # page it left alive so Back can restore it, along with any fetch that page
+  # still has in flight. Rails sends a fresh session cookie with every
+  # signed-in response, so when such a fetch is answered after the reset, its
+  # Set-Cookie signs the browser back in and the next example starts as the
+  # previous example's user. Without the cache, leaving the page cancels its
+  # requests and a late response is dropped.
+  options.add_argument("--disable-back-forward-cache")
 
   configured_path = ENV["CHROMEDRIVER_PATH"].to_s.strip
   cached_drivers = Dir.glob(File.expand_path("~/.cache/selenium/chromedriver/**/*/chromedriver")).select do |path|

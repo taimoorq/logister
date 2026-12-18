@@ -41,6 +41,12 @@ RSpec.describe ProjectInsights do
     )
     allow(Logister::ClickhouseClient).to receive(:new).and_return(client)
     allow(Logister::ClickhouseCoverage).to receive(:call).and_return(coverage)
+    # The read router builds its own dual-read reconciler, which picks 1% of
+    # reads by hashing the project id and the hour and runs each picked read
+    # on PostgreSQL as well. This example covers a read that is not picked, so
+    # turn the sampling off instead of leaving it to this run's project id.
+    reconciler = Logister::ClickhouseDualReadReconciler.new(sample_rate: 0.0)
+    allow(Logister::ClickhouseDualReadReconciler).to receive(:new).and_return(reconciler)
     expect(described_class).not_to receive(:summary_for)
     expect(described_class).not_to receive(:standard_bucket_rows)
     expect(described_class).not_to receive(:postgres_custom_metric_rows)
