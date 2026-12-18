@@ -43,7 +43,9 @@ class Api::V1::Cli::EventsController < Api::V1::Cli::BaseController
       project_uuid: cli_project.uuid,
       filters:
     )
-    high_water = base_scope.reorder(created_at: :desc, uuid: :desc).select(:created_at, :uuid).first
+    # Read before the rows. Read after them, an event ingested in between
+    # would be behind the follow cursor without being on this page.
+    high_water_created_at, high_water_uuid = Logister::CliEventQuery.high_water(base_scope)
     scope = base_scope
     scope = scope.where("(ingest_events.occurred_at, ingest_events.uuid) < (?, ?::uuid)", cursor[:timestamp], cursor[:uuid]) if cursor
     records = projected_event_scope(scope).includes(:error_group).order(occurred_at: :desc, uuid: :desc).limit(limit + 1).to_a
@@ -55,8 +57,8 @@ class Api::V1::Cli::EventsController < Api::V1::Cli::BaseController
     poll_cursor = event_cursor(
       POLL_CURSOR_RESOURCE,
       filters,
-      high_water&.created_at || seed_timestamp,
-      high_water&.uuid || ZERO_UUID
+      high_water_created_at || seed_timestamp,
+      high_water_uuid || ZERO_UUID
     )
 
     render json: cli_list_payload(
