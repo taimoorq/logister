@@ -24,12 +24,14 @@ contracts:
       - docs/openapi.yaml
     owned_paths:
       - app/controllers/api/v1/cli_*.rb
+      - app/controllers/api/v1/cli/**/*.rb
       - app/services/logister/cli*.rb
       - app/services/cli*.rb
       - spec/requests/api/v1/cli_*.rb
       - docs/openapi.yaml
     consumers:
       - logister-cli
+      - logister-mcp
 
   telemetry_ingest:
     description: SDK ingest, batch ingest, check-in, deployment, and mobile evidence contracts.
@@ -86,6 +88,7 @@ contracts:
       - logister-android
       - logister-ios
       - logister-cli
+      - logister-mcp
 
 addons:
   logister-cli:
@@ -101,6 +104,21 @@ addons:
       - github_release
       - homebrew-logister
       - scoop-logister
+
+  # Reads through the logister-cli library. `listed_from` is the first backend
+  # release whose release set lists the add-on; earlier sets must not.
+  logister-mcp:
+    repository: taimoorq/logister-mcp
+    listed_from: "4.2.0"
+    version_source:
+      path: package.json
+      format: json_version
+    changelog_path: CHANGELOG.md
+    release_from_main_workflow: .github/workflows/release-from-main.yml
+    release_workflow: .github/workflows/release.yml
+    channels:
+      - npm
+      - github_release
 
   logister-ruby:
     repository: taimoorq/logister-ruby

@@ -10,6 +10,8 @@ module Logister
     VERSION_PATTERN = /\A[0-9]+\.[0-9]+(?:\.[0-9]+)?(?:-[0-9A-Za-z.-]+)?\z/
     ID_PATTERN = /\A[a-z0-9]+(?:-[a-z0-9]+)*\z/
     ALLOWED_BUMPS = %w[none patch minor major].freeze
+    # The baseline of an add-on that has no public release yet.
+    UNRELEASED_VERSION = "0.0.0"
     NON_PUBLIC_PATTERNS = {
       "private key material" => /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
       "credential" => /\b(?:gh[opusr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|npm_[A-Za-z0-9_-]{20,}|pypi-[A-Za-z0-9_-]{20,})\b/,
@@ -38,7 +40,10 @@ module Logister
       validate_top_level(release_set)
       validate_backend(release_set.fetch("backend", {}))
       validate_impacts(release_set.fetch("impact_records", []))
-      validate_components(release_set.fetch("components", {}), ecosystem.fetch("addons", {}))
+      validate_components(
+        release_set.fetch("components", {}),
+        listed_addons(ecosystem.fetch("addons", {}), release_set.dig("backend", "version").to_s)
+      )
       validate_catalog(release_set)
 
       raise ValidationError, errors if errors.any?
@@ -102,6 +107,26 @@ module Logister
       errors << "Release set references unknown impact records: #{unknown.join(", ")}." if unknown.any?
     end
 
+    # An add-on joins the ecosystem at one backend release. Sets of earlier
+    # releases describe an ecosystem that did not have it, so they must not
+    # list it; every set from `listed_from` on must.
+    def listed_addons(addons, backend_version)
+      return {} unless addons.is_a?(Hash)
+
+      addons.select do |id, addon|
+        listed_from = addon.is_a?(Hash) ? addon["listed_from"] : nil
+        next true if listed_from.nil?
+
+        unless listed_from.is_a?(String) && listed_from.match?(VERSION_PATTERN)
+          errors << "Ecosystem add-on #{id} listed_from must be a backend version."
+          next true
+        end
+        next true unless backend_version.match?(VERSION_PATTERN)
+
+        Gem::Version.new(backend_version) >= Gem::Version.new(listed_from)
+      end
+    end
+
     def validate_components(components, addons)
       unless components.is_a?(Hash)
         errors << "Release set components must be an object."
@@ -132,13 +157,19 @@ module Logister
         return
       end
 
-      missing = components.keys - addons.keys
+      # The catalog holds verified public versions only. An add-on whose first
+      # release this set carries has none until reconciliation verifies it.
+      first_releases = components.select { |_, component| unreleased_baseline?(component) }.keys
+      missing = components.keys - addons.keys - first_releases
       extra = addons.keys - components.keys
       errors << "Published version catalog omits add-ons: #{missing.join(", ")}." if missing.any?
       errors << "Published version catalog contains unknown add-ons: #{extra.join(", ")}." if extra.any?
       components.each do |id, component|
+        first_release = first_releases.include?(id)
+        next if first_release && !addons.key?(id)
+
         published = addons.dig(id, "version").to_s
-        allowed = [ component["baseline_version"], component["target_version"] ]
+        allowed = first_release ? [ component["target_version"] ] : [ component["baseline_version"], component["target_version"] ]
         errors << "Published #{id} version #{published.inspect} is outside this release set." unless allowed.include?(published)
       end
 
@@ -196,6 +227,11 @@ module Logister
       end
       errors << "Release component #{id} target #{target} is not a #{bump} bump from #{baseline}." unless valid
       errors << "Release component #{id} changes version but is not release_required." if bump != "none" && component["release_required"] != true
+      errors << "Release component #{id} has no public release yet, so this set must release it." if baseline == UNRELEASED_VERSION && bump == "none"
+    end
+
+    def unreleased_baseline?(component)
+      component.is_a?(Hash) && component["baseline_version"] == UNRELEASED_VERSION
     end
 
     def validate_exact_keys(value, required, label)

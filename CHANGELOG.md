@@ -2,6 +2,29 @@
 
 All notable changes to Logister will be documented in this file.
 
+## v4.2.0 - 2026-12-18
+
+### Added
+
+- List `logister-mcp` as an add-on of the release set. It is a Model Context Protocol server that gives AI coding assistants read-only access to a project's errors and events through the Logister CLI sign-in. Its first release, 0.1.0, belongs to this release set and publishes after the backend and the CLI.
+- An add-on can join the ecosystem at a backend release. `listed_from` in `config/ecosystem.yml` names the first backend release whose release set lists it; earlier release sets stay valid without it. A first release starts from baseline `0.0.0` and enters the verified version catalog only when reconciliation has read it from every channel.
+
+### Improved
+
+- CLI and MCP event searches on large projects no longer time out when the filter matches few or no events. The events endpoint (`GET /api/v1/cli/projects/:project/events`) read every event a project had in a month to work out where a follow should resume; it now reads only the requested time range. Responses and cursors are unchanged.
+- CLI and MCP searches for error-level events (`level=error`, `level=fatal`) read only the matching events, however long the time range. A partial index on `ingest_events` holds just those events, so it stays small on projects whose events are mostly logs or metrics.
+
+### Changed
+
+- The `cli_api` release contract now covers the controllers under `app/controllers/api/v1/cli/`. A change to one of them alone used to need no release-impact record.
+- Release reconciliation maps each npm add-on to its own package. An npm add-on other than the CLI was checked against `logister-js`.
+
+### Upgrade Notes
+
+- This release runs one migration. It builds the partial index on each `ingest_events` partition with `CREATE INDEX CONCURRENTLY`, so ingest and reads continue while it runs. Each build waits for transactions that are already open, so deploy outside the nightly maintenance jobs: storage reclamation (`LOGISTER_STORAGE_RECLAMATION_WINDOW`, `00:45-01:45` UTC by default) and the retention sweep that starts at 02:00. The migration can be resumed: if a deploy stops partway, deploy again and it continues from the indexes already built. Rolling the application back keeps the index.
+- The API contract version advances to 4.2.0 with the same endpoints and response shapes, so SDKs and existing CLI versions remain compatible and no SDK release is required.
+- This release set carries `logister-cli` 1.4.0, which adds a supported library entry point and fixes saving the sign-in to the macOS Keychain, and the first `logister-mcp` release, 0.1.0.
+
 ## v4.1.3 - 2026-12-18
 
 ### Added

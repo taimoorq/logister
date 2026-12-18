@@ -1,0 +1,62 @@
+---
+schema_version: 1
+id: mcp-server-add-on
+release_version: 4.2.0
+summary: >-
+  List the logister-mcp add-on and release the CLI library it reads through. The API
+  contract version advances to 4.2.0; endpoints, payloads and response shapes are
+  unchanged.
+backend:
+  bump: minor
+  compatibility: compatible
+  activation: immediate
+contracts:
+- cli_api
+- telemetry_ingest
+- integration_discovery
+contract_sha256:
+  cli_api: 4616f24836317fe852ffdfc1e188922717b78ee00a2f3b8ddc4509ed57e83d5c
+  telemetry_ingest: 779f0882bc398d0e48030fdea2b69c04db35f978bb6b1dfb3a4e44acdee4db97
+  integration_discovery: 26b788a35598de74152a4cef1423234824357caf989d07543379f66cdf822fc8
+consumers:
+  logister-ruby:
+    bump: none
+    reason: >-
+      No SDK change is needed. Ingest endpoints, payloads and responses are unchanged;
+      only the API contract version advances to 4.2.0.
+  logister-js:
+    bump: none
+    reason: >-
+      No SDK change is needed. Ingest endpoints, payloads and responses are unchanged;
+      only the API contract version advances to 4.2.0.
+  logister-python:
+    bump: none
+    reason: >-
+      No SDK change is needed. Ingest endpoints, payloads and responses are unchanged;
+      only the API contract version advances to 4.2.0.
+  logister-dotnet:
+    bump: none
+    reason: >-
+      No SDK change is needed. Ingest endpoints, payloads and responses are unchanged;
+      only the API contract version advances to 4.2.0.
+  logister-android:
+    bump: none
+    reason: >-
+      No SDK change is needed. Ingest and evidence contracts are unchanged; only the API
+      contract version advances to 4.2.0.
+  logister-ios:
+    bump: none
+    reason: >-
+      No SDK change is needed. Ingest and evidence contracts are unchanged; only the API
+      contract version advances to 4.2.0.
+  logister-cli:
+    bump: minor
+    reason: >-
+      CLI 1.4.0 adds the supported library entry point that logister-mcp reads through
+      and fixes saving the sign-in to the macOS Keychain. CLI endpoints and response
+      shapes are unchanged, so earlier CLI versions keep working.
+  logister-mcp:
+    bump: minor
+    reason: >-
+      First public release, 0.1.0. It reads the CLI API through the logister-cli 1.4.0
+      library, so it publishes after that CLI release.
