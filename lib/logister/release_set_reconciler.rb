@@ -48,6 +48,14 @@ module Logister
       end
     end
 
+    # npm package of each add-on published there. An add-on without an entry
+    # is not reconciled against another add-on's package.
+    NPM_PACKAGES = {
+      "logister-cli" => "logister-cli",
+      "logister-js" => "logister-js",
+      "logister-mcp" => "logister-mcp"
+    }.freeze
+
     def initialize(repo_root:, release_set_path:, http: HttpClient.new)
       @repo_root = Pathname(repo_root).expand_path
       @release_set_path = Pathname(release_set_path).expand_path
@@ -194,7 +202,9 @@ module Logister
           JSON.parse(body).any? { |item| item["number"] == version }
         end
       when "npm"
-        package = id == "logister-cli" ? "logister-cli" : "logister-js"
+        package = NPM_PACKAGES[id]
+        return errors << "#{id}/#{channel}: no npm package is mapped for this add-on" if package.nil?
+
         check(id, channel, "https://registry.npmjs.org/#{package}/#{version}") do |body|
           metadata = JSON.parse(body)
           raise "npm version mismatch" unless metadata["version"] == version

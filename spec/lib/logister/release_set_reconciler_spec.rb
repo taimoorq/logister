@@ -155,6 +155,36 @@ RSpec.describe Logister::ReleaseSetReconciler do
     expect(complete.send(:errors)).to be_empty
   end
 
+  it "checks each npm add-on against its own package" do
+    values = {
+      "https://registry.npmjs.org/logister-mcp/0.1.0" => ok_json(version: "0.1.0"),
+      "https://registry.npmjs.org/logister-js/0.1.0" => ok_json(version: "0.1.0")
+    }
+    reconciler = described_class.new(repo_root: repo_root, release_set_path:, http: FakeHttp.new(values))
+    reconciler.send(:reconcile_channel, "logister-mcp", "npm", "0.1.0")
+
+    expect(reconciler.send(:errors)).to be_empty
+    expect(reconciler.send(:checks)).to contain_exactly(
+      component: "logister-mcp",
+      channel: "npm",
+      url: "https://registry.npmjs.org/logister-mcp/0.1.0",
+      status: "verified"
+    )
+
+    missing = described_class.new(repo_root: repo_root, release_set_path:, http: FakeHttp.new(values.except("https://registry.npmjs.org/logister-mcp/0.1.0")))
+    missing.send(:reconcile_channel, "logister-mcp", "npm", "0.1.0")
+    expect(missing.send(:errors)).to include(match(%r{logister-mcp/npm: public endpoint returned HTTP 404}))
+  end
+
+  it "does not reconcile an unmapped npm add-on against another add-on's package" do
+    values = { "https://registry.npmjs.org/logister-js/0.1.0" => ok_json(version: "0.1.0") }
+    reconciler = described_class.new(repo_root: repo_root, release_set_path:, http: FakeHttp.new(values))
+    reconciler.send(:reconcile_channel, "logister-unmapped", "npm", "0.1.0")
+
+    expect(reconciler.send(:checks)).to be_empty
+    expect(reconciler.send(:errors)).to eq([ "logister-unmapped/npm: no npm package is mapped for this add-on" ])
+  end
+
   def public_responses
     release_set = YAML.safe_load_file(release_set_path, permitted_classes: [], permitted_symbols: [], aliases: false)
     values = {}

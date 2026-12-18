@@ -23,6 +23,16 @@ These are public release metadata. Never put credentials, customer data, private
 
 Publication workflows are idempotent. A missing downstream artifact is repaired from the already verified immutable source when possible. A conflicting immutable tag or artifact fails closed and requires a new version rather than overwriting public history.
 
+## Adding an add-on
+
+An add-on joins the ecosystem in the backend release pull request that first lists it, because the release-set check compares the current release set with `config/ecosystem.yml`.
+
+1. Add the add-on to `config/ecosystem.yml` with `listed_from` set to that backend version, and add it to the `consumers` of each contract it depends on. Release sets of earlier backend versions must not list it; every set from `listed_from` on must.
+2. List it in `config/release-sets/v<version>.yml`. An add-on with no public release yet uses the baseline `0.0.0` and must release a version in that set.
+3. Leave it out of `config/ecosystem-versions.json`. A first release enters the catalog only when reconciliation has read the target version from every channel.
+4. Give reconciliation a way to read each of its channels. An npm add-on needs an entry in `NPM_PACKAGES` in `lib/logister/release_set_reconciler.rb`, and the add-on's repository must be public so its GitHub Release can be read.
+5. Give the release-dispatch credential access to the add-on's repository, and add the `logister-release-impact` listener workflow to it.
+
 ## Local checks
 
 ```sh

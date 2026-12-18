@@ -1,8 +1,9 @@
 ---
 schema_version: 1
 id: cli-event-search-speed
-release_version: 4.1.3
-summary: Bound the follow-cursor lookup of the CLI event list so searches with rare
+release_version: 4.2.0
+summary: >-
+  Bound the follow-cursor lookup of the CLI event list so searches with rare
   or no matches stop reading whole partitions. Records, order, and cursors are unchanged.
 backend:
   bump: patch
@@ -11,10 +12,18 @@ backend:
 contracts:
 - cli_api
 contract_sha256:
-  cli_api: 11b431974799ad814c6291defba09b52bb053851461e978ffd7c5124e9a44139
+  cli_api: 4616f24836317fe852ffdfc1e188922717b78ee00a2f3b8ddc4509ed57e83d5c
 consumers:
   logister-cli:
-    bump: none
-    reason: The event list returns the same records in the same order with the same page
-      and follow cursors; only the server-side lookup changes. Existing signed cursors
-      remain accepted and no package update is required.
+    bump: minor
+    reason: >-
+      This change alone needs no package update: the event list returns the same records
+      in the same order with the same page and follow cursors, and existing signed
+      cursors remain accepted. The bump is the release-wide decision; CLI 1.4.0 ships in
+      this release set for its library entry point.
+  logister-mcp:
+    bump: minor
+    reason: >-
+      This change alone needs no package update: search_events reads the same event
+      list. The bump is the release-wide decision; the first logister-mcp release,
+      0.1.0, ships in this release set.
