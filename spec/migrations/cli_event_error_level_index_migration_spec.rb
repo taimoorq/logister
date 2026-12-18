@@ -130,19 +130,64 @@ RSpec.describe AddCliEventErrorLevelIndex do
     migration.down
   end
 
-  it "gives up after five seconds on the statements that queue ingest behind their lock" do
-    statements = []
-    allow(migration).to receive(:execute) { |sql| statements << sql }
-    allow(migration).to receive(:index_present?).and_return(false)
-    allow(migration).to receive(:index_definition_compatible?).and_return(true)
+  describe "the statements that queue ingest behind their lock" do
+    let(:create_parent) do
+      "CREATE INDEX idx_ie_cli_error_level_occurred ON ONLY public.ingest_events #{leaf_definition}"
+    end
+    let(:attempt) { [ "SET lock_timeout = '2s'", create_parent, "RESET lock_timeout" ] }
+    let(:statements) { [] }
 
-    migration.suppress_messages { migration.send(:ensure_partitioned_parent_index!) }
+    before do
+      allow(migration).to receive(:index_present?).and_return(false)
+      allow(migration).to receive(:index_definition_compatible?).and_return(true)
+      allow(migration).to receive(:sleep)
+      allow(migration).to receive(:say)
+    end
 
-    expect(statements).to eq([
-      "SET lock_timeout = '5s'",
-      "CREATE INDEX idx_ie_cli_error_level_occurred ON ONLY public.ingest_events #{leaf_definition}",
-      "RESET lock_timeout"
-    ])
+    def busy_for(attempts)
+      failures = attempts
+      allow(migration).to receive(:execute) do |sql|
+        statements << sql
+        next unless sql == create_parent && failures.positive?
+
+        failures -= 1
+        raise ActiveRecord::LockWaitTimeout, "busy"
+      end
+    end
+
+    def create_parent_index
+      migration.suppress_messages { migration.send(:ensure_partitioned_parent_index!) }
+    end
+
+    it "wait at most two seconds for the lock" do
+      busy_for(0)
+
+      create_parent_index
+
+      expect(statements).to eq(attempt)
+      expect(migration).not_to have_received(:sleep)
+    end
+
+    it "are tried again after a five second pause while the lock is busy" do
+      busy_for(2)
+
+      create_parent_index
+
+      expect(statements).to eq(attempt * 3)
+      expect(migration).to have_received(:sleep).with(5).twice
+      expect(migration).to have_received(:say).with(/\Alock busy for 2s on attempt \d .* retrying in 5 s\z/, true).twice
+    end
+
+    it "stop being retried once eight minutes have gone to one statement" do
+      busy_for(3)
+      allow(migration).to receive(:monotonic_seconds).and_return(0, 100, 474, 475)
+
+      expect { create_parent_index }.to raise_error(ActiveRecord::LockWaitTimeout, "busy")
+
+      expect(statements).to eq(attempt * 3)
+      expect(migration).to have_received(:sleep).twice
+      expect(migration).to have_received(:say).with(/giving up, a rerun continues here/, true).once
+    end
   end
 
   it "lifts the limits again when a resumable step fails" do
@@ -195,20 +240,38 @@ RSpec.describe AddCliEventErrorLevelIndex do
       connection.execute("DROP TABLE IF EXISTS #{probe_table}")
     end
 
-    # A session outside the connection pool that reads the table in a
-    # REPEATABLE READ transaction, keeps that snapshot open for `seconds`, and
-    # then commits by itself.
-    def hold_snapshot(seconds)
+    # A session outside the connection pool that opens a transaction, reads
+    # `table` in it, keeps the transaction open for `seconds`, and then commits
+    # by itself.
+    def hold_transaction(table, seconds, isolation: "READ COMMITTED")
       config = ActiveRecord::Base.connection_db_config.configuration_hash
       reader = PG.connect(
         { dbname: config[:database], host: config[:host], port: config[:port], user: config[:username],
           password: config[:password] }.compact
       )
       readers << reader
-      reader.exec("BEGIN ISOLATION LEVEL REPEATABLE READ")
-      reader.exec("SELECT count(*) FROM #{probe_table}")
+      reader.exec("BEGIN ISOLATION LEVEL #{isolation}")
+      reader.exec("SELECT count(*) FROM #{table}")
       reader.send_query("SELECT pg_sleep(#{seconds}); COMMIT")
       reader
+    end
+
+    def hold_snapshot(seconds)
+      hold_transaction(probe_table, seconds, isolation: "REPEATABLE READ")
+    end
+
+    # Records the statements the migration runs. Just before the first attach
+    # it starts a query on that leaf's partition which stays open for
+    # `seconds`: having planned after the leaf index was built, the query
+    # holds a lock on the leaf until it ends. Returns that query's session.
+    def read_partition_during_first_attach(seconds, statements: [])
+      blocker = nil
+      allow(migration).to receive(:execute).and_wrap_original do |original, sql|
+        blocker ||= hold_transaction("#{probe_table}_2026_11", seconds) if sql.start_with?("ALTER INDEX")
+        statements << sql
+        original.call(sql)
+      end
+      -> { blocker }
     end
 
     def run_migration
@@ -278,6 +341,48 @@ RSpec.describe AddCliEventErrorLevelIndex do
       expect(session_limits).to eq(limits_before)
     end
 
+    it "retries the attach until a query that read the partition after the leaf build has ended" do
+      stub_const("#{described_class}::LOCK_TIMEOUT", "200ms")
+      stub_const("#{described_class}::LOCK_RETRY_PAUSE_SECONDS", 0.1)
+      allow(migration).to receive(:say).and_call_original
+      limits_before = session_limits
+      started = clock
+      read_partition_during_first_attach(1.0)
+
+      run_migration
+
+      expect(clock - started).to be >= 1.0
+      expect(migration).to have_received(:say).with(/retrying in 0\.1 s/, true).at_least(:once)
+      expect(parent_valid?).to be(true)
+      expect(leaf_indexes).to eq(probe_leaves.index_with { [ true, true ] })
+      expect(session_limits).to eq(limits_before)
+    end
+
+    it "fails when the retry budget is spent and attaches on the next run without rebuilding" do
+      stub_const("#{described_class}::LOCK_TIMEOUT", "100ms")
+      stub_const("#{described_class}::LOCK_RETRY_PAUSE_SECONDS", 0.1)
+      stub_const("#{described_class}::LOCK_RETRY_BUDGET_SECONDS", 0.4)
+      limits_before = session_limits
+      statements = []
+      blocker = read_partition_during_first_attach(1.5, statements:)
+
+      expect { run_migration }.to raise_error(ActiveRecord::LockWaitTimeout)
+
+      expect(statements.grep(/\AALTER INDEX/).length).to be > 1
+      expect(parent_valid?).to be(false)
+      expect(leaf_indexes).to eq(probe_leaves.first => [ true, false ])
+      expect(session_limits).to eq(limits_before)
+
+      blocker.call.get_last_result
+      statements.clear
+      run_migration
+
+      expect(statements.grep(/\ACREATE INDEX CONCURRENTLY/)).to contain_exactly(/#{probe_leaves.last}/)
+      expect(parent_valid?).to be(true)
+      expect(leaf_indexes).to eq(probe_leaves.index_with { [ true, true ] })
+      expect(session_limits).to eq(limits_before)
+    end
+
     it "runs each kind of statement under its own limits" do
       limits_before = session_limits
       limits = {}
@@ -290,9 +395,9 @@ RSpec.describe AddCliEventErrorLevelIndex do
       run_migration
 
       expect(limits).to eq(
-        "CREATE INDEX" => { "lock_timeout" => "5s", "statement_timeout" => limits_before.fetch("statement_timeout") },
+        "CREATE INDEX" => { "lock_timeout" => "2s", "statement_timeout" => limits_before.fetch("statement_timeout") },
         "CREATE INDEX CONCURRENTLY" => { "lock_timeout" => "0", "statement_timeout" => "10min" },
-        "ALTER INDEX" => { "lock_timeout" => "5s", "statement_timeout" => limits_before.fetch("statement_timeout") }
+        "ALTER INDEX" => { "lock_timeout" => "2s", "statement_timeout" => limits_before.fetch("statement_timeout") }
       )
       expect(session_limits).to eq(limits_before)
     end

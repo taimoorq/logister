@@ -8,9 +8,21 @@ class AddCliEventErrorLevelIndex < ActiveRecord::Migration[8.1]
   disable_ddl_transaction!
 
   TABLE = "public.ingest_events"
-  # Longest wait for a lock that ingest and reads queue behind: creating the
-  # parent index and attaching a leaf index.
-  LOCK_TIMEOUT = "5s"
+  # Creating the parent index and attaching a leaf index take locks that ingest
+  # and reads queue behind. One attempt waits this long for its lock, so it
+  # holds that traffic for two seconds at most. Ordinary queries end sooner
+  # than that, so the first attempt normally succeeds.
+  LOCK_TIMEOUT = "2s"
+  # A longer query in the way fails every attempt until it ends, so the
+  # statement is tried again after a pause. Five seconds lets the requests
+  # that queued behind an attempt finish, which takes them milliseconds, and
+  # keeps traffic held for at most two seconds in every seven while waiting.
+  LOCK_RETRY_PAUSE_SECONDS = 5
+  # How long one such statement keeps trying before the migration fails. Eight
+  # minutes outlasts the longest query seen on the table (about six minutes),
+  # and with the ten-minute limit below it keeps one partition's build and
+  # attach inside the release command's 30 minutes.
+  LOCK_RETRY_BUDGET_SECONDS = 8 * 60
   # Longest run of one CREATE or DROP INDEX CONCURRENTLY, including its wait
   # for transactions that were already open. Ten minutes covers the estimated
   # build of production's largest partition when this was written (under two
@@ -46,14 +58,32 @@ class AddCliEventErrorLevelIndex < ActiveRecord::Migration[8.1]
 
   private
 
-  # This migration is deliberately resumable: when either limit below stops a
-  # statement, a later deploy retries from the valid indexes already completed.
+  # This migration is deliberately resumable: when a limit below stops it, a
+  # later deploy continues from the valid indexes already completed.
 
   # Creating the parent index and attaching a leaf index take locks that ingest
-  # and reads queue behind, so each gives up after LOCK_TIMEOUT instead of
-  # holding that queue.
+  # and reads queue behind, so each attempt gives up after LOCK_TIMEOUT instead
+  # of holding that queue. A query that is still using the partition fails
+  # every attempt until it ends, so the statement is tried again after a
+  # pause, for up to LOCK_RETRY_BUDGET_SECONDS.
   def execute_with_lock_timeout(sql)
-    with_session_settings(lock_timeout: LOCK_TIMEOUT) { execute sql }
+    started = monotonic_seconds
+    attempt = 1
+    begin
+      with_session_settings(lock_timeout: LOCK_TIMEOUT) { execute sql }
+    rescue ActiveRecord::LockWaitTimeout
+      waited = monotonic_seconds - started
+      if waited + LOCK_RETRY_PAUSE_SECONDS >= LOCK_RETRY_BUDGET_SECONDS
+        say "lock still busy after #{attempt} attempts over #{waited.round} s; giving up, a rerun continues here", true
+        raise
+      end
+
+      say "lock busy for #{LOCK_TIMEOUT} on attempt #{attempt} (#{waited.round} s so far); " \
+          "retrying in #{LOCK_RETRY_PAUSE_SECONDS} s", true
+      sleep LOCK_RETRY_PAUSE_SECONDS
+      attempt += 1
+      retry
+    end
   end
 
   # A concurrent build or drop waits for every transaction that was open
@@ -71,6 +101,10 @@ class AddCliEventErrorLevelIndex < ActiveRecord::Migration[8.1]
     yield
   ensure
     settings.each_key { |name| execute "RESET #{name}" }
+  end
+
+  def monotonic_seconds
+    Process.clock_gettime(Process::CLOCK_MONOTONIC)
   end
 
   def create_partitioned_index
