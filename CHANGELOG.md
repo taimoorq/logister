@@ -12,6 +12,7 @@ All notable changes to Logister will be documented in this file.
 ### Improved
 
 - CLI and MCP event searches on large projects no longer time out when the filter matches few or no events. The events endpoint (`GET /api/v1/cli/projects/:project/events`) read every event a project had in a month to work out where a follow should resume; it now reads only the requested time range. Responses and cursors are unchanged.
+- CLI and MCP searches for error-level events (`level=error`, `level=fatal`) read only the matching events, however long the time range. A partial index on `ingest_events` holds just those events, so it stays small on projects whose events are mostly logs or metrics.
 
 ### Changed
 
@@ -20,7 +21,8 @@ All notable changes to Logister will be documented in this file.
 
 ### Upgrade Notes
 
-- No migration is required. The API contract version advances to 4.2.0 with the same endpoints and response shapes, so SDKs and existing CLI versions remain compatible and no SDK release is required.
+- This release runs one migration. It builds the partial index on each `ingest_events` partition with `CREATE INDEX CONCURRENTLY`, so ingest and reads continue while it runs. Each build waits for transactions that are already open, so deploy outside the nightly maintenance jobs: storage reclamation (`LOGISTER_STORAGE_RECLAMATION_WINDOW`, `00:45-01:45` UTC by default) and the retention sweep that starts at 02:00. The migration can be resumed: if a deploy stops partway, deploy again and it continues from the indexes already built. Rolling the application back keeps the index.
+- The API contract version advances to 4.2.0 with the same endpoints and response shapes, so SDKs and existing CLI versions remain compatible and no SDK release is required.
 - This release set carries `logister-cli` 1.4.0, which adds a supported library entry point and fixes saving the sign-in to the macOS Keychain, and the first `logister-mcp` release, 0.1.0.
 
 ## v4.1.3 - 2026-12-18
