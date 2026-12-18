@@ -1,7 +1,7 @@
 ---
 schema_version: 1
 id: automatic-postgres-storage-reclamation
-release_version: 4.1.2
+release_version: 4.1.3
 summary: Compact expired ingest partitions and prune the retired outbox backlog in a
   guarded nightly window. Each compaction briefly stalls ingest and the web app; ingest
   and CLI contracts are unchanged.
@@ -13,7 +13,7 @@ contracts:
 - telemetry_ingest
 - integration_discovery
 contract_sha256:
-  telemetry_ingest: 75f3b08ca4372eb0580e058ca3afb886cd83d5302888a6cd08e91220b3d1c763
+  telemetry_ingest: 5efa58ea85a9abc7671218de0141a11e795a2476ea8efd65bb792c71c326a014
   integration_discovery: 8f3d07b41adb5be57b8a2ead94f891883ce460f27a24bfb825b44b02afa07947
 consumers:
   logister-ruby:
