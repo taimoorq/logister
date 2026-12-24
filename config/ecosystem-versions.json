@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "backend": {
-    "version": "4.1.0"
+    "version": "4.2.0"
   },
   "addons": {
     "logister-ruby": {
@@ -23,7 +23,10 @@
       "version": "0.7.0"
     },
     "logister-cli": {
-      "version": "1.3.0"
+      "version": "1.4.0"
+    },
+    "logister-mcp": {
+      "version": "0.1.0"
     }
   }
 }
