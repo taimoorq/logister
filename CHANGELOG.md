@@ -2,6 +2,17 @@
 
 All notable changes to Logister will be documented in this file.
 
+## v4.2.1 - 2026-12-29
+
+### Changed
+
+- Run on Ruby 4.1.0. The container image, `.ruby-version` and `Gemfile` all pin it, and the bundle is locked with Bundler 4.1.4, the version Ruby 4.1.0 ships.
+
+### Upgrade Notes
+
+- No migration or configuration change is required. SDKs and CLI clients remain compatible, and no add-on release is required: this release set carries the same `logister-cli` 1.4.0 and `logister-mcp` 0.1.0 as v4.2.0.
+- If you run Logister from source instead of the container image, install Ruby 4.1.0 and run `bundle install` before restarting. The `ffi`, `pg` and `prism` gems have no prebuilt packages for Ruby 4.1 yet, so the install compiles them and needs a C compiler and the libffi and libpq development headers.
+
 ## v4.2.0 - 2026-12-18
 
 ### Added
