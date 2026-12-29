@@ -24,17 +24,22 @@ begin
   ecosystem_path = repo_root.join("config/ecosystem.yml")
 
   changed_files = options[:changed_files]
+  publication_differences = nil
   if changed_files.empty? && options[:base]
-    changed_files = Logister::ReleaseImpact.changed_files(
-      repo_root: repo_root,
-      base: options[:base],
-      head: options[:head] || "HEAD"
-    )
+    range = { repo_root: repo_root, base: options[:base], head: options[:head] || "HEAD" }
+    changed_files = Logister::ReleaseImpact.changed_files(**range)
+    publication_differences = Logister::ReleaseImpact.catalog_publication_differences(**range)
   end
+
+  # A change that is only the published version catalog and the references
+  # derived from it is validated like --all: no contract decision is required,
+  # and every tracked record must still be valid.
+  catalog_publication = publication_differences&.empty?
+  validate_all = options[:all] || catalog_publication
 
   impact_files = options[:impact_files].map { |path| repo_root.join(path) }
   if impact_files.empty?
-    impact_files = if options[:all]
+    impact_files = if validate_all
       Dir[repo_root.join("config/release-impact/*.yml")].sort.map { |path| Pathname(path) }
     else
       changed_files.grep(%r{\Aconfig/release-impact/[^/]+\.yml\z}).map { |path| repo_root.join(path) }
@@ -44,9 +49,14 @@ begin
   result = Logister::ReleaseImpact.new(
     ecosystem_path: ecosystem_path,
     impact_paths: impact_files,
-    changed_files: options[:all] ? [] : changed_files
+    changed_files: validate_all ? [] : changed_files
   ).validate!
 
+  if catalog_publication
+    catalog = Logister::ReleaseImpact::CATALOG_PATH
+    sync = Logister::ReleaseImpact::CATALOG_SYNC_SCRIPT
+    puts "Catalog publication: only #{catalog} and the version references #{sync} derives from it changed."
+  end
   contracts = result.triggered_contracts.empty? ? "none" : result.triggered_contracts.join(",")
   records = result.impact_files.empty? ? "none" : result.impact_files.map { |path| Pathname(path).basename }.join(",")
   puts "Release impact verified: contracts=#{contracts} records=#{records}"
@@ -54,5 +64,10 @@ rescue OptionParser::ParseError, Logister::ReleaseImpact::ValidationError => e
   warn "Release impact validation failed:"
   messages = e.respond_to?(:errors) ? e.errors : [ e.message ]
   messages.each { |message| warn "  - #{message}" }
+  if publication_differences&.any?
+    warn "  note: #{Logister::ReleaseImpact::CATALOG_PATH} changed, but this is not a catalog publication. " \
+      "Rebuilding it from the base commit with #{Logister::ReleaseImpact::CATALOG_SYNC_SCRIPT} " \
+      "differs at: #{publication_differences.join(", ")}"
+  end
   exit 1
 end

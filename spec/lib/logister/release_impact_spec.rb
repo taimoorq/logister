@@ -1,6 +1,9 @@
 # frozen_string_literal: true
 
 require "rails_helper"
+require "json"
+require "open3"
+require "rbconfig"
 require "tmpdir"
 require "yaml"
 
@@ -198,5 +201,147 @@ RSpec.describe Logister::ReleaseImpact do
     expect do
       described_class.changed_files(repo_root: Rails.root, base: "--output=/tmp/changed", head: "HEAD; touch /tmp/pwned")
     end.to raise_error(described_class::ValidationError, /Git references must use/)
+  end
+
+  describe ".catalog_publication_differences" do
+    attr_reader :repo, :base
+
+    around do |example|
+      Dir.mktmpdir("catalog-publication-spec") do |directory|
+        @repo = Pathname(directory)
+        example.run
+      end
+    end
+
+    before do
+      git("init", "--quiet")
+      write("VERSION", "4.2.0\n")
+      write("README.md", "# Fixture\n")
+      write("config/ecosystem-versions.json", catalog(backend: "4.1.0", cli: "1.3.0"))
+      write("config/release-impact/current-release.yml", "id: current-release\n")
+      write("bin/sync-doc-versions", Rails.root.join("bin/sync-doc-versions").read)
+      write("public/llms.txt", "Run ghcr.io/taimoorq/logister:v4.1.0 to self-host.\n")
+      write("cloudflare-docs/cli/index.html", "<p>The current public CLI version is <code>1.3.0</code>.</p>\n")
+      write("app/models/project_integration_definition.rb", "# Integration definitions.\n")
+      @base = commit("Base")
+    end
+
+    def git(*arguments)
+      identity = %w[-c user.name=Spec -c user.email=spec@example.invalid -c commit.gpgsign=false]
+      output, error, status = Open3.capture3("git", "-C", repo.to_s, *identity, *arguments)
+      raise "git #{arguments.first} failed: #{error}" unless status.success?
+
+      output.strip
+    end
+
+    def write(path, content)
+      repo.join(path).tap { |file| file.dirname.mkpath }.write(content)
+    end
+
+    def commit(message)
+      git("add", "--all")
+      git("commit", "--quiet", "--message", message)
+      git("rev-parse", "HEAD")
+    end
+
+    def catalog(backend:, cli:)
+      JSON.pretty_generate(
+        "schema_version" => 1,
+        "backend" => { "version" => backend },
+        "addons" => { "logister-cli" => { "version" => cli } }
+      ) + "\n"
+    end
+
+    # What the reconcile job does: replace the catalog, then let the sync script rewrite the references.
+    def publish_catalog
+      write("config/ecosystem-versions.json", catalog(backend: "4.2.0", cli: "1.4.0"))
+      system(RbConfig.ruby, "bin/sync-doc-versions", chdir: repo.to_s, out: File::NULL, err: File::NULL, exception: true)
+    end
+
+    def differences(head, from: base)
+      described_class.catalog_publication_differences(repo_root: repo, base: from, head: head)
+    end
+
+    it "finds no difference when only the catalog and the references derived from it changed" do
+      publish_catalog
+      head = commit("Publish catalog")
+
+      expect(git("diff", "--name-only", base, head).lines(chomp: true)).to contain_exactly(
+        "cloudflare-docs/cli/index.html", "config/ecosystem-versions.json", "public/llms.txt"
+      )
+      expect(differences(head)).to eq([])
+    end
+
+    it "does not apply when the catalog is unchanged" do
+      write("public/llms.txt", "Run ghcr.io/taimoorq/logister:v4.2.0 to self-host.\n")
+
+      expect(differences(commit("Edit a reference by hand"))).to be_nil
+    end
+
+    it "does not apply when the catalog is removed" do
+      repo.join("config/ecosystem-versions.json").delete
+
+      expect(differences(commit("Remove catalog"))).to be_nil
+    end
+
+    it "reports a derived file that was also edited by hand" do
+      publish_catalog
+      repo.join("public/llms.txt").write("Logister now supports another integration.\n", mode: "a")
+
+      expect(differences(commit("Publish catalog and edit the guide"))).to eq([ "public/llms.txt" ])
+    end
+
+    it "reports a reference the change left stale" do
+      write("config/ecosystem-versions.json", catalog(backend: "4.2.0", cli: "1.4.0"))
+
+      expect(differences(commit("Change the catalog only"))).to contain_exactly(
+        "cloudflare-docs/cli/index.html", "public/llms.txt"
+      )
+    end
+
+    it "reports changed, added, and removed files outside the publication" do
+      publish_catalog
+      write("app/models/project_integration_definition.rb", "# Changed integration definitions.\n")
+      write("app/models/project_experience_definition.rb", "# New experience definitions.\n")
+      repo.join("README.md").delete
+
+      expect(differences(commit("Publish catalog with other changes"))).to contain_exactly(
+        "README.md", "app/models/project_experience_definition.rb", "app/models/project_integration_definition.rb"
+      )
+    end
+
+    it "rebuilds with the base's sync script, so a changed script is reported" do
+      publish_catalog
+      repo.join("bin/sync-doc-versions").write("\n# Changed rewrite rules.\n", mode: "a")
+
+      expect(differences(commit("Publish catalog with a changed script"))).to eq([ "bin/sync-doc-versions" ])
+    end
+
+    it "reports the sync script when it cannot read the changed catalog" do
+      write("config/ecosystem-versions.json", "{}\n")
+
+      expect(differences(commit("Break the catalog"))).to contain_exactly(
+        a_string_starting_with("bin/sync-doc-versions (failed: ")
+      )
+    end
+
+    it "leaves release-impact records to their own validation" do
+      publish_catalog
+      write("config/release-impact/current-release.yml", "id: current-release\nsummary: Refreshed.\n")
+
+      expect(differences(commit("Publish catalog and refresh a record"))).to eq([])
+    end
+
+    it "accepts the merge commit CI checks out after the base branch moved" do
+      git("checkout", "--quiet", "-b", "catalog")
+      publish_catalog
+      commit("Publish catalog")
+      git("checkout", "--quiet", "-")
+      write("app/models/project_integration_definition.rb", "# Changed on the base branch.\n")
+      moved_base = commit("Unrelated change on the base branch")
+      git("merge", "--quiet", "--no-ff", "--no-edit", "catalog")
+
+      expect(differences(git("rev-parse", "HEAD"), from: moved_base)).to eq([])
+    end
   end
 end
