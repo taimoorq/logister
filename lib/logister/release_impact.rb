@@ -3,7 +3,9 @@
 require "digest"
 require "open3"
 require "pathname"
+require "rbconfig"
 require "shellwords"
+require "tmpdir"
 require "yaml"
 
 module Logister
@@ -28,6 +30,9 @@ module Logister
       "local user path" => %r{(?:/(?:Users)/|/(?:home)/[^/\s]+/|[A-Za-z]:\\(?:Users)\\)}
     }.freeze
     FILE_MATCH_FLAGS = File::FNM_PATHNAME | File::FNM_EXTGLOB
+    CATALOG_PATH = "config/ecosystem-versions.json"
+    CATALOG_SYNC_SCRIPT = "bin/sync-doc-versions"
+    IMPACT_RECORDS_EXCLUDED = ":(exclude,glob)config/release-impact/*.yml"
 
     class ValidationError < StandardError
       attr_reader :errors
@@ -72,6 +77,49 @@ module Logister
           digest << relative_path << "\0" << path.binread << "\0"
         end
         digest.hexdigest
+      end
+
+      # A catalog publication changes only the verified version catalog and the
+      # version references bin/sync-doc-versions rewrites from it. Those
+      # references belong to contracts, but each version was decided in the
+      # release set that shipped it, so a publication needs no new decision.
+      #
+      # A path list cannot tell a rewritten reference from a hand edit to the
+      # same file. This rebuilds the publication instead: the merge base, the
+      # head's catalog, and the merge base's own sync script. It returns every
+      # path where the head differs from that result, so an edited reference,
+      # an extra or missing file, or a changed sync script keeps the change
+      # release-sensitive. It returns nil when the catalog did not change.
+      #
+      # Release-impact records are left out of the comparison. They never
+      # trigger a contract and the caller validates them on their own.
+      def catalog_publication_differences(repo_root:, base:, head: "HEAD")
+        root = Pathname(repo_root).expand_path
+        head_ref = validated_git_ref(head)
+        merge_base = git(root, "merge-base", validated_git_ref(base), head_ref).strip
+        return nil if git(root, "diff", "--name-only", "--diff-filter=d", merge_base, head_ref, "--", CATALOG_PATH).empty?
+
+        Dir.mktmpdir("catalog-publication-") do |scratch|
+          tree = File.join(scratch, "tree")
+          index = { "GIT_INDEX_FILE" => File.join(scratch, "index") }
+          git(root, "read-tree", merge_base, env: index)
+          git(root, "checkout-index", "--all", "--prefix=#{tree}/", env: index)
+          File.binwrite(File.join(tree, CATALOG_PATH), git(root, "show", "#{head_ref}:#{CATALOG_PATH}"))
+          _output, error, status = Open3.capture3(RbConfig.ruby, "-EUTF-8", CATALOG_SYNC_SCRIPT, chdir: tree)
+          next [ "#{CATALOG_SYNC_SCRIPT} (failed: #{error.lines.last.to_s.strip})" ] unless status.success?
+
+          rebuilt = index.merge("GIT_DIR" => git(root, "rev-parse", "--absolute-git-dir").strip, "GIT_WORK_TREE" => tree)
+          git(tree, "diff", "--name-only", "-z", head_ref, "--", ".", IMPACT_RECORDS_EXCLUDED, env: rebuilt).split("\0")
+        end
+      end
+
+      private
+
+      def git(directory, *arguments, env: {})
+        output, error, status = Open3.capture3(env, "git", "-C", directory.to_s, *arguments)
+        raise ValidationError, [ "Unable to run git #{arguments.first}: #{error.strip}" ] unless status.success?
+
+        output
       end
     end
 

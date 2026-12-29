@@ -23,6 +23,20 @@ These are public release metadata. Never put credentials, customer data, private
 
 Publication workflows are idempotent. A missing downstream artifact is repaired from the already verified immutable source when possible. A conflicting immutable tag or artifact fails closed and requires a new version rather than overwriting public history.
 
+## The catalog pull request
+
+Step 6 opens a pull request from `bot/release-catalog-v<version>`. It replaces `config/ecosystem-versions.json` with the verified versions and runs `bin/sync-doc-versions`, which rewrites the version references in the README, `public/llms*.txt`, the static docs, and the views. The job regenerates the branch from `main` every day until the pull request merges.
+
+Some of those files belong to the `integration_discovery` contract, but the pull request needs no release-impact record. Each version it publishes was already decided in the release set that shipped it, and `bin/check-release-set` still rejects a catalog whose versions fall outside the current release set. `bin/check-release-impact` recognizes the pull request by rebuilding it: it takes the base commit, puts the new catalog in, runs the base commit's `bin/sync-doc-versions`, and compares the result with the pull request. When the two match, it validates every record, as `--all` does, and asks for no new decision.
+
+- Any other change in the same pull request makes it an ordinary release-sensitive change again. That includes a hand edit to a file the sync rewrote, an added or removed file, and a change to `bin/sync-doc-versions` itself. The check then names the paths that differ.
+- Release-impact records are left out of the comparison and validated on their own. When a mobile version changes, `docs/mobile-add-ons.md` changes with it, and the job refreshes the `integration_discovery` hash in the current release's records. A publication that leaves one of those hashes stale fails.
+- The same rule covers the push to `main` after the merge.
+
+The reconcile run ends in failure while a catalog pull request is open, and its `release/ecosystem` status reads "Verified catalog update is pending on main". The first run after the merge succeeds. The job turns on auto-merge, but `main` requires an approving review, and GitHub does not let the author of a pull request approve it. While the catalog bot credential belongs to the maintainer, the maintainer merges the pull request by hand.
+
+The job follows `VERSION` on `main`. Once `main` moves to a later backend version, the job stops regenerating the earlier branch and opens a new pull request when the later release is verified. Close the earlier one.
+
 ## Adding an add-on
 
 An add-on joins the ecosystem in the backend release pull request that first lists it, because the release-set check compares the current release set with `config/ecosystem.yml`.
