@@ -313,6 +313,17 @@ RSpec.describe "Projects", type: :request do
       follow_redirect!
       expect(response.body).to include("Monitor this Logister installation safely", "Connected")
       expect(response.body).not_to include("Install the <code>logister-ruby</code> gem")
+      guide = Nokogiri::HTML(response.body).at_css("#integration-guide")
+      expect(guide.at_xpath(".//a[contains(., 'Open self-monitoring settings')]")["href"]).to eq("/admin/monitoring")
+
+      installation.claim!(users(:one))
+      installation.self_monitoring_api_key.revoke!
+      get setup_project_path(project)
+      retry_form = Nokogiri::HTML(response.body).at_css("#integration-guide form")
+      expect(retry_form["action"]).to eq("/admin/monitoring/project")
+      patch retry_form["action"], params: { project_uuid: project.uuid, answer: "page" }
+      expect(response).to redirect_to("/admin/monitoring")
+      expect(Logister::SelfMonitoringStatus.new(project: project, installation: installation.reload)).to be_connected
     end
 
     it "rejects a forged self-monitoring choice from a non-admin" do
