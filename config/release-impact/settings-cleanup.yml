@@ -1,19 +1,22 @@
 ---
 schema_version: 1
 id: settings-cleanup
-release_version: 4.2.1
+release_version: 4.3.0
 summary: Remove what the old settings pages left behind, and describe the new
-  settings pages in the documentation and screenshots.
+  settings pages in the documentation and screenshots. The API contract version
+  advances to 4.3.0; endpoints and response shapes are unchanged.
 backend:
   bump: patch
   compatibility: compatible
   activation: immediate
 contracts:
+- cli_api
 - integration_discovery
 - telemetry_ingest
 contract_sha256:
+  cli_api: ba7bd6ae485ff5f5356d975d65a01ac5e35d3c695d17f7c499b926f9f92f6505
   integration_discovery: f122159f01000e508f3dcade464255247eea37221485032e24b62fab537fc0d3
-  telemetry_ingest: 5a00876e103d4513aefc8de9ae0cb5a3e5d6c687494dee2de2463c66e2b595f3
+  telemetry_ingest: 634b799989788ce3e5bbae8ebc37ab8dad046b709653c768336168d2f9971aca
 consumers:
   logister-ruby:
     bump: none
@@ -42,7 +45,9 @@ consumers:
   logister-cli:
     bump: none
     reason: Only unused code, documentation and screenshots change; CLI endpoints
-      and response shapes are unchanged.
+      and response shapes are unchanged, and only the API contract version advances.
+      CLI 1.4.0 stays current.
   logister-mcp:
     bump: none
     reason: The CLI endpoints it reads through the logister-cli library are unchanged.
+      logister-mcp 0.1.0 stays current.

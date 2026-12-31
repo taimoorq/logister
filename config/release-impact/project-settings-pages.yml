@@ -1,7 +1,7 @@
 ---
 schema_version: 1
 id: project-settings-pages
-release_version: 4.2.1
+release_version: 4.3.0
 summary: Give every project settings page its own address behind an overview, with
   redirects from the old section links.
 backend:

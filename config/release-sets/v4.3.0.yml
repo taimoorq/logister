@@ -1,0 +1,110 @@
+---
+schema_version: 1
+id: backend-v4-3-0
+backend:
+  version: 4.3.0
+  tag: v4.3.0
+impact_records:
+- project-settings-pages
+- instance-settings-pages
+- settings-cleanup
+components:
+  logister-ruby:
+    repository: taimoorq/logister-ruby
+    baseline_version: 0.6.0
+    target_version: 0.6.0
+    bump: none
+    release_required: false
+    reason: >-
+      The new settings pages are in the web app only; Ruby SDK ingestion payloads and responses are
+      unchanged, so no gem update is required.
+    channels:
+    - rubygems
+    - github_release
+  logister-js:
+    repository: taimoorq/logister-js
+    baseline_version: 0.6.0
+    target_version: 0.6.0
+    bump: none
+    release_required: false
+    reason: >-
+      The new settings pages are in the web app only; JavaScript SDK ingestion payloads and responses are
+      unchanged, so no npm update is required.
+    channels:
+    - npm
+    - github_release
+  logister-python:
+    repository: taimoorq/logister-python
+    baseline_version: 0.6.0
+    target_version: 0.6.0
+    bump: none
+    release_required: false
+    reason: >-
+      The new settings pages are in the web app only; Python SDK ingestion payloads and responses are
+      unchanged, so no PyPI update is required.
+    channels:
+    - pypi
+    - github_release
+  logister-dotnet:
+    repository: taimoorq/logister-dotnet
+    baseline_version: 0.5.0
+    target_version: 0.5.0
+    bump: none
+    release_required: false
+    reason: >-
+      The new settings pages are in the web app only; .NET SDK ingestion payloads and responses are
+      unchanged, so no NuGet update is required.
+    channels:
+    - nuget_logister
+    - nuget_logister_aspnetcore
+    - github_release
+  logister-android:
+    repository: taimoorq/logister-android
+    baseline_version: 0.7.0
+    target_version: 0.7.0
+    bump: none
+    release_required: false
+    reason: >-
+      The new settings pages are in the web app only; Android ingestion and evidence contracts are
+      unchanged, so no library update is required.
+    channels:
+    - maven_central
+    - github_release
+  logister-ios:
+    repository: taimoorq/logister-ios
+    baseline_version: 0.7.0
+    target_version: 0.7.0
+    bump: none
+    release_required: false
+    reason: >-
+      The new settings pages are in the web app only; iOS ingestion and evidence contracts are unchanged,
+      so no package update is required.
+    channels:
+    - swift_package_manager
+    - github_release
+  logister-cli:
+    repository: taimoorq/logister-cli
+    baseline_version: 1.4.0
+    target_version: 1.4.0
+    bump: none
+    release_required: false
+    reason: >-
+      CLI endpoints and response shapes are unchanged; only the API contract version advances to 4.3.0,
+      which CLI 1.4.0 does not check at run time. Its next release adopts the 4.3 contract line.
+    channels:
+    - npm
+    - github_release
+    - homebrew-logister
+    - scoop-logister
+  logister-mcp:
+    repository: taimoorq/logister-mcp
+    baseline_version: 0.1.0
+    target_version: 0.1.0
+    bump: none
+    release_required: false
+    reason: >-
+      The CLI endpoints it reads through the logister-cli library are unchanged, so logister-mcp 0.1.0
+      stays current.
+    channels:
+    - npm
+    - github_release
