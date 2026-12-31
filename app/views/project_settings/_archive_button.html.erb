@@ -2,6 +2,6 @@
 <%# Archive, asked through the dialog that says what it stops and what stays. %>
 <% title = "Archive #{@project.name}?" %>
 <%= button_to label, archive_project_path(@project), method: :patch, class: css,
-              form: { data: settings_confirm_data("archive_project_dialog", title) } %>
+              form: { data: settings_draft_first_data(settings_confirm_data("archive_project_dialog", title)) } %>
 <%= settings_dialog(id: "archive_project_dialog", title: title, confirm: "Archive project", cancel: "Keep it active",
                     facts: project_archive_facts(@project, summary)) %>

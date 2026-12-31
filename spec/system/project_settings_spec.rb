@@ -62,6 +62,23 @@ RSpec.describe "Project settings in a browser", type: :system do
       click_button "Archive project"
       expect(page).to have_css(".st-banner-success:focus", text: "Harbor API is archived")
     end
+
+    it "settles a typed name before it archives, so neither is lost by surprise" do
+      visit settings_general_project_path(project)
+      fill_in "Name", with: "Harbor Bookings"
+      click_button "Archive…"
+      expect(page).to have_css("dialog[open]", text: "Leave without saving?")
+      click_button "Keep editing"
+      expect(page).to have_no_css("dialog[open]")
+      expect(page).to have_field("Name", with: "Harbor Bookings")
+
+      click_button "Archive…"
+      click_button "Leave without saving"
+      expect(page).to have_css("dialog[open]", text: "accepts no new data and sends no alerts")
+      click_button "Archive project"
+      expect(page).to have_css(".st-banner-success:focus", text: "Harbor API is archived")
+      expect(page).to have_field("Name", with: "Harbor API")
+    end
   end
 
   describe "the invite task" do

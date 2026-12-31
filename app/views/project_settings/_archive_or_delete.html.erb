@@ -7,7 +7,8 @@
   <% else %>
     <% if @project.archived? %>
       <%= settings_row("Restore project", sub: "Puts it back on dashboards and turns its alerts on again. Archiving revoked its API keys, so create a new one afterwards.") do %>
-        <%= button_to "Restore project", restore_project_path(@project), method: :patch, class: "st-btn st-btn-sm st-btn-secondary" %>
+        <%= button_to "Restore project", restore_project_path(@project), method: :patch, class: "st-btn st-btn-sm st-btn-secondary",
+                      form: { data: settings_draft_first_data } %>
       <% end %>
     <% else %>
       <%= settings_row("Archive project", sub: "Hides it from dashboards, stops its alerts and revokes its API keys. You can restore it whenever you like.") do %>

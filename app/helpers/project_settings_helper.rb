@@ -35,6 +35,12 @@ module ProjectSettingsHelper
     end
   end
 
+  # Data for a form that leaves a page with typed fields on it: what is typed
+  # is settled first (see draft_first_controller.js).
+  def settings_draft_first_data(data = {})
+    data.merge(controller: "draft-first", action: "submit->draft-first#check", draft_first_draft_outlet: "form[data-controller~='draft']")
+  end
+
   # A button that copies text. what tells a screen reader what "Copy" copies.
   def settings_copy_button(text, what: nil, label: "Copy", css: "st-btn st-btn-sm st-btn-secondary")
     tag.span(data: { controller: "copy", copy_text_value: text }) do
