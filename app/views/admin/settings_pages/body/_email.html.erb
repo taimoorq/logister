@@ -9,7 +9,7 @@
   <% end %>
 <% elsif check&.current? && check.failed? && InstanceConfiguration::PreviousEmailSettings.usable? %>
   <%= settings_banner("The last test failed", "These settings are saved and in use. Put back the ones you had before, or change them and test again.", tone: :warning) do %>
-    <%= button_to "Put previous settings back", admin_email_restore_path, class: "st-btn st-btn-sm st-btn-secondary", form: { data: instance_draft_first_data } %>
+    <%= button_to "Put previous settings back", admin_email_restore_path, class: "st-btn st-btn-sm st-btn-secondary", form: { data: settings_draft_first_data } %>
   <% end %>
 <% end %>
 

@@ -6,7 +6,7 @@
   <% overrides.each do |row| %>
     <% set_by = row.set_at ? safe_join([ "Set by #{person_name(row.set_by)} on ", local_time_tag(row.set_at, format: :date_only) ]) : "Set in the project’s settings" %>
     <%= settings_row(row.project.name, sub: safe_join([ set_by, ("archived" if row.project.archived?) ].compact, " · "), value: row.limit_words, icon: :projects,
-                     href: project_rate_limit_page_path(row.project)) %>
+                     href: settings_limits_project_path(row.project)) %>
   <% end %>
   <% others = Project.active.where.not(id: overrides.map { |row| row.project.id }).order(:name).pluck(:name, :uuid) %>
   <% if others.any? %>

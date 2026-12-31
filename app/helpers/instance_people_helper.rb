@@ -51,7 +51,7 @@ module InstancePeopleHelper
   # What pressing the dialog's button does right now, as its facts. A person who
   # owns projects loses those first; the account goes on a second visit.
   def deletion_facts(summary)
-    summary.deletes_projects_first? ? project_deletion_facts(summary) : account_deletion_facts(summary)
+    summary.deletes_projects_first? ? owned_projects_deletion_facts(summary) : account_deletion_facts(summary)
   end
 
   # "38 issues and about 12,000 events and traces"
@@ -94,7 +94,7 @@ module InstancePeopleHelper
     "#{shared.to_sentence(last_word_connector: ' and ')} and everything in #{shared.one? ? 'it' : 'them'}."
   end
 
-  def project_deletion_facts(summary)
+  def owned_projects_deletion_facts(summary)
     names = summary.owned_projects.map { |row| row.project.name }
     [
       [ :deleted, "#{names.to_sentence(last_word_connector: ' and ')}, with #{owned_data_words(summary)}." ],

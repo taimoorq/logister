@@ -57,12 +57,6 @@ module InstanceSettingsHelper
     end
   end
 
-  # Data for a form that leaves a page with typed fields on it: what is typed is
-  # settled first, before anything is sent (see draft_first_controller.js).
-  def instance_draft_first_data(data = {})
-    data.merge(controller: "draft-first", action: "submit->draft-first#check", draft_first_draft_outlet: "##{DRAFT_FORM_ID}")
-  end
-
   # One setting as a row: a switch or a list that saves at once, or a row that
   # opens to a typed field.
   def instance_setting_row(page, form, key)
@@ -126,11 +120,6 @@ module InstanceSettingsHelper
     { "Events" => "events", "Traces" => "spans" }.transform_values do |signal|
       "SOURCE_COMPLETE_FROM=#{from} CONFIRM=backfill bin/rails 'logister:clickhouse:#{signal}:backfill[#{from},#{to}]'"
     end
-  end
-
-  # Where a project's own limits are edited today.
-  def project_rate_limit_page_path(project)
-    settings_project_path(project, section: "admin")
   end
 
   # The address GitHub sends webhooks to, from the public address in effect.

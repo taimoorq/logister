@@ -49,11 +49,11 @@ RSpec.describe "My account", type: :request do
     it "points to notifications, and to instance settings only for a Logister admin" do
       get account_path
       expect(document.at_css(".st-main a[href='#{projects_path}']").text).to include("Notifications", "Settings › My notifications")
-      expect(document.at_css(".st-main a[href='#{admin_installation_path}']")).to be_nil
+      expect(document.at_css(".st-main a[href='#{admin_root_path}']")).to be_nil
 
       user.update!(application_admin: true)
       get account_path
-      expect(document.at_css(".st-main a[href='#{admin_installation_path}']").text).to include("Instance settings", "You are a Logister admin")
+      expect(document.at_css(".st-main a[href='#{admin_root_path}']").text).to include("Instance settings", "You are a Logister admin")
     end
 
     it "links to itself from the top bar, named by the person's name or else their email" do

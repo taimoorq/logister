@@ -27,7 +27,7 @@
   <% end %>
   <%= settings_row("Create or repair the tables", sub: "Adds what is missing in ClickHouse with the saved account. Events that are there stay.") do %>
     <%= button_to admin_analytics_tables_path, class: "st-btn st-btn-sm st-btn-secondary",
-                  data: { turbo_submits_with: "Repairing…" }, form: { data: instance_draft_first_data } do %>Repair<span class="sr-only"> the tables</span><% end %>
+                  data: { turbo_submits_with: "Repairing…" }, form: { data: settings_draft_first_data } do %>Repair<span class="sr-only"> the tables</span><% end %>
   <% end %>
 <% end %>
 
@@ -36,12 +36,12 @@
     <% if move.finished? %>
       <%= settings_row("Read dashboards from PostgreSQL again", sub: "ClickHouse goes on getting a copy of every new event.") do %>
         <%= button_to admin_analytics_move_step_path("switch"), method: :patch, params: { direction: "back" }, class: "st-btn st-btn-sm st-btn-secondary",
-                      form: { data: instance_draft_first_data(settings_confirm_data("read_from_postgresql", "Read dashboards from PostgreSQL again?")) } do %>Switch back…<% end %>
+                      form: { data: settings_draft_first_data(settings_confirm_data("read_from_postgresql", "Read dashboards from PostgreSQL again?")) } do %>Switch back…<% end %>
       <% end %>
     <% end %>
     <%= settings_row("Stop using ClickHouse", sub: "Dashboards read from PostgreSQL, and nothing new is copied.", danger: true) do %>
       <%= button_to admin_analytics_clickhouse_path, method: :delete, class: "st-btn st-btn-sm st-btn-danger-quiet",
-                    form: { data: instance_draft_first_data(settings_confirm_data("stop_clickhouse", "Stop using ClickHouse?")) } do %>Stop…<% end %>
+                    form: { data: settings_draft_first_data(settings_confirm_data("stop_clickhouse", "Stop using ClickHouse?")) } do %>Stop…<% end %>
     <% end %>
   <% end %>
 

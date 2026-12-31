@@ -197,7 +197,7 @@ RSpec.describe "Set up a service", type: :request do
       expect(page_text).to include("Set by #{users(:one).name.presence || users(:one).email} on")
 
       get admin_project_rate_limit_path(project_uuid: projects(:two).uuid)
-      expect(response).to redirect_to(settings_project_path(projects(:two), section: "admin"))
+      expect(response).to redirect_to(settings_limits_project_path(projects(:two)))
       follow_redirect!
       expect(response).to have_http_status(:ok)
     end
