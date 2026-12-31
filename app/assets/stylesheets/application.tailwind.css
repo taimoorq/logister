@@ -5648,6 +5648,9 @@
     font-size: 0.9375rem;
     line-height: 1.45;
   }
+  .st-frame-single {
+    max-width: 45rem;
+  }
   .st-nav {
     display: none;
     flex: 0 0 15rem;

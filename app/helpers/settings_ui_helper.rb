@@ -42,10 +42,11 @@ module SettingsUiHelper
 
   # A settings page: the side navigation on a wide screen, then the page's
   # heading and content. On a phone the navigation is not drawn (the overview's
-  # rows are the navigation) and every other page gets a link back to it.
-  def settings_frame(navigation:, title:, lead: nil, badge: nil, action: nil, crumbs: nil, &block)
+  # rows are the navigation) and every other page gets a link back to it. An area
+  # that is one page passes no navigation and gets a single centred column.
+  def settings_frame(title:, navigation: nil, lead: nil, badge: nil, action: nil, crumbs: nil, &block)
     render layout: "shared/settings/frame",
-           locals: { navigation: navigation, title: title, lead: lead, badge: badge, action: action, crumbs: crumbs || navigation.crumbs },
+           locals: { navigation: navigation, title: title, lead: lead, badge: badge, action: action, crumbs: crumbs || navigation&.crumbs || [] },
            &block
   end
 

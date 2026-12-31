@@ -8,6 +8,27 @@ RSpec.describe SettingsUiHelper, type: :helper do
     Nokogiri::HTML5.fragment(markup.to_s)
   end
 
+  describe "#settings_frame" do
+    it "draws one centred column, with no navigation or trail, for an area that is one page" do
+      page = html(helper.settings_frame(title: "My account", lead: "You sign in as dana@example.com.") { helper.tag.p("Rows") })
+
+      expect(page.at_css(".st-frame.st-frame-single h1.st-page-title").text).to eq("My account")
+      expect(page.at_css(".st-main p.st-lead").text).to eq("You sign in as dana@example.com.")
+      expect(page.css("nav, a.st-back")).to be_empty
+      expect(page.text).to include("Rows")
+    end
+
+    it "keeps the navigation beside the page for an area with several pages" do
+      navigation = SettingsNavigation.new(label: "Settings", overview_path: "/s", current: :general,
+                                          groups: [ SettingsNavigation.group("Project", SettingsNavigation.item(:general, "General", "/s/general")) ])
+      page = html(helper.settings_frame(navigation: navigation, title: "General") { "" })
+
+      expect(page.at_css("nav.st-nav a[aria-current='page']").text.strip).to eq("General")
+      expect(page.at_css(".st-frame-single")).to be_nil
+      expect(page.at_css("a.st-back")["href"]).to eq("/s")
+    end
+  end
+
   describe "#settings_row" do
     it "links a row that opens a page and gives it a chevron" do
       row = html(helper.settings_row("People", value: "3 people", href: "/settings/people", icon: :team))
