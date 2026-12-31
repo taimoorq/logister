@@ -384,4 +384,64 @@ RSpec.describe "Admin installation", type: :request do
     expect(installation.reload).to be_complete
     expect(installation).not_to be_onboarding_required
   end
+
+  describe "what the settings pages keep for the instance overview" do
+    include_context "clean instance environment"
+
+    it "records each check with who ran it, and whether it tested the settings in effect" do
+      patch admin_test_installation_section_path("general"), params: {
+        settings: { "general.public_url" => "https://errors.example.com" }
+      }
+
+      expect(response).to have_http_status(:ok)
+      expect(InstanceConfiguration::ServiceChecks.latest("general")).to have_attributes(
+        passed?: true,
+        checked_by: admin,
+        summary: "Canonical URLs and sender identity are valid.",
+        current?: false
+      )
+
+      patch admin_test_installation_section_path("general")
+
+      expect(InstanceConfiguration::ServiceChecks.latest("general")).to have_attributes(passed?: true, current?: true)
+      expect(InstanceSettingsOverview.new.page(:instance).check).to have_attributes(passed?: true, checked_by: admin)
+    end
+
+    it "records a failed check" do
+      patch admin_test_installation_section_path("authentication"), params: {
+        settings: { "authentication.turnstile_enabled" => "1" }
+      }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(InstanceConfiguration::ServiceChecks.latest("authentication")).to have_attributes(
+        passed?: false,
+        summary: "Both Turnstile keys are required when protection is enabled."
+      )
+    end
+
+    it "keeps the previous email settings when the Email section is saved, so they can be put back" do
+      InstanceConfiguration.save_section!(
+        "email",
+        values: { "email.smtp_address" => "smtp.old.example.com", "email.smtp_password" => "old-password" },
+        clear_keys: [],
+        actor: admin
+      )
+
+      patch admin_installation_section_path("email"), params: {
+        settings: { "email.smtp_address" => "smtp.new.example.com", "email.smtp_password" => "new-password" }
+      }
+
+      expect(response).to redirect_to(admin_installation_section_path("email"))
+      expect(InstanceConfiguration.value("email.smtp_address")).to eq("smtp.new.example.com")
+
+      expect(InstanceConfiguration::PreviousEmailSettings.restore!(actor: admin)).to be_restored
+      expect(InstanceConfiguration.value("email.smtp_address")).to eq("smtp.old.example.com")
+      expect(InstanceConfiguration.value("email.smtp_password")).to eq("old-password")
+
+      get admin_installation_section_path("email")
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("Restored")
+      expect(response.body).not_to include("old-password", "smtp.new.example.com")
+    end
+  end
 end

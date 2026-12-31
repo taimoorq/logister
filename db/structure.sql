@@ -1177,6 +1177,40 @@ ALTER SEQUENCE public.instance_setting_changes_id_seq OWNED BY public.instance_s
 
 
 --
+-- Name: instance_setting_previous_values; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.instance_setting_previous_values (
+    id bigint NOT NULL,
+    scope character varying NOT NULL,
+    key character varying NOT NULL,
+    encrypted_value text,
+    saved_by_user_id bigint,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: instance_setting_previous_values_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.instance_setting_previous_values_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: instance_setting_previous_values_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.instance_setting_previous_values_id_seq OWNED BY public.instance_setting_previous_values.id;
+
+
+--
 -- Name: instance_settings; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -2758,6 +2792,13 @@ ALTER TABLE ONLY public.instance_setting_changes ALTER COLUMN id SET DEFAULT nex
 
 
 --
+-- Name: instance_setting_previous_values id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.instance_setting_previous_values ALTER COLUMN id SET DEFAULT nextval('public.instance_setting_previous_values_id_seq'::regclass);
+
+
+--
 -- Name: instance_settings id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -3261,6 +3302,14 @@ ALTER TABLE ONLY public.installations
 
 ALTER TABLE ONLY public.instance_setting_changes
     ADD CONSTRAINT instance_setting_changes_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: instance_setting_previous_values instance_setting_previous_values_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.instance_setting_previous_values
+    ADD CONSTRAINT instance_setting_previous_values_pkey PRIMARY KEY (id);
 
 
 --
@@ -5742,6 +5791,20 @@ CREATE INDEX index_instance_setting_changes_on_actor_id ON public.instance_setti
 --
 
 CREATE INDEX index_instance_setting_changes_on_key_and_created_at ON public.instance_setting_changes USING btree (key, created_at);
+
+
+--
+-- Name: index_instance_setting_previous_values_on_saved_by_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_instance_setting_previous_values_on_saved_by_user_id ON public.instance_setting_previous_values USING btree (saved_by_user_id);
+
+
+--
+-- Name: index_instance_setting_previous_values_on_scope_and_key; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_instance_setting_previous_values_on_scope_and_key ON public.instance_setting_previous_values USING btree (scope, key);
 
 
 --
@@ -13652,6 +13715,14 @@ ALTER TABLE ONLY public.project_source_repositories
 
 
 --
+-- Name: instance_setting_previous_values fk_rails_e25ac0ced9; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.instance_setting_previous_values
+    ADD CONSTRAINT fk_rails_e25ac0ced9 FOREIGN KEY (saved_by_user_id) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
 -- Name: telemetry_outbox_events fk_rails_e8d3bab506; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -13722,6 +13793,7 @@ ALTER TABLE ONLY public.user_notification_dismissals
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261230120000'),
 ('20261218020000'),
 ('20261023200000'),
 ('20261023120000'),
