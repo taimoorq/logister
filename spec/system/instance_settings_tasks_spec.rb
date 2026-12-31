@@ -123,6 +123,7 @@ RSpec.describe "Instance settings tasks", type: :system do
       expect(page).to have_css(".st-banner", text: "The previous email settings are back in use")
       expect(InstanceConfiguration.value("email.smtp_username")).to eq("old")
     end
+
     # A morph keeps a message with the same id, so nothing new appears.
     it "goes back to the message under the address when it is refused again" do
       save_settings(:email, { "email.smtp_address" => "smtp.example.com", "email.smtp_username" => "app", "email.smtp_password" => "secret" })
