@@ -11,15 +11,14 @@ Rails.application.routes.draw do
     confirmations: "users/confirmations",
     unlocks: "users/unlocks"
   }
-  # Devise's registration routes without DELETE /users: self-service account
-  # deletion has no UI and cannot remove an owner's projects or the installation
-  # claimant. Admins delete accounts from Admin -> Users.
+  # Devise's registration routes for signing up only. Name, email and password
+  # change on My account. There is no DELETE /users: self-service account deletion
+  # has no UI and cannot remove an owner's projects or the installation claimant.
+  # Admins delete accounts from Admin -> Users.
   devise_scope :user do
     get "users/cancel", to: "users/registrations#cancel", as: :cancel_user_registration
     get "users/sign_up", to: "users/registrations#new", as: :new_user_registration
-    get "users/edit", to: "users/registrations#edit", as: :edit_user_registration
-    match "users", to: "users/registrations#update", via: [ :patch, :put ], as: :user_registration
-    post "users", to: "users/registrations#create", as: nil
+    post "users", to: "users/registrations#create", as: :user_registration
   end
   root "home#show"
   get "setup", to: "instance_setup#new", as: :instance_setup
@@ -60,10 +59,12 @@ Rails.application.routes.draw do
   post "github/webhooks", to: "github/webhooks#create", as: :github_webhooks
   get "cli/device", to: "cli_device_authorizations#show", as: :cli_device_authorization
   post "cli/device", to: "cli_device_authorizations#update"
-  resource :profile, only: [ :show, :edit, :update ], controller: "users/profiles"
-  delete "profile/cli-access-tokens", to: "users/cli_access_tokens#destroy_all", as: :profile_cli_access_tokens
-  delete "profile/cli-access-tokens/:uuid", to: "users/cli_access_tokens#destroy", as: :profile_cli_access_token
-  get "account/security", to: redirect("/users/edit"), as: :account_security
+  resource :account, only: [ :show, :update ], controller: "users/accounts"
+  resource :account_password, path: "account/password", only: [ :show, :update ], controller: "users/account_passwords"
+  delete "account/cli-sessions", to: "users/cli_access_tokens#destroy_all", as: :account_cli_sessions
+  delete "account/cli-sessions/:uuid", to: "users/cli_access_tokens#destroy", as: :account_cli_session
+  # Where these settings lived before My account.
+  %w[profile profile/edit users/edit account/security].each { |path| get path, to: redirect("/account"), as: nil }
 
   match "api/cookie-banner/v1/*proxy_path",
         to: "cookie_banner_proxy#show",

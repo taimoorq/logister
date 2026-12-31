@@ -1,0 +1,63 @@
+<%# locals: (user:, refused:) %>
+<%# Name and email are one draft. user carries what was typed when a save was
+    refused; current_user is what is saved. %>
+<% errors = account_field_errors(user, %i[name email current_password], outcome: "Nothing was saved.") %>
+<% email_differs = user.email != current_user.email %>
+
+<section class="st-group" id="profile" aria-labelledby="profile_heading">
+  <div class="st-group-header">
+    <h2 class="st-group-title" id="profile_heading">Profile</h2>
+  </div>
+
+  <div class="account-profile">
+    <%= form_with model: user, scope: :user, url: account_path, method: :patch, class: "st-form", novalidate: true,
+                  data: settings_draft_data(dirty: refused) do |form| %>
+      <%= settings_draft_bar(discard_path: account_path, dirty: refused) %>
+
+      <%= tag.div class: "st-card", data: {
+            controller: "email-change",
+            email_change_saved_value: current_user.email,
+            action: "input->email-change#check reset@document->email-change#afterReset"
+          } do %>
+        <div class="st-field">
+          <%= form.label :name, "Name", class: "st-label" %>
+          <%= form.text_field :name, maxlength: 100, autocomplete: "name", class: "st-input", aria: account_field_aria(:name, errors) %>
+          <%= account_field_error_tag(:name, errors) %>
+        </div>
+
+        <div class="st-field">
+          <%= form.label :email, "Email", class: "st-label" %>
+          <%= form.email_field :email, autocomplete: "email", class: "st-input",
+                               aria: account_field_aria(:email, errors, help: "account_email_help"),
+                               data: { email_change_target: "email" } %>
+          <%= account_field_error_tag(:email, errors) %>
+          <span class="st-help" id="account_email_help">A change takes effect once you open the link sent to the new address.</span>
+        </div>
+
+        <%# Without JavaScript the first save says the password is needed and shows this field. %>
+        <%= tag.div class: "st-field", hidden: !email_differs, data: { email_change_target: "confirmation" } do %>
+          <%= form.label :current_password, "Current password", class: "st-label" %>
+          <%= form.password_field :current_password, autocomplete: "current-password", class: "st-input",
+                                  aria: account_field_aria(:current_password, errors, help: "account_current_password_help"),
+                                  data: { draft_ignore: true } %>
+          <%= account_field_error_tag(:current_password, errors) %>
+          <span class="st-help" id="account_current_password_help">Needed because you changed your email.</span>
+        <% end %>
+
+        <% if current_user.pending_reconfirmation? %>
+          <%= settings_banner("Waiting for you to confirm #{current_user.unconfirmed_email}",
+                              "You sign in as #{current_user.email} until you open the link sent to the new address. To get the link again, or to use another address, type it above and save.",
+                              tone: :info) %>
+        <% end %>
+      <% end %>
+
+      <%= settings_leave_dialog %>
+    <% end %>
+
+    <ul class="st-rows" role="list">
+      <%= settings_row("User ID", sub: "Quote this when you ask for help", value: current_user.uuid, mono: true) do %>
+        <%= render "users/accounts/copy_button", text: current_user.uuid, what: "user ID" %>
+      <% end %>
+    </ul>
+  </div>
+</section>

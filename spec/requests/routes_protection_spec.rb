@@ -55,9 +55,12 @@ RSpec.describe "Routes protection", type: :request do
         "new project, one page" => -> { get new_project_quick_path },
         "new project, first step" => -> { get new_project_step_path("platform") },
         "create project" => -> { post projects_path, params: { project: { name: "Nope" } } },
-        "profile" => -> { get profile_path },
-        "delete a CLI token" => -> { delete profile_cli_access_token_path(ZERO_UUID) },
-        "delete every CLI token" => -> { delete profile_cli_access_tokens_path },
+        "my account" => -> { get account_path },
+        "change name or email" => -> { patch account_path, params: { user: { name: "Nope" } } },
+        "change password task" => -> { get account_password_path },
+        "change password" => -> { patch account_password_path, params: { user: { password: "nope" } } },
+        "sign out a command line session" => -> { delete account_cli_session_path(ZERO_UUID) },
+        "sign out every command line session" => -> { delete account_cli_sessions_path },
         "admin users" => -> { get admin_users_path },
         "dismiss a notification" => -> { post dismiss_notification_path, params: { notification_key: "release_update:2.0.4" } }
       }

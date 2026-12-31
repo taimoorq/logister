@@ -6653,6 +6653,72 @@
     padding-top: 0.25rem;
   }
 
+  /* My account */
+  .account-profile {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  /* Only a target for a redraw; its parts sit in the page's column. */
+  .account-cli-sessions {
+    display: contents;
+  }
+  /* Clear of the top bar and the Unsaved changes bar when focus scrolls to it. */
+  .account-cli-sessions > .st-banner {
+    scroll-margin-top: 9rem;
+  }
+  .account-group-action {
+    min-height: 1.75rem;
+    padding: 0 0.25rem;
+  }
+  .account-ended {
+    margin-top: -0.75rem;
+    overflow: hidden;
+    border: 1px solid var(--app-border);
+    border-radius: 0.75rem;
+    background-color: var(--app-surface);
+  }
+  .account-ended > summary {
+    cursor: pointer;
+    list-style: none;
+  }
+  .account-ended > summary::-webkit-details-marker {
+    display: none;
+  }
+  .account-ended > summary:hover {
+    background-color: var(--app-surface-subtle);
+  }
+  .account-ended > summary:focus-visible {
+    outline: 2px solid var(--app-focus);
+    outline-offset: -2px;
+  }
+  .account-ended > summary .st-row-chevron {
+    transition: transform 0.15s ease;
+  }
+  .account-ended[open] > summary .st-row-chevron {
+    transform: rotate(90deg);
+  }
+  .account-ended-rows {
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--app-border);
+    list-style: none;
+  }
+  .account-ended-note {
+    margin: 0;
+    padding: 0.625rem 1rem;
+    border-top: 1px solid var(--app-border);
+    color: var(--app-muted);
+    font-size: 0.8125rem;
+  }
+  @media (max-width: 639px) {
+    /* The user ID takes a line of its own there, under its title. */
+    .account-profile .st-row-value {
+      margin-left: 0;
+      text-align: left;
+    }
+  }
+
   @media (min-width: 640px) {
     /* "Back to" is spoken everywhere and shown only where the button has the
        whole width to itself. */

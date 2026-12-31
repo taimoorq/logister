@@ -7,6 +7,7 @@ import DialogController from "controllers/dialog_controller"
 import DisclosureController from "controllers/disclosure_controller"
 import DashboardExplorerController from "controllers/dashboard_explorer_controller"
 import DraftController from "controllers/draft_controller"
+import EmailChangeController from "controllers/email_change_controller"
 import ErrorExportController from "controllers/error_export_controller"
 import EnvironmentSelectController from "controllers/environment_select_controller"
 import FrameRefreshController from "controllers/frame_refresh_controller"
@@ -34,6 +35,7 @@ application.register("dialog", DialogController)
 application.register("disclosure", DisclosureController)
 application.register("dashboard-explorer", DashboardExplorerController)
 application.register("draft", DraftController)
+application.register("email-change", EmailChangeController)
 application.register("error-export", ErrorExportController)
 application.register("environment-select", EnvironmentSelectController)
 application.register("frame-refresh", FrameRefreshController)

@@ -1,0 +1,50 @@
+<% content_for :title, "Change password" %>
+<% fields = %i[current_password password password_confirmation] %>
+<% errors = account_field_errors(@user, fields, outcome: "Nothing was changed.") %>
+<% other_errors = @user.errors.reject { |error| fields.include?(error.attribute) } %>
+
+<%= settings_task_step(title: "Change your password",
+                       lead: "You stay signed in here. Every other browser is signed out.",
+                       aside: [
+                         [ "Forgot the current one?", "Sign out and choose Forgot password on the sign-in page." ],
+                         [ "Command line sessions", "They stay signed in. Sign them out from My account." ]
+                       ]) do %>
+  <% if other_errors.any? && errors.empty? %>
+    <%= settings_banner("Your password was not changed",
+                        "Something else on your account needs fixing first: #{other_errors.map(&:full_message).to_sentence}. Correct it on My account, then try again.",
+                        tone: :danger, focus: true) do %>
+      <%= link_to "Open My account", account_path, class: "st-btn st-btn-secondary st-btn-sm" %>
+    <% end %>
+  <% end %>
+
+  <%= form_with model: @user, scope: :user, url: account_password_path, method: :patch, class: "st-form", novalidate: true,
+                data: settings_draft_data do |form| %>
+    <%# Tells a password manager which account this is. It has no name, so it is never sent. %>
+    <input type="text" value="<%= current_user.email %>" autocomplete="username" readonly hidden>
+
+    <div class="st-field st-field-narrow">
+      <%= form.label :current_password, "Current password", class: "st-label" %>
+      <%= form.password_field :current_password, autocomplete: "current-password", class: "st-input",
+                              aria: account_field_aria(:current_password, errors) %>
+      <%= account_field_error_tag(:current_password, errors) %>
+    </div>
+
+    <div class="st-field st-field-narrow">
+      <%= form.label :password, "New password", class: "st-label" %>
+      <%= form.password_field :password, autocomplete: "new-password", class: "st-input",
+                              aria: account_field_aria(:password, errors, help: "account_password_help") %>
+      <%= account_field_error_tag(:password, errors) %>
+      <span class="st-help" id="account_password_help">At least <%= User.password_length.min %> characters.</span>
+    </div>
+
+    <div class="st-field st-field-narrow">
+      <%= form.label :password_confirmation, "New password again", class: "st-label" %>
+      <%= form.password_field :password_confirmation, autocomplete: "new-password", class: "st-input",
+                              aria: account_field_aria(:password_confirmation, errors) %>
+      <%= account_field_error_tag(:password_confirmation, errors) %>
+    </div>
+
+    <%= settings_leave_dialog %>
+    <%= settings_task_footer(primary: "Change password", cancel: [ "Cancel", account_path ]) %>
+  <% end %>
+<% end %>
