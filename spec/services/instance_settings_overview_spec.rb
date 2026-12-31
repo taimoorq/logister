@@ -354,7 +354,7 @@ RSpec.describe InstanceSettingsOverview, type: :model do
       save("github", "github.app_id" => "123456")
       expect(page(:github)).to have_attributes(value: "Partly set up", state: :needs_a_look, problem: "The GitHub App has no private key.")
 
-      save("github", "github.private_key" => "-----BEGIN RSA PRIVATE KEY-----\nexample\n-----END RSA PRIVATE KEY-----")
+      save("github", "github.private_key" => "pem")
       expect(page(:github)).to have_attributes(value: "Not used by a project yet", state: :not_checked)
 
       create(:project_github_installation, project: projects(:one))
