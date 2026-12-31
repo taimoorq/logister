@@ -67,6 +67,81 @@ RSpec.describe User, type: :model do
     end
   end
 
+  describe "#destroy!" do
+    let(:owner) { create(:user) }
+    let(:project) { create(:project, :android, user: owner) }
+    let(:leaver) { create(:user) }
+
+    before { create(:project_membership, :admin, project: project, user: leaver) }
+
+    it "hands keys created in another owner's project to that owner, with their telemetry" do
+      key = create(:api_key, project: project, user: leaver)
+      event = create(:ingest_event, project: project, api_key: key)
+      span = create(:trace_span, project: project, api_key: key)
+      mobile_token = create(:mobile_ingest_token, project: project, api_key: key)
+
+      leaver.destroy!
+
+      expect(described_class.exists?(leaver.id)).to be(false)
+      expect(ApiKey.authenticate(key.plain_token)).to eq(key)
+      expect(key.reload.user).to eq(owner)
+      expect(IngestEvent.where(id: event.id, api_key_id: key.id)).to exist
+      expect(TraceSpan.where(id: span.id, api_key_id: key.id)).to exist
+      expect(MobileIngestToken.where(id: mobile_token.id, api_key_id: key.id)).to exist
+    end
+
+    it "keeps a handed-over key when the user's keys were already loaded" do
+      key = create(:api_key, project: project, user: leaver)
+      expect(leaver.api_keys.to_a).to eq([ key ])
+
+      leaver.destroy!
+
+      expect(key.reload.user).to eq(owner)
+    end
+
+    it "keeps revoked keys and keys in archived projects as they were" do
+      revoked = create(:api_key, :revoked, project: project, user: leaver)
+      archived_project = create(:project, user: owner)
+      archived = create(:api_key, project: archived_project, user: leaver)
+      archived_project.update!(archived_at: Time.current)
+
+      leaver.destroy!
+
+      expect(revoked.reload).to have_attributes(user: owner, active?: false)
+      expect(archived.reload.user).to eq(owner)
+    end
+
+    it "does not touch keys other people created" do
+      owner_key = create(:api_key, project: project, user: owner)
+      colleague_key = create(:api_key, project: project, user: create(:user))
+      unrelated_key = create(:api_key)
+
+      expect { leaver.destroy! }.not_to change {
+        [ owner_key, colleague_key, unrelated_key ].map { |key| key.reload.attributes }
+      }
+    end
+
+    it "gives each key to its own project's owner in one update" do
+      other_project = create(:project)
+      keys = [ project, project, other_project ].map { |shared| create(:api_key, project: shared, user: leaver) }
+
+      queries = capture_sql { leaver.destroy! }
+
+      expect(keys.map { |key| key.reload.user }).to eq([ owner, owner, other_project.user ])
+      expect(queries.grep(/\AUPDATE "api_keys"/).size).to eq(1)
+      expect(queries.grep(/\ADELETE FROM "api_keys"/)).to be_empty
+    end
+
+    it "leaves the keys with the user when the deletion is rolled back" do
+      key = create(:api_key, project: project, user: leaver)
+      create(:error_group_external_link, project: project, created_by: leaver)
+
+      expect { leaver.destroy! }.to raise_error(ActiveRecord::InvalidForeignKey)
+
+      expect(key.reload.user).to eq(leaver)
+    end
+  end
+
   describe "#to_param" do
     it "returns uuid" do
       user = users(:one)

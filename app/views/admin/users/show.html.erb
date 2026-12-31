@@ -87,7 +87,7 @@
 </div>
 
 <div class="rounded-xl bg-white border border-slate-200 shadow-sm p-6">
-  <p class="kicker mb-3 inline-flex items-center gap-1.5"><%= app_icon(:key, css: "w-3.5 h-3.5") %><span>API keys created by this user (<%= @api_keys.size %>)</span></p>
+  <p class="kicker mb-3 inline-flex items-center gap-1.5"><%= app_icon(:key, css: "w-3.5 h-3.5") %><span>API keys held by this user (<%= @api_keys.size %>)</span></p>
   <% if @api_keys.any? %>
     <%= responsive_scroll_region do %>
       <table class="inbox-table min-w-full">
