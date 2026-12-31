@@ -24,6 +24,18 @@ RSpec.describe CliAccessToken, type: :model do
     expect(described_class.authenticate(raw_revoked)).to be_nil
   end
 
+  it "can be revoked after its owner has left the project it was limited to" do
+    membership = create(:project_membership, role: :viewer)
+    token = create(:cli_access_token, :project_limited, user: membership.user, project: membership.project)
+    raw_token = token.plain_token
+    membership.destroy!
+
+    token.reload.revoke!
+
+    expect(token.reload.revoked_at).to be_present
+    expect(described_class.authenticate(raw_token)).to be_nil
+  end
+
   it "limits accessible projects when all_projects is false" do
     user = create(:user)
     allowed = create(:project, user: user)
