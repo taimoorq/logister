@@ -45,12 +45,12 @@ and, for CLI tokens, an intersecting allowlist and all relevant scopes. Lookups
 recheck access, lifecycle, opt-in state, links, and environment mappings before
 returning. Archived or purging projects are excluded. Linking is one hop only.
 
-In the backend project's **Settings → Integrations → Connected projects**, use
-**Link an app to this backend**. Choose the mobile project from the **App project**
-dropdown and select **Review connection**. The review names both projects and
-shows the request direction. Choose the **App environment** and **Backend
-environment**, then select **Link projects**. Repeat for Android and iOS.
-Starting from a mobile project instead shows **Link this app to a backend**.
+In the backend project, open **Settings → Linked projects** and select **Link an
+app**. Choose the mobile project from the **App project** list and select **Match
+environments**. That step names both projects and says which one sends requests.
+Choose an environment for each, then select the button that names the link, such as
+**Link Shop Android to Shop API**. Repeat for Android and iOS. A mobile project
+offers **Link a backend** instead.
 
 Project choices include the integration type and slug, exclude inactive or
 unmanaged projects, and disable existing connections. Mobile projects cannot be
@@ -93,8 +93,8 @@ Child lookup is capped at 5,000 rows and exposes `child_data_truncated`.
    artifacts before declaring its release complete. Pin the CLI contract to the
    reviewed backend commit. Do not advertise unpublished packages as current.
 4. Upgrade a test mobile/backend pair, configure distinct releases/environments,
-   and enable the instance flag. In each project, open Settings → Integrations
-   → Connected projects and enable related requests. Connect the caller to its
+   and enable the instance flag. In each project, open Settings → Linked
+   projects and turn on **Find related requests**. Link the caller to its
    backend with exact environment mappings.
 5. Trigger a synthetic failed request. Confirm outgoing headers, local server
    parent, mobile handled error, backend occurrence, and each deployment. Check

@@ -155,43 +155,6 @@ class ProjectArchiveOverview
     end
   end
 
-  def health_label
-    STATUS_LABELS.fetch(health_status)
-  end
-
-  def health_tone
-    STATUS_TONES.fetch(health_status)
-  end
-
-  def health_message
-    case health_status
-    when :not_archiving
-      "Archive retained data is off. Old telemetry follows retention windows and can be deleted without writing archive files."
-    when :archive_not_required
-      "Archive retained data is on, but retention cleanup can still delete rows without a successful archive first."
-    when :needs_attention
-      last_retention_run&.status == "failed" ? retention_run_failure_message : "The latest archive failure is newer than the latest successful archive."
-    when :archive_run_stale
-      "The active retention run has not checkpointed within the recovery window and is waiting to be fenced and resumed."
-    when :archive_run_retrying
-      "The active retention run is waiting to retry after a bounded failure. Its last error is retained below."
-    when :archive_run_in_progress
-      "The retention worker is advancing a bounded archive or cleanup slice. Progress and heartbeat freshness are shown below."
-    when :archive_gap
-      "At least one retained scope has candidates that are older than the latest completed archive."
-    when :awaiting_cleanup
-      "#{outstanding_cleanup_count} verified #{'archive'.pluralize(outstanding_cleanup_count)} still #{outstanding_cleanup_count == 1 ? 'requires' : 'require'} source cleanup."
-    else
-      "Retention cleanup must write a successful archive before matching rows can be deleted."
-    end
-  end
-
-
-  def retention_run_failure_message
-    message = last_retention_run&.last_error_message.to_s.squish.presence
-    message ? "The latest retention run failed: #{message}" : "The latest retention run failed and requires operator attention."
-  end
-
   def coverage_rows
     @coverage_rows ||= begin
       rows = [

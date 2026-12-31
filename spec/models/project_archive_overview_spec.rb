@@ -15,8 +15,6 @@ RSpec.describe ProjectArchiveOverview, type: :model do
     overview = described_class.new(project: project, policy: policy)
 
     expect(overview.health_status).to eq(:not_archiving)
-    expect(overview.health_label).to eq("Not archiving")
-    expect(overview.health_message).to include("Archive retained data is off")
   end
 
   it "explains when exports are enabled but deletion is not protected" do
@@ -31,8 +29,6 @@ RSpec.describe ProjectArchiveOverview, type: :model do
     overview = described_class.new(project: project, policy: policy)
 
     expect(overview.health_status).to eq(:archive_not_required)
-    expect(overview.health_label).to eq("Archiving enabled, deletion not protected")
-    expect(overview.health_message).to include("retention cleanup can still delete rows")
     expect(overview.coverage_rows.find { |row| row.key == :hot_events }.status).to eq(:archive_not_required)
   end
 
@@ -48,8 +44,6 @@ RSpec.describe ProjectArchiveOverview, type: :model do
     overview = described_class.new(project: project, policy: policy)
 
     expect(overview.health_status).to eq(:healthy)
-    expect(overview.health_label).to eq("Protected before deletion")
-    expect(overview.health_message).to include("must write a successful archive")
   end
 
   it "flags a scope with retention candidates older than the latest completed archive" do
@@ -110,9 +104,7 @@ RSpec.describe ProjectArchiveOverview, type: :model do
     overview = described_class.new(project: project, policy: policy, now: now)
 
     expect(overview.health_status).to eq(:archive_run_stale)
-    expect(overview.health_tone).to eq(:danger)
     expect(overview.current_retention_run).to eq(run)
-    expect(overview.health_message).to include("fenced and resumed")
   end
 
   it "shows retry state and its retained error instead of reporting healthy" do
@@ -130,7 +122,6 @@ RSpec.describe ProjectArchiveOverview, type: :model do
     overview = described_class.new(project: project, policy: policy)
 
     expect(overview.health_status).to eq(:archive_run_retrying)
-    expect(overview.health_message).to include("waiting to retry")
   end
 
   it "reports verified manifests with unfinished source cleanup" do
@@ -141,7 +132,6 @@ RSpec.describe ProjectArchiveOverview, type: :model do
     overview = described_class.new(project: project, policy: policy)
 
     expect(overview.health_status).to eq(:awaiting_cleanup)
-    expect(overview.health_message).to include("1 verified archive still requires source cleanup")
   end
 
   it "surfaces the latest durable run failure" do
@@ -158,6 +148,5 @@ RSpec.describe ProjectArchiveOverview, type: :model do
     overview = described_class.new(project: project, policy: policy)
 
     expect(overview.health_status).to eq(:needs_attention)
-    expect(overview.health_message).to include("manifest checksum mismatch")
   end
 end

@@ -77,7 +77,7 @@ class ProjectRetentionEstimate
   end
 
   # True when the cleanup exports rows to archive storage and deletes them
-  # only after the export is verified, so they stay findable in Explore › Archives.
+  # only after the export is verified, so they stay findable in Explore › Archive.
   def archived_first?
     policy.archive_enabled? && policy.archive_before_delete?
   end

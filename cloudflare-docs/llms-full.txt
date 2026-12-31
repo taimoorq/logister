@@ -6,9 +6,9 @@ Canonical product and integration documentation lives on https://logister.org/do
 
 The docs are organized as a practical self-hosted product manual: Documentation, Installation, Configuration, Usage, Integrations, CLI read workflows, API reference, and Troubleshooting. Feature explanations should define the concept, explain why it exists, show how users interact with it, name common failure modes, and point to the next guide.
 
-Fresh self-hosted instances are claimed at `/setup` with a one-time `LOGISTER_SETUP_TOKEN`. The created account is confirmed and receives a durable database-backed administrator role. The persistent Admin → Installation workflow configures and verifies General, Redis/Sidekiq, SMTP, ClickHouse, archive storage, GitHub App, Turnstile, public-site settings, and self-observability. Nonblank environment variables take precedence over encrypted database fallbacks, and the UI labels overrides without displaying secrets.
+Fresh self-hosted instances are claimed at `/setup` with a one-time `LOGISTER_SETUP_TOKEN`. The created account is confirmed and receives a durable database-backed administrator role. Two setup steps follow: the public address, then Redis and at least one Sidekiq worker. Instance settings has one page each for the instance, background jobs, users, sign-up and Turnstile, email, the ClickHouse analytics store, archive storage, API rate limits, the GitHub App, the public site, and self-monitoring. Nonblank environment variables take precedence over encrypted saved values, and the UI names the variable in control without displaying secrets.
 
-The screenshot-backed onboarding and add-on guide is https://logister.org/docs/self-hosting/onboarding/. It covers the first-admin claim, required General and Redis/Sidekiq checks, UI/environment/default precedence, every optional Installation page, the guarded ClickHouse cutover, and later maintenance.
+The screenshot-backed onboarding and add-on guide is https://logister.org/docs/self-hosting/onboarding/. It covers the first-admin claim, the two setup steps, UI/environment/default precedence, the Instance settings page for every optional service, the guarded ClickHouse cutover, and later maintenance.
 
 ## What Logister Does
 
@@ -20,10 +20,10 @@ The screenshot-backed onboarding and add-on guide is https://logister.org/docs/s
 - Provides cross-app dashboard exploration with server-backed aggregate endpoints.
 - Provides CLI read access for terminal workflows, scripts, and AI-assisted debugging through user-scoped CLI access tokens.
 - Provides project Insights (Explore › Charts) that combines Issues, Events, and Performance signals into live ECharts views with time windows, live refresh, environment and release filters, custom attribute filters, metric catalog selection, summary cards, event type breakdowns, metric series, and recent matching events.
-- Provides guided setup: each project's Settings › Setup groups setup steps by outcome (start receiving data, make issues actionable, bring in your team, extend coverage). Steps complete from observed evidence, never by hand; setup paths show one step per screen with a live check for code steps such as the first event. New projects are created in a short guided flow that hands off to that path.
+- Provides guided setup: each project's setup guide, opened from its Settings, groups setup steps by outcome (start receiving data, make issues actionable, bring in your team, extend coverage). Steps complete from observed evidence, never by hand; setup paths show one step per screen with a live check for code steps such as the first event. New projects are created in a short guided flow that hands off to that path.
 - Uses one project navigation for all types: every project type has the same sections (Overview, Issues, Performance, Releases, Explore with Events, Charts, Archive, and Connected views, Monitors once a monitor exists, and Settings). Android and iOS projects add Releases and Artifacts views, where R8 mappings and dSYMs are uploaded.
 - Sends purpose-based project notifications through SMTP, commonly Amazon SES: new or reopened error groups, milestones, single-error volume, project spikes, latency alerts, monitor alerts, workflow routing, digests, release summaries, usage warnings, and retention/archive failures.
-- Supports configurable hot-data retention, optional S3-compatible archive writes, Archive Center coverage, and archive search for older telemetry before pruning high-volume non-error rows from PostgreSQL.
+- Supports configurable hot-data retention, optional S3-compatible archive writes, archive coverage, and archive search for older telemetry before pruning high-volume non-error rows from PostgreSQL.
 - Supports active and archived project workflows. Archived projects remain accessible but are hidden from active dashboards and have active API tokens revoked.
 
 ## Use Cases And Comparisons
@@ -67,7 +67,7 @@ API tooling lives at https://logister.org/docs/api-reference/. The public OpenAP
 
 Logister CLI docs live at https://logister.org/docs/cli/. The npm package requires Node.js 22+ and installs with `npm install -g logister-cli`; Homebrew and Scoop install the same canonical npm artifact through `brew tap taimoorq/logister && brew install logister` or `scoop bucket add logister https://github.com/taimoorq/scoop-logister && scoop install logister`. Source is at https://github.com/taimoorq/logister-cli. Browser-approved login issues user-scoped, expiring CLI access tokens, can limit access to selected projects, and shows requested read scopes. Signed-in users can review active and recently ended CLI sessions in their profile, revoke one session, or revoke every active session. Project ingest API keys are not accepted for CLI reads. API contract 3.5 adds safe session diagnostics and read routes for projects, summaries, events, logs, transactions, traces, monitors, deployments, Insights, metrics, grouped issues, exports, and AI context. PostgreSQL fallback analytics report `partial` and minimized `fallback_coverage` metadata when retention cannot cover the complete requested range. Authenticated CLI reads have a request-wide PostgreSQL execution ceiling; an exceeded limit returns a sanitized `503 query_timeout` response and callers should narrow their time range or filters. New trace, monitor, deployment, Insights, and metric discovery flags deploy disabled and are enabled only after CLI v1.0.0 is verified through npm, GitHub Releases, Homebrew, and Scoop. Existing tokens need a new login for new scopes. Event/log follow uses opaque server high-water cursors. Error-group mutations remain unavailable, and server-side redaction cannot be disabled by the CLI.
 
-Troubleshooting lives at https://logister.org/docs/troubleshooting/. It covers quick baseline checks, empty inboxes, rejected events, API status codes, Sidekiq worker issues, SMTP delivery, optional ClickHouse readiness, S3-compatible archive storage, Archive Center checks, and what support context to collect without sharing secrets.
+Troubleshooting lives at https://logister.org/docs/troubleshooting/. It covers quick baseline checks, empty inboxes, rejected events, API status codes, Sidekiq worker issues, SMTP delivery, optional ClickHouse readiness, S3-compatible archive storage, archive coverage checks, and what support context to collect without sharing secrets.
 
 ## Operational Use Cases
 
@@ -101,14 +101,14 @@ Troubleshooting lives at https://logister.org/docs/troubleshooting/. It covers q
 - Redis for caching and Sidekiq.
 - Sidekiq worker for async jobs, Action Mailer delivery, project notifications, digest scheduling, optional ClickHouse writes, and operator-run archive/prune tasks.
 - SMTP/Amazon SES for auth mail, project alerts, digests, monitor alerts, and operational notices.
-- Optional S3-compatible archive storage through Active Storage for compressed JSONL archive writes and Archive Center verification.
+- Optional S3-compatible archive storage through Active Storage for compressed JSONL archive writes and archive coverage checks.
 - Optional ClickHouse for higher-volume event/span analytics, raw tables, and one-minute rollups.
 - Optional GitHub App source integration for private repository access without personal tokens.
 - Optional Cloudflare Turnstile for auth bot protection.
 - Optional Cloudflare Pages for static docs hosting.
 - Optional Cloudflare Pages project integration for manual HTTP telemetry today and importer settings ahead of automatic account fetching.
 - Optional Logister self-observability through `logister-ruby`; configure `LOGISTER_API_KEY`, `LOGISTER_ENDPOINT`, source fields such as `LOGISTER_REPOSITORY`, `LOGISTER_COMMIT_SHA`, and `LOGISTER_BRANCH`, then run `bin/rails logister:sample_telemetry` to emit a sample error, log, metric, transaction, span set, check-in, and deployment record.
-- Recommended setup order: provision PostgreSQL and a Rails web process; set `RAILS_ENV`, `RAILS_MASTER_KEY`, `DATABASE_URL`, and a one-time `LOGISTER_SETUP_TOKEN`; run `./bin/release`; claim `/setup`; remove the token; configure and verify Redis plus a registered Sidekiq process under Admin → Installation; complete onboarding; then add optional services.
+- Recommended setup order: provision PostgreSQL and a Rails web process; set `RAILS_ENV`, `RAILS_MASTER_KEY`, `DATABASE_URL`, and a one-time `LOGISTER_SETUP_TOKEN`; run `./bin/release`; claim `/setup`; remove the token; finish the two setup steps (the public address, then Redis plus a running Sidekiq worker); then add optional services in Instance settings.
 - Admin onboarding and add-on configuration: https://logister.org/docs/self-hosting/onboarding/
 
 ## Security And Access
@@ -117,7 +117,7 @@ Troubleshooting lives at https://logister.org/docs/troubleshooting/. It covers q
 - Setting `LOGISTER_PUBLIC_URL` or `LOGISTER_ALLOWED_HOSTS` turns on host checks; other hostnames return 403 except `/up`. `LOGISTER_TRUSTED_PROXIES` adds proxy addresses allowed to report the client IP.
 - `/health/release` and `/health/clickhouse` need an application admin session or `Authorization: Bearer` with `LOGISTER_HEALTH_TOKEN`. `/up` is public.
 - Accounts lock after 10 failed sign-ins and unlock after one hour or through the emailed unlock link. New and changed passwords need 12 characters. Idle sessions end after `LOGISTER_SESSION_TIMEOUT_MINUTES` (default 120) unless started with Remember me.
-- Admins choose a sign-up policy (open, allowed email domains, or closed) in Admin → Installation → Authentication or with `LOGISTER_REGISTRATION_MODE` and `LOGISTER_REGISTRATION_ALLOWED_DOMAINS`.
+- Admins choose a sign-up policy (open, allowed email domains, or closed) in Instance settings → Sign-up & protection or with `LOGISTER_REGISTRATION_MODE` and `LOGISTER_REGISTRATION_ALLOWED_DOMAINS`.
 - Project integration credentials are environment variables named `LOGISTER_INTEGRATION_*` or listed in `LOGISTER_INTEGRATION_CREDENTIAL_ENV_ALLOWLIST`.
 - The project roles are Member and Admin; the owner manages the project. Member was previously labelled Viewer and can triage issues.
 - CLI logins are approved in the browser by choosing at least one project and pressing Approve; the page shows when and from which IP address the login started.
@@ -133,9 +133,9 @@ Troubleshooting lives at https://logister.org/docs/troubleshooting/. It covers q
 - `/health/clickhouse` reports connectivity, schema readiness, and `clickhouse_mode` to an application admin session or a `LOGISTER_HEALTH_TOKEN` bearer token; `/up` is the public liveness probe. A `200` response with `dual_write` does not mean dashboard reads use ClickHouse.
 - The legacy `LOGISTER_CLICKHOUSE_ENABLED=true` setting selects only `dual_write`; use `LOGISTER_CLICKHOUSE_MODE=read_preferred` after coverage passes.
 - ClickHouse write failures are reported through `logister-ruby` as throttled error events when Logister self-observability is configured.
-- Data retention docs are split by task: overview, Archive Center paths, policy choices, archive storage, and durable retention jobs at https://logister.org/docs/product/data-retention/.
+- Data retention docs are split by task: overview, archive checks, policy choices, archive storage, and durable retention jobs at https://logister.org/docs/product/data-retention/.
 - S3-compatible archive storage is optional and uses Active Storage with `ACTIVE_STORAGE_SERVICE=amazon` plus AWS/S3 variables.
-- Project retention uses a durable PostgreSQL run ledger, bounded object attempts, stale-attempt fencing, and a dedicated `archives` Sidekiq queue before exact verified source cleanup. The legacy global `logister:telemetry:prune_hot` task is disabled. Archive Center exposes phase, progress, heartbeat freshness, retry/failure state, cleanup status, Coverage, bounded Catalog pages, and Search Archives.
+- Project retention uses a durable PostgreSQL run ledger, bounded object attempts, stale-attempt fencing, and a dedicated `archives` Sidekiq queue before exact verified source cleanup. The legacy global `logister:telemetry:prune_hot` task is disabled. Project Settings › Storage & retention shows phase, progress, heartbeat freshness, retry/failure state, cleanup status, Coverage, bounded Archive runs pages, and a link to archive search.
 
 ## Release Distribution
 

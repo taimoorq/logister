@@ -2509,21 +2509,6 @@
   .settings-page {
     @apply space-y-6;
   }
-  .settings-section-nav {
-    @apply flex w-full max-w-full flex-nowrap gap-2 rounded-lg border border-slate-300 bg-slate-50 p-2 shadow-sm;
-  }
-  .settings-section-nav-link {
-    @apply inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md border bg-white px-3 text-xs font-semibold text-slate-700 no-underline hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2;
-    border-color: var(--app-control-border);
-  }
-  .settings-section-nav-link[aria-current="page"] {
-    @apply border-transparent text-white shadow-sm hover:text-white;
-    background-color: var(--app-selection);
-    box-shadow: inset 0 -3px 0 rgb(255 255 255 / 0.7), 0 1px 2px rgb(15 23 42 / 0.18);
-  }
-  .settings-section-nav-link[aria-current="page"]:hover {
-    background-color: var(--app-selection-hover);
-  }
   .settings-filter-pill {
     @apply inline-flex items-center rounded-full border bg-white px-3 py-1 text-xs font-semibold text-slate-700 no-underline hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2;
     border-color: var(--app-control-border);
@@ -2534,9 +2519,6 @@
   }
   .settings-filter-pill[aria-current="page"]:hover {
     background-color: var(--app-selection-hover);
-  }
-  .settings-content {
-    @apply space-y-6;
   }
   .settings-panel {
     @apply rounded-xl border border-slate-300 bg-white p-5 shadow-sm;
@@ -2689,25 +2671,6 @@
     to {
       transform: rotate(360deg);
     }
-  }
-  .settings-panel-danger {
-    border-top-color: var(--app-danger-700);
-  }
-  .settings-section-intro {
-    @apply rounded-lg border border-blue-200 px-4 py-3;
-    background-color: var(--app-attention-surface);
-    border-left-color: var(--app-attention-border);
-    border-left-width: 4px;
-  }
-  .settings-choice-card {
-    @apply flex min-h-40 flex-col rounded-lg border bg-white p-5 text-left no-underline shadow-sm transition hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2;
-    border-color: var(--app-control-border);
-  }
-  .settings-choice-card:hover {
-    border-color: var(--app-attention-border);
-  }
-  .settings-choice-icon {
-    @apply inline-flex h-10 w-10 items-center justify-center rounded-md border border-slate-300 bg-slate-50 text-slate-700 group-hover:border-blue-700 group-hover:bg-white group-hover:text-blue-700;
   }
   .projects-overview-strip {
     @apply mb-4 grid grid-cols-2 gap-0 overflow-hidden rounded-md border border-slate-200 bg-slate-50 lg:grid-cols-4;
@@ -2993,9 +2956,6 @@
   }
   .empty-detail {
     @apply flex h-full min-h-0 items-center justify-center rounded-xl bg-white border border-slate-200 shadow-sm p-6;
-  }
-  .pill {
-    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200;
   }
   .detail-actionbar {
     @apply shrink-0 rounded-xl bg-white border border-slate-200 shadow-sm p-3;

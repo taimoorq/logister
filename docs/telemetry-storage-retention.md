@@ -19,7 +19,7 @@ The repair task creates missing objects, adds compatible typed columns, updates 
 
 The canonical schema lives in `docs/clickhouse_schema.sql`. `events_raw` and `spans_raw` are append/replay tables; product queries use `event_facts_v2` and `span_facts_v2`, which select one projector version per project and telemetry UUID. Typed metric, transaction, error, log, check-in, and request-span minute/hour views are derived from those logical facts. The existing `logister:clickhouse:schema:load` task remains an alias for the same create-and-repair behavior.
 
-Use `LOGISTER_CLICKHOUSE_MODE=dual_write` or **Admin → Installation → ClickHouse** only while the analytics copy is being populated and verified. Dual write continues serving supported dashboard analytics from PostgreSQL, so it does not improve slow overview graphs by itself. Retained PostgreSQL events and spans can be copied with idempotent, bounded backfills:
+Use `LOGISTER_CLICKHOUSE_MODE=dual_write` or the **Copy new events** step under **Instance settings → Analytics store** only while the analytics copy is being populated and verified. Dual write continues serving supported dashboard analytics from PostgreSQL, so it does not improve slow overview graphs by itself. Retained PostgreSQL events and spans can be copied with idempotent, bounded backfills:
 
 ```sh
 SOURCE_COMPLETE_FROM=2026-06-01 CONFIRM=backfill \
@@ -292,21 +292,21 @@ Run with `DRY_RUN=true` to estimate object counts and bytes without uploading.
 
 ## Per-project Retention
 
-Project owners can configure retention from **Project settings -> Data**:
+Project owners and admins configure retention under **Project settings → Storage & retention**:
 
-1. Choose how long to keep activity events: logs, metrics, transactions, and check-ins.
-2. Choose how long to keep trace spans.
-3. Optionally choose how long to keep closed error groups. Leave this as forever to preserve resolved, ignored, and archived error history.
-4. Enable **Archive retained data** to write gzip JSONL exports, then enable **Require archive before deletion** when cleanup must wait for a successful archive before removing old rows.
+1. **Events** sets how long to keep logs, metrics, transactions, and check-ins.
+2. **Traces** sets how long to keep request traces and spans.
+3. **Closed errors** sets how long to keep resolved, ignored, and archived error groups. Leave it on **Forever** to preserve that history. Open issues are never removed.
+4. Turn on **Archive old data**, then **Remove data only after it is archived**. The nightly cleanup writes gzip JSONL exports only while both are on; until then it removes old rows without a copy.
 
-After the settings are saved, the retention form collapses into a summary row. Expand it when you need to change windows or archive behavior.
+Shortening a period first shows how much data the next cleanup would remove, and saves only after that has been shown. The two archive switches save at once.
 
-The **Archive Center** on the same Data page is the verification surface:
+The **Archives** group on the same page is the verification surface:
 
-- **Overview** shows whether the project is not archiving, archiving without deletion protection, protected before deletion, or blocked by an archive problem.
-- **Coverage** shows each retention scope, the latest cleanup cutoff, archived-through date, candidate count, archived rows, deleted rows, and status.
-- **Catalog** lists recent archive runs, object keys, row counts, bytes, status, and failure messages.
-- **Search Archives** searches current hot telemetry first and narrows candidate archive runs for older event evidence.
+- The status beside the page title reads **On track**, **Not archived**, **Cleaning up now**, or **Needs a look**. A notice below it says what needs a look.
+- **Coverage** shows each kind of data, the latest cleanup cutoff, archived-through date, candidate count, archived rows, deleted rows, and status.
+- **Archive runs** lists recent exports with their object keys, row counts, bytes, status, and failure messages.
+- **Browse archived data** opens Explore › Archive, which searches current hot telemetry first and narrows candidate archive runs for older event evidence.
 
 The production Sidekiq worker schedules `ProjectRetentionSweepJob` daily. It
 creates one durable `ProjectRetentionRun` per project and enqueues bounded
@@ -336,9 +336,9 @@ DRY_RUN=false CONFIRM=retention bin/rails "logister:telemetry:retention[PROJECT_
 
 The confirmed command creates or reuses a durable run and enqueues it; it does
 not keep a shell process open until every object finishes. Follow the run in
-**Project settings → Data → Archive Center**. The overview shows its phase,
-status, object and row progress, last heartbeat, and retained error. The catalog
-loads v2 object keys from normalized object rows in pages of 20; legacy v1
+**Project settings → Storage & retention**. The cleanup group shows its phase,
+status, object and row progress, last heartbeat, and retained error. **Archive
+runs** loads v2 object keys from normalized object rows in pages of 20; legacy v1
 manifests remain readable from their parent JSON.
 
 ## Retention run operations

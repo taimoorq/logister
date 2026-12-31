@@ -10,7 +10,7 @@
                          action: "retention-archive#sync"
                        } %>
     <span>
-      <span class="block text-sm font-semibold text-slate-900">Archive retained data</span>
+      <span class="block text-sm font-semibold text-slate-900">Archive old data</span>
       <span class="block text-sm text-slate-600">Write gzip JSONL exports to the configured archive service.</span>
     </span>
   </label>
@@ -25,12 +25,12 @@
                          disabled: !archive_exports_enabled,
                          data: { retention_archive_target: "guard" } %>
       <span>
-        <span class="block text-sm font-semibold text-slate-900">Require archive before deletion</span>
+        <span class="block text-sm font-semibold text-slate-900">Remove data only after it is archived</span>
         <span class="block text-sm text-slate-600">Do not remove matching rows unless their archive export succeeds.</span>
       </span>
     </label>
     <p class="mt-2 text-xs text-slate-500" data-retention-archive-target="guardHint">
-      Turn on Archive retained data to require archives before deletion.
+      Turn on “Archive old data” first.
     </p>
   </div>
 </div>

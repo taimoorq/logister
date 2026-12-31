@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class InstallationStep < ApplicationRecord
+  # Nothing marks a step skipped any more; installations set up before instance
+  # settings had their own pages can still hold it.
   STATUSES = %w[pending configured verified skipped].freeze
 
   belongs_to :installation
@@ -30,16 +32,6 @@ class InstallationStep < ApplicationRecord
       last_verified_at: Time.current,
       last_verified_by_user: user,
       details: details
-    )
-  end
-
-  def mark_skipped!(user:)
-    update!(
-      status: "skipped",
-      configuration_fingerprint: nil,
-      last_verified_at: Time.current,
-      last_verified_by_user: user,
-      details: {}
     )
   end
 end

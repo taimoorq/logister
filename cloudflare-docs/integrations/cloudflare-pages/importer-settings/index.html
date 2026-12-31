@@ -41,19 +41,19 @@
             </section>
             <section id="settings" class="section">
               <p class="eyebrow">Settings path</p>
-              <h2>Open <code>Project &gt; Settings &gt; Integrations</code>.</h2>
-              <table><thead><tr><th>Field</th><th>Meaning</th></tr></thead><tbody><tr><td>Enable Cloudflare imports</td><td>Marks this project as eligible for the future importer.</td></tr><tr><td>Cloudflare account ID</td><td>The account ID from Cloudflare.</td></tr><tr><td>Pages project name</td><td>The Pages project name.</td></tr><tr><td>Cloudflare project ID</td><td>Optional external project ID.</td></tr><tr><td>Credential reference</td><td>Name of a secret such as <code>CLOUDFLARE_API_TOKEN</code>. Do not paste the raw token here.</td></tr></tbody></table>
+              <h2>Open <code>Project &gt; Settings &gt; Cloudflare Pages</code>.</h2>
+              <table><thead><tr><th>Field</th><th>Meaning</th></tr></thead><tbody><tr><td>Use for imports</td><td>Marks this project as eligible for the future importer.</td></tr><tr><td>Cloudflare account ID</td><td>The account ID from Cloudflare.</td></tr><tr><td>Pages project name</td><td>The Pages project name.</td></tr><tr><td>Pages project ID</td><td>Optional external project ID.</td></tr><tr><td>Name of the server variable with the token</td><td>Name of a secret such as <code>CLOUDFLARE_API_TOKEN</code>. Do not paste the raw token here.</td></tr></tbody></table>
               <div class="note warn"><h4>Current importer status</h4><p>Importer jobs currently skip with a fetcher-not-implemented result. Manual HTTP telemetry is the working path today.</p></div>
             </section>
             <section id="verify" class="section">
               <p class="eyebrow">Verification</p>
               <h2>Confirm the settings saved, then test manual telemetry.</h2>
-              <ol><li>Save the Cloudflare Pages settings.</li><li>Reload <code>Project &gt; Settings &gt; Integrations</code> and confirm the account ID, Pages project name, optional project ID, and credential reference are still present.</li><li>Do not expect imported Cloudflare rows yet; the fetcher is intentionally not live.</li><li>Send one metric from the manual telemetry guide if you need data in Explore › Events or Explore › Charts today.</li></ol>
+              <ol><li>Save the Cloudflare Pages settings.</li><li>Reload <code>Project &gt; Settings &gt; Cloudflare Pages</code> and confirm the account ID, Pages project name, optional project ID, and variable name are still present.</li><li>Do not expect imported Cloudflare rows yet; the fetcher is intentionally not live.</li><li>Send one metric from the manual telemetry guide if you need data in Explore › Events or Explore › Charts today.</li></ol>
             </section>
             <section id="troubleshooting" class="section">
               <p class="eyebrow">Troubleshooting</p>
               <h2>Keep credentials out of the settings form.</h2>
-              <table><thead><tr><th>Symptom</th><th>Likely fix</th></tr></thead><tbody><tr><td>Importer settings are saved but no Cloudflare data appears</td><td>Expected for now. Use manual telemetry until the fetcher is implemented.</td></tr><tr><td>Credential field contains a raw token</td><td>Move the token to the deploy secret store and save only the environment variable or secret reference name.</td></tr><tr><td>Wrong Pages project is represented</td><td>Check the Cloudflare account ID and Pages project name against the Cloudflare dashboard before saving again.</td></tr><tr><td>Manual events still do not appear</td><td>Importer settings do not affect manual ingestion. Check API token, endpoint, payload, and the HTTP response.</td></tr></tbody></table>
+              <table><thead><tr><th>Symptom</th><th>Likely fix</th></tr></thead><tbody><tr><td>Importer settings are saved but no Cloudflare data appears</td><td>Expected for now. Use manual telemetry until the fetcher is implemented.</td></tr><tr><td>The variable name field contains a raw token</td><td>Move the token to the deploy secret store and save only the environment variable or secret reference name.</td></tr><tr><td>Wrong Pages project is represented</td><td>Check the Cloudflare account ID and Pages project name against the Cloudflare dashboard before saving again.</td></tr><tr><td>Manual events still do not appear</td><td>Importer settings do not affect manual ingestion. Check API token, endpoint, payload, and the HTTP response.</td></tr></tbody></table>
               <p>Read <a href="/docs/integrations/cloudflare-pages/manual-telemetry/">manual telemetry</a> when you want working data now.</p>
             </section>
           </article>

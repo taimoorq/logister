@@ -63,7 +63,7 @@ class ProjectSettingsController < ApplicationController
     params.permit(:archive_scope, :archive_status, :archive_object_archive_id, :archive_object_page).to_h.symbolize_keys
   end
 
-  # Archive search left settings for Explore › Archives.
+  # Archive search left settings for Explore › Archive.
   def legacy_archive_search?
     settings_navigation.page?(:data) && params[:archive_path].in?(%w[search_archives investigations])
   end

@@ -113,11 +113,11 @@ RSpec.describe ProjectDeletionSummary do
     expect(summary.confirmed_by?(nil)).to be(false)
   end
 
-  it "knows when archiving is no longer an alternative and when deletion has begun" do
-    expect(summary).to have_attributes(archivable?: true, deletion_requested?: false)
+  it "knows when archiving is no longer an alternative" do
+    expect(summary).to be_archivable
 
-    project.update!(archived_at: Time.current, purge_requested_at: Time.current)
+    project.update!(archived_at: Time.current)
 
-    expect(summary).to have_attributes(archivable?: false, deletion_requested?: true)
+    expect(summary).not_to be_archivable
   end
 end

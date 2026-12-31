@@ -101,6 +101,15 @@ RSpec.describe "Project settings", type: :request do
       end
     end
 
+    it "names the page and the project in the browser tab, with special characters as typed" do
+      ios_app.update!(name: "Dana's R&D iOS")
+      sign_in ios_app.user
+
+      get settings_data_project_path(ios_app)
+
+      expect(document.at_css("title").text).to eq("Storage & retention · Dana's R&D iOS | Logister")
+    end
+
     it "groups the navigation, marks the current page and keeps the Settings tab current" do
       sign_in owner
       get settings_people_project_path(project)

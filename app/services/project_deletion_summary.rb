@@ -73,10 +73,6 @@ class ProjectDeletionSummary
     !project.archived?
   end
 
-  def deletion_requested?
-    project.purge_pending?
-  end
-
   private
 
   def bounded(relation)

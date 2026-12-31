@@ -121,7 +121,7 @@ RSpec.describe InstanceSettingsOverview, type: :model do
       expect(step.reload).to be_pending
       expect(page(:email).state).to eq(:working)
 
-      step.mark_skipped!(user: admin)
+      step.update!(status: "skipped")
       expect(page(:email).state).to eq(:working)
     end
 
