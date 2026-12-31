@@ -4,20 +4,20 @@
     <meta charset="utf-8">
     <title>Self-hosted onboarding and add-ons | Logister</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Claim a fresh self-hosted Logister instance, complete the persistent admin onboarding flow, and configure Redis, email, ClickHouse, S3, GitHub, Turnstile, analytics, and observability through the UI or environment variables.">
+    <meta name="description" content="Claim a fresh self-hosted Logister instance, finish the two setup steps, and configure email, ClickHouse, S3, GitHub, Turnstile, analytics, and self-monitoring in Instance settings or with environment variables.">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://logister.org/docs/self-hosting/onboarding/">
     <meta property="og:site_name" content="Logister">
     <meta property="og:title" content="Self-hosted onboarding and add-ons | Logister">
-    <meta property="og:description" content="Claim a fresh self-hosted Logister instance, complete the persistent admin onboarding flow, and configure add-ons through the UI or environment variables.">
+    <meta property="og:description" content="Claim a fresh self-hosted Logister instance, finish the two setup steps, and configure add-ons in Instance settings or with environment variables.">
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://logister.org/docs/self-hosting/onboarding/">
     <meta property="og:image" content="https://logister.org/docs/assets/logister-logo.webp">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Self-hosted onboarding and add-ons | Logister">
-    <meta name="twitter:description" content="Claim a fresh self-hosted Logister instance, complete required checks, and configure optional services from persistent admin pages.">
+    <meta name="twitter:description" content="Claim a fresh self-hosted Logister instance, finish the two setup steps, and configure optional services in Instance settings.">
     <meta name="twitter:image" content="https://logister.org/docs/assets/logister-logo.webp">
-    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://logister.org/docs/#organization","name":"Logister","url":"https://logister.org/","sameAs":["https://github.com/taimoorq/logister"]},{"@type":"TechArticle","@id":"https://logister.org/docs/self-hosting/onboarding/#article","headline":"Finish a fresh Logister install from the admin UI.","name":"Self-hosted onboarding and add-ons | Logister","url":"https://logister.org/docs/self-hosting/onboarding/","description":"Claim a fresh self-hosted Logister instance, complete the persistent admin onboarding flow, and configure Redis, email, ClickHouse, S3, GitHub, Turnstile, analytics, and observability through the UI or environment variables.","publisher":{"@id":"https://logister.org/docs/#organization"},"author":{"@id":"https://logister.org/docs/#organization"},"audience":{"@type":"Audience","audienceType":"Developers and operators"},"inLanguage":"en-US"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Documentation","item":"https://logister.org/docs/"},{"@type":"ListItem","position":2,"name":"Self Hosting","item":"https://logister.org/docs/self-hosting/"},{"@type":"ListItem","position":3,"name":"Onboarding","item":"https://logister.org/docs/self-hosting/onboarding/"}]}]}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://logister.org/docs/#organization","name":"Logister","url":"https://logister.org/","sameAs":["https://github.com/taimoorq/logister"]},{"@type":"TechArticle","@id":"https://logister.org/docs/self-hosting/onboarding/#article","headline":"Finish a fresh Logister install from the admin UI.","name":"Self-hosted onboarding and add-ons | Logister","url":"https://logister.org/docs/self-hosting/onboarding/","description":"Claim a fresh self-hosted Logister instance, finish the two setup steps, and configure email, ClickHouse, S3, GitHub, Turnstile, analytics, and self-monitoring in Instance settings or with environment variables.","publisher":{"@id":"https://logister.org/docs/#organization"},"author":{"@id":"https://logister.org/docs/#organization"},"audience":{"@type":"Audience","audienceType":"Developers and operators"},"inLanguage":"en-US"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Documentation","item":"https://logister.org/docs/"},{"@type":"ListItem","position":2,"name":"Self Hosting","item":"https://logister.org/docs/self-hosting/"},{"@type":"ListItem","position":3,"name":"Onboarding","item":"https://logister.org/docs/self-hosting/onboarding/"}]}]}</script>
     <link rel="alternate" type="text/plain" href="/docs/llms.txt" title="LLMs">
     <link rel="alternate" type="text/plain" href="/docs/llms-full.txt" title="LLMs full context">
     <link rel="icon" href="/docs/assets/icon.png" type="image/png">
@@ -52,8 +52,8 @@
           <span class="hero-kicker">Documentation / Self-hosting / Onboarding</span>
           <h1>Finish a fresh Logister install from the admin UI.</h1>
           <p>
-            Claim the first administrator, verify Redis and Sidekiq, then configure each optional service from persistent
-            Installation pages or equivalent environment variables.
+            Claim the first administrator, check the address and the workers, then configure each optional service in
+            Instance settings or with environment variables.
           </p>
         </section>
 
@@ -81,9 +81,9 @@
               <a href="#quick-path">Quick path</a>
               <a href="#before">Before you start</a>
               <a href="#claim">Claim the instance</a>
-              <a href="#workflow">Persistent workflow</a>
+              <a href="#workflow">Instance settings</a>
               <a href="#sources">UI and environment values</a>
-              <a href="#required">Required checks</a>
+              <a href="#required">Two setup steps</a>
               <a href="#add-ons">Optional add-ons</a>
               <a href="#clickhouse">ClickHouse cutover</a>
               <a href="#maintenance">Later maintenance</a>
@@ -122,11 +122,11 @@
               <ol>
                 <li>Run release migrations and start Rails with PostgreSQL connected.</li>
                 <li>Claim the first administrator at <code>/setup</code>, then remove the one-time setup token.</li>
-                <li>Complete the General and Redis &amp; jobs checks. Restart web and worker processes when prompted.</li>
-                <li>Skip every optional service you do not need yet, then complete installation.</li>
+                <li>Finish the two setup steps: the address people use, then Redis and at least one worker.</li>
+                <li>Leave every optional service for later. Instance settings keeps a page for each one.</li>
                 <li>Create a project and API key, send one test event, and confirm the project's First event step shows it.</li>
               </ol>
-              <div class="note tip"><h4>Progress survives restarts</h4><p>Logister stores onboarding progress, skipped sections, successful check fingerprints, and a redacted change history in PostgreSQL. A restart or interrupted setup does not force the administrator to begin again.</p></div>
+              <div class="note tip"><h4>Progress survives restarts</h4><p>Logister stores each finished setup step, the result of the last check, and a change history without values in PostgreSQL. After a restart or an interruption, setup continues at the step you left.</p></div>
             </section>
 
             <section id="before" class="section">
@@ -152,21 +152,31 @@
                 <li>Remove <code>LOGISTER_SETUP_TOKEN</code> from the deployment environment and restart the web process again.</li>
               </ol>
               <figure class="screenshot-figure">
-                <img src="/docs/assets/screenshots/installation-first-admin.webp" srcset="/docs/assets/screenshots/installation-first-admin-360.webp 360w, /docs/assets/screenshots/installation-first-admin-480.webp 480w, /docs/assets/screenshots/installation-first-admin-720.webp 720w, /docs/assets/screenshots/installation-first-admin-960.webp 960w, /docs/assets/screenshots/installation-first-admin.webp 1280w" sizes="(max-width: 760px) calc(100vw - 2rem), (max-width: 1200px) calc(100vw - 20rem), 1100px" alt="Fresh Logister setup screen with an explanation of required and optional services beside the form for the first administrator and one-time setup token." width="1280" height="800" loading="lazy" decoding="async">
-                <figcaption>The one-time claim creates the first administrator and sends that user directly into the resumable Installation checklist.</figcaption>
+                <img src="/docs/assets/screenshots/installation-first-admin.webp" srcset="/docs/assets/screenshots/installation-first-admin-360.webp 360w, /docs/assets/screenshots/installation-first-admin-480.webp 480w, /docs/assets/screenshots/installation-first-admin-720.webp 720w, /docs/assets/screenshots/installation-first-admin-960.webp 960w, /docs/assets/screenshots/installation-first-admin.webp 1280w" sizes="(max-width: 760px) calc(100vw - 2rem), (max-width: 1200px) calc(100vw - 20rem), 1100px" alt="Fresh Logister setup screen with what is needed and what can wait beside the form for the first administrator and the one-time setup token." width="1280" height="800" loading="lazy" decoding="async">
+                <figcaption>The one-time claim creates the first administrator and continues with the two setup steps.</figcaption>
               </figure>
               <div class="note warn"><h4>Remove the token after the claim</h4><p>Logister never stores the setup token, and later visits to <code>/setup</code> redirect to sign-in after the instance is claimed. Removing the environment value closes the bootstrap path at the deployment layer too.</p></div>
             </section>
 
             <section id="workflow" class="section">
-              <p class="eyebrow">Persistent workflow</p>
-              <h2>Use the same pages during onboarding and later operations.</h2>
-              <p><strong>Admin → Installation</strong> is both the first-run checklist and the permanent configuration area. Required and optional sections show Pending, Verified, Skipped, or Changed. A previously verified section becomes Changed when its effective configuration no longer matches the saved successful-check fingerprint.</p>
+              <p class="eyebrow">Instance settings</p>
+              <h2>One overview, and one page for each subject.</h2>
+              <p>Administrators open <strong>Instance settings</strong> from the account menu. The overview says in a sentence how things stand, offers one next step when something needs it, and shows the current value of every page. Pages with something to test also show a state:</p>
+              <table>
+                <thead><tr><th>State</th><th>Meaning</th></tr></thead>
+                <tbody>
+                  <tr><td>Working</td><td>The last check passed, and the settings have not changed since.</td></tr>
+                  <tr><td>Not checked</td><td>There is no check yet, or a setting changed after the last one.</td></tr>
+                  <tr><td>Needs a look</td><td>The last check failed. The page says what it found.</td></tr>
+                  <tr><td>In progress</td><td>A longer task has started, such as moving dashboards to ClickHouse.</td></tr>
+                  <tr><td>Off</td><td>An optional service is not set up. Nothing is wrong.</td></tr>
+                </tbody>
+              </table>
               <figure class="screenshot-figure">
-                <img src="/docs/assets/screenshots/installation-overview.webp" srcset="/docs/assets/screenshots/installation-overview-360.webp 360w, /docs/assets/screenshots/installation-overview-480.webp 480w, /docs/assets/screenshots/installation-overview-720.webp 720w, /docs/assets/screenshots/installation-overview-960.webp 960w, /docs/assets/screenshots/installation-overview.webp 1280w" sizes="(max-width: 760px) calc(100vw - 2rem), (max-width: 1200px) calc(100vw - 20rem), 1100px" alt="Logister Installation overview showing environment, saved fallback, and default precedence followed by required General and Redis steps and optional add-on cards." width="1280" height="800" loading="lazy" decoding="async">
-                <figcaption>The overview keeps configuration precedence, required checks, optional add-ons, and resumable progress in one permanent admin area.</figcaption>
+                <img src="/docs/assets/screenshots/installation-overview.webp" srcset="/docs/assets/screenshots/installation-overview-360.webp 360w, /docs/assets/screenshots/installation-overview-480.webp 480w, /docs/assets/screenshots/installation-overview-720.webp 720w, /docs/assets/screenshots/installation-overview-960.webp 960w, /docs/assets/screenshots/installation-overview.webp 1280w" sizes="(max-width: 760px) calc(100vw - 2rem), (max-width: 1200px) calc(100vw - 20rem), 1100px" alt="Logister Instance settings overview with a sentence about the current state and a row with the value and state of each settings page." width="1280" height="800" loading="lazy" decoding="async">
+                <figcaption>The overview shows the value and state of every page, so you open only the one you came for.</figcaption>
               </figure>
-              <p>Optional sections can be marked <strong>Skip for now</strong>. Skipping does not delete saved values, so an administrator can return, configure the provider, run the check, and enable it later.</p>
+              <p>Links to the old <code>/admin/installation</code> pages open the page that replaced them.</p>
             </section>
 
             <section id="sources" class="section">
@@ -175,82 +185,84 @@
               <table>
                 <thead><tr><th>Path</th><th>Use it when</th><th>What Logister does</th></tr></thead>
                 <tbody>
-                  <tr><td>Admin UI</td><td>A small operator team wants to configure and test services without changing deploy manifests.</td><td>Stores values as encrypted database fallbacks. Secret fields are never displayed again, and audit entries omit values.</td></tr>
-                  <tr><td>Environment variables</td><td>Your platform, GitOps workflow, or secret manager owns production configuration.</td><td>A nonblank environment value overrides the saved fallback. The page names the active variable, but never renders a secret value.</td></tr>
-                  <tr><td>Environment plus fallback</td><td>You may remove a deploy-time override later or need a safe transition between providers.</td><td>The environment value remains effective while the administrator can edit the saved fallback that will take over after the variable is removed.</td></tr>
+                  <tr><td>Instance settings</td><td>A small operator team wants to configure and test services without changing deploy manifests.</td><td>Stores values encrypted in PostgreSQL. Secrets are never displayed again, and the change history omits values.</td></tr>
+                  <tr><td>Environment variables</td><td>Your platform, GitOps workflow, or secret manager owns production configuration.</td><td>A nonblank environment variable wins over the saved value. The row carries a lock and names the variable, but never shows a secret.</td></tr>
+                  <tr><td>Environment plus saved value</td><td>You may remove a deploy-time variable later or need a safe transition between providers.</td><td>The variable stays in effect while you save a value to fall back on once it is removed.</td></tr>
                 </tbody>
               </table>
-              <p>Resolution order is <strong>nonblank environment variable → encrypted saved fallback → application default</strong>. Blank environment variables do not mask a saved value. Restart every process named by the page after changing a setting marked <strong>Restart required</strong>.</p>
+              <p>Resolution order is <strong>nonblank environment variable → encrypted saved value → application default</strong>. A blank environment variable does not hide a saved value. When a saved change needs a restart, Logister says so after the save; restart the web and worker processes so all of them use it.</p>
               <figure class="screenshot-figure">
-                <img src="/docs/assets/screenshots/installation-general-environment-override.webp" srcset="/docs/assets/screenshots/installation-general-environment-override-360.webp 360w, /docs/assets/screenshots/installation-general-environment-override-480.webp 480w, /docs/assets/screenshots/installation-general-environment-override-720.webp 720w, /docs/assets/screenshots/installation-general-environment-override-960.webp 960w, /docs/assets/screenshots/installation-general-environment-override.webp 1280w" sizes="(max-width: 760px) calc(100vw - 2rem), (max-width: 1200px) calc(100vw - 20rem), 1100px" alt="General installation settings showing LOGISTER_PUBLIC_URL as an active environment override, its visible effective non-secret value, and editable fallback fields for the documentation URL and sender." width="1280" height="800" loading="lazy" decoding="async">
-                <figcaption>An active override is labeled next to its field. Non-secret effective values are visible; secret effective values remain redacted.</figcaption>
+                <img src="/docs/assets/screenshots/installation-general-environment-override.webp" srcset="/docs/assets/screenshots/installation-general-environment-override-360.webp 360w, /docs/assets/screenshots/installation-general-environment-override-480.webp 480w, /docs/assets/screenshots/installation-general-environment-override-720.webp 720w, /docs/assets/screenshots/installation-general-environment-override-960.webp 960w, /docs/assets/screenshots/installation-general-environment-override.webp 1280w" sizes="(max-width: 760px) calc(100vw - 2rem), (max-width: 1200px) calc(100vw - 20rem), 1100px" alt="Instance page in Logister Instance settings with the public address locked by the LOGISTER_PUBLIC_URL environment variable and a field for the value to fall back on." width="1280" height="800" loading="lazy" decoding="async">
+                <figcaption>A lock marks a setting that your deploy controls. Open the row to see which variable it is.</figcaption>
               </figure>
-              <div class="note tip"><h4>Test the effective configuration</h4><p><strong>Test candidate values</strong> combines the values entered on the page with any active environment overrides. Save first when a check must exercise the running process or send mail, restart when prompted, then rerun the check.</p><p>Blank secret fields keep the saved secret only while its destination is unchanged. After changing an SMTP server, port, region, or STARTTLS setting, a ClickHouse endpoint, an S3 endpoint, the GitHub API URL, or the self-monitoring endpoint, re-enter the matching secret; otherwise save and Test stop with "Re-enter … to use it with the changed …". URL fields must be <code>http://</code> or <code>https://</code> URLs with a host.</p></div>
+              <div class="note tip"><h4>How saving works</h4><p>Switches and lists save at once. Typed values stay a draft until you choose <strong>Save changes</strong> in the Unsaved changes bar. <strong>Check</strong> tests what is on the page, saved or not, together with any environment variables. Setup tasks, such as email and the GitHub App, run their check first and save only when it passes.</p><p>An empty secret field keeps the saved secret, but only while its destination is unchanged. After changing an SMTP server, port, region, or encryption setting, a ClickHouse address, an S3 storage address, the GitHub API address, or the self-monitoring address, enter the matching secret again. Otherwise saving and checking stop with "Re-enter … to use it with the changed …". Addresses must be <code>http://</code> or <code>https://</code> URLs with a host.</p></div>
             </section>
 
             <section id="required" class="section">
-              <p class="eyebrow">Required checks</p>
-              <h2>General and Redis &amp; jobs must pass before onboarding completes.</h2>
+              <p class="eyebrow">Two setup steps</p>
+              <h2>Set the address, then check Redis and the workers.</h2>
+              <p>After the claim, Logister opens a short setup. Until both steps pass, every other Instance settings page leads back to it.</p>
               <table>
-                <thead><tr><th>Admin path</th><th>Settings</th><th>Passing check</th></tr></thead>
+                <thead><tr><th>Step</th><th>What you enter</th><th>It passes when</th></tr></thead>
                 <tbody>
-                  <tr><td><code>/admin/installation/general</code></td><td><code>LOGISTER_PUBLIC_URL</code>, <code>LOGISTER_DOCS_URL</code>, <code>LOGISTER_EMAIL_FROM</code>, and <code>LOGISTER_API_KEY_PREFIX</code>.</td><td>Canonical URLs, email sender, and API key prefix are valid.</td></tr>
-                  <tr><td><code>/admin/installation/background-jobs</code></td><td><code>REDIS_URL</code> and <code>SIDEKIQ_CONCURRENCY</code>.</td><td>Redis answers <code>PING</code> and at least one Sidekiq process is registered against the same Redis service.</td></tr>
+                  <tr><td>Its address</td><td>The public address of this Logister, or <code>LOGISTER_PUBLIC_URL</code>.</td><td>The address is one that Logister can use in emails and links.</td></tr>
+                  <tr><td>Background jobs</td><td>The Redis address, or <code>REDIS_URL</code>. Leave it empty to use Redis on the same server.</td><td>Redis answers, at least one Sidekiq worker is running against it, and workers have enough database connections.</td></tr>
                 </tbody>
               </table>
               <ol>
-                <li>Save the General values and run <strong>Test candidate values</strong>.</li>
-                <li>Save Redis and concurrency, then restart both web and worker processes because booted clients keep their existing connection settings.</li>
-                <li>Start the worker with <code>bundle exec sidekiq -C config/sidekiq.yml</code>.</li>
-                <li>Run the Redis &amp; jobs check. A reachable Redis server without a registered worker is not enough.</li>
-                <li>Return to the overview and select <strong>Complete installation</strong> after both required cards show Verified.</li>
+                <li>Type the address other people can open, not one inside your network. Select <strong>Continue to Background jobs</strong>.</li>
+                <li>Start the worker with <code>bundle exec sidekiq -C config/sidekiq.yml</code>, using the same Redis address as the web process.</li>
+                <li>Select <strong>Check and finish</strong>. A reachable Redis server without a running worker is not enough.</li>
+                <li>If you typed a new Redis address, restart both the web and worker processes, because running processes keep their existing connection.</li>
               </ol>
+              <p>Both stay changeable later under <strong>Instance settings → Instance</strong> and <strong>Instance settings → Background jobs</strong>. The Instance page also holds the documentation address (<code>LOGISTER_DOCS_URL</code>) and the first word of new API keys (<code>LOGISTER_API_KEY_PREFIX</code>); the Background jobs page holds <code>SIDEKIQ_CONCURRENCY</code>.</p>
             </section>
 
             <section id="add-ons" class="section">
               <p class="eyebrow">Optional add-ons</p>
               <h2>Choose an add-on by the outcome you need.</h2>
-              <p>You do not need to learn every setting before choosing. Open one admin page, read the variable name beside each field, and use the linked guide only when that service needs provider-side work.</p>
+              <p>You do not need to learn every setting before choosing. Open one page in Instance settings, and use the linked guide only when that service needs provider-side work.</p>
               <div class="doc-link-list">
-                <a class="doc-link" href="/docs/product/notifications/setup/"><strong>Send account and project mail</strong><span>Open <code>/admin/installation/email</code>. Stop when one direct and one queued test message arrive.</span></a>
-                <a class="doc-link" href="/docs/clickhouse/"><strong>Move analytics work off PostgreSQL</strong><span>Open <code>/admin/installation/clickhouse</code>. Use dual write for backfill and verification, then switch to read preferred; dual write alone does not move dashboard reads.</span></a>
-                <a class="doc-link" href="/docs/product/data-retention/archive-storage/"><strong>Archive telemetry before pruning it</strong><span>Open <code>/admin/installation/archive-storage</code>. Stop when a temporary object can be written, read, and deleted.</span></a>
-                <a class="doc-link" href="/docs/github-app/"><strong>Show private source during triage</strong><span>Open <code>/admin/installation/github</code>. Verify the App identity, then link repositories from the project's Settings › Integrations.</span></a>
-                <a class="doc-link" href="/docs/deployment/#env-reference"><strong>Protect public auth and tune ingest limits</strong><span>Open <code>/admin/installation/authentication</code>. Validate keys and limits, restart, then complete a real Turnstile challenge.</span></a>
-                <a class="doc-link" href="/docs/deployment/#consent-banners"><strong>Add consent-aware public analytics</strong><span>Open <code>/admin/installation/public-site</code>. Stop when the public URLs and consent prerequisites validate.</span></a>
-                <a class="doc-link" href="/docs/deployment/#env-reference"><strong>Monitor Logister itself</strong><span>Open <code>/admin/installation/observability</code>. Validate the endpoint and sampling ranges, then send sample telemetry.</span></a>
+                <a class="doc-link" href="/docs/product/notifications/setup/"><strong>Send account and project mail</strong><span>Open <code>Email</code> and choose Set up email. Stop when one direct and one queued test message arrive.</span></a>
+                <a class="doc-link" href="/docs/clickhouse/"><strong>Move analytics work off PostgreSQL</strong><span>Open <code>Analytics store</code> and follow its five steps. Dashboards move at the last step; copying new events alone does not move them.</span></a>
+                <a class="doc-link" href="/docs/product/data-retention/archive-storage/"><strong>Archive telemetry before pruning it</strong><span>Open <code>Archive storage</code> and choose Set up S3 storage. Stop when Logister has written, read, and deleted one small file.</span></a>
+                <a class="doc-link" href="/docs/github-app/"><strong>Show private source during triage</strong><span>Open <code>GitHub App</code>. Stop when GitHub accepts the App ID and key, then connect repositories from the project's Settings › Source code.</span></a>
+                <a class="doc-link" href="/docs/deployment/#env-reference"><strong>Choose who can sign up, and protect sign-up</strong><span>Open <code>Sign-up &amp; protection</code>. After turning on Turnstile, restart and complete a real challenge.</span></a>
+                <a class="doc-link" href="/docs/deployment/#env-reference"><strong>Tune ingest limits</strong><span>Open <code>API rate limits</code>. A project's own limit replaces the default for that project only.</span></a>
+                <a class="doc-link" href="/docs/deployment/#consent-banners"><strong>Add consent-aware public analytics</strong><span>Open <code>Public site</code>. Stop when its check finds no missing address or ID.</span></a>
+                <a class="doc-link" href="/docs/deployment/#env-reference"><strong>Monitor Logister itself</strong><span>Open <code>Self-monitoring &amp; updates</code> and choose a Ruby project to receive this Logister's own errors. Restart the workers afterwards.</span></a>
               </div>
-              <p>For a GitOps or secret-manager deployment, use the variable names shown on the selected admin page. The complete list remains in <a href="/docs/deployment/#env-reference">Deployment configuration</a> and the repository's <a href="https://github.com/taimoorq/logister/blob/main/.env.sample"><code>.env.sample</code></a>.</p>
+              <p>For a GitOps or secret-manager deployment, the complete list of variable names is in <a href="/docs/deployment/#env-reference">Deployment configuration</a> and the repository's <a href="https://github.com/taimoorq/logister/blob/main/.env.sample"><code>.env.sample</code></a>.</p>
             </section>
 
             <section id="clickhouse" class="section">
               <p class="eyebrow">ClickHouse cutover</p>
-              <h2>Use dual write for verification, then finish the dashboard-read cutover.</h2>
+              <h2>Copy first, check the copy, then switch dashboards.</h2>
+              <p>Provision ClickHouse first and keep PostgreSQL as the durable product database. Then open <strong>Instance settings → Analytics store</strong>. Its five steps can be finished on different days, and dashboards read from PostgreSQL until the last one.</p>
               <ol>
-                <li>Provision ClickHouse, keep PostgreSQL as the durable product database, and select <code>dual_write</code>. This temporary mode copies telemetry but keeps supported dashboard reads on PostgreSQL.</li>
-                <li>Save settings, restart web and worker processes, and keep Sidekiq draining new writes.</li>
-                <li>Run <strong>Repair ClickHouse schema</strong> with an account allowed to create or repair the required objects.</li>
-                <li>Backfill retained PostgreSQL events with the idempotent command in the <a href="/docs/clickhouse/#backfill">ClickHouse backfill guide</a>.</li>
-                <li>Run <strong>Test candidate values</strong>. The check compares distinct event IDs in a stable window that excludes the newest five minutes.</li>
-                <li>Select <code>read_preferred</code> only after the current connection fingerprint has passed schema and coverage checks. This is the step that moves supported analytics reads to ClickHouse.</li>
-                <li>If your deployment uses environment variables, set <code>LOGISTER_CLICKHOUSE_MODE=read_preferred</code> and remove the legacy <code>LOGISTER_CLICKHOUSE_ENABLED</code> override. Restart web and worker processes.</li>
-                <li>Call <code>/health/clickhouse</code> and confirm <code>clickhouse_mode</code> is <code>read_preferred</code>, not only that the endpoint returns <code>200</code>.</li>
+                <li><strong>Connect:</strong> enter the address, database, and account. Logister saves them once ClickHouse answers.</li>
+                <li><strong>Prepare tables:</strong> create what is missing, with an account allowed to create tables. If the everyday account may not, add a separate one under Advanced.</li>
+                <li><strong>Copy new events:</strong> every new event goes to PostgreSQL and to ClickHouse. Restart the web and worker processes, and keep Sidekiq running.</li>
+                <li><strong>Check history:</strong> run the two commands shown there to copy what PostgreSQL already has. Then select <strong>Check the history</strong>, which compares 24 full hours of events and spans, hour by hour. The window ends one to two hours ago, so data still on its way does not count as missing. The <a href="/docs/clickhouse/#backfill">ClickHouse backfill guide</a> covers longer ranges.</li>
+                <li><strong>Switch:</strong> dashboards read from ClickHouse after the next restart. This step opens only when the history check has passed.</li>
               </ol>
+              <p>If your deployment sets the mode with an environment variable, Logister names the value to use at the third and fifth step: <code>LOGISTER_CLICKHOUSE_MODE=dual_write</code>, then <code>read_preferred</code>. Remove the older <code>LOGISTER_CLICKHOUSE_ENABLED</code>. After the switch, call <code>/health/clickhouse</code> and confirm that <code>clickhouse_mode</code> is <code>read_preferred</code>, not only that the endpoint returns <code>200</code>.</p>
               <figure class="screenshot-figure">
-                <img src="/docs/assets/screenshots/installation-clickhouse-cutover.webp" srcset="/docs/assets/screenshots/installation-clickhouse-cutover-360.webp 360w, /docs/assets/screenshots/installation-clickhouse-cutover-480.webp 480w, /docs/assets/screenshots/installation-clickhouse-cutover-720.webp 720w, /docs/assets/screenshots/installation-clickhouse-cutover-960.webp 960w, /docs/assets/screenshots/installation-clickhouse-cutover.webp 1280w" sizes="(max-width: 760px) calc(100vw - 2rem), (max-width: 1200px) calc(100vw - 20rem), 1100px" alt="ClickHouse installation page showing the staged cutover warning, schema repair action, activation mode, and an active LOGISTER_CLICKHOUSE_MODE environment override." width="1280" height="800" loading="lazy" decoding="async">
-                <figcaption>The ClickHouse page keeps schema repair, the activation mode, environment precedence, and the read-coverage gate together.</figcaption>
+                <img src="/docs/assets/screenshots/installation-clickhouse-cutover.webp" srcset="/docs/assets/screenshots/installation-clickhouse-cutover-360.webp 360w, /docs/assets/screenshots/installation-clickhouse-cutover-480.webp 480w, /docs/assets/screenshots/installation-clickhouse-cutover-720.webp 720w, /docs/assets/screenshots/installation-clickhouse-cutover-960.webp 960w, /docs/assets/screenshots/installation-clickhouse-cutover.webp 1280w" sizes="(max-width: 760px) calc(100vw - 2rem), (max-width: 1200px) calc(100vw - 20rem), 1100px" alt="Analytics store page in Logister Instance settings showing the five steps for moving dashboards to ClickHouse with the finished steps checked." width="1280" height="800" loading="lazy" decoding="async">
+                <figcaption>The Analytics store page shows which steps are done and which one is next.</figcaption>
               </figure>
             </section>
 
             <section id="maintenance" class="section">
               <p class="eyebrow">Later maintenance</p>
-              <h2>Return to Admin → Installation whenever configuration changes.</h2>
+              <h2>Return to Instance settings whenever configuration changes.</h2>
               <ul>
-                <li>Rotate saved secrets by entering a replacement and saving. Secret fields never reveal the existing value.</li>
-                <li>Use <strong>Remove the saved fallback</strong> only when the environment or default should become the next source.</li>
-                <li>When removing an environment override, save the intended fallback first, remove the variable from every applicable process, restart when required, and rerun the check.</li>
-                <li>Rerun a section check after credentials, URLs, provider permissions, schema, or worker topology changes. A Changed status blocks required setup completion until the current fingerprint passes again.</li>
-                <li>Use Recent history to see who saved, cleared, skipped, repaired, or tested a section. Values and secrets are deliberately absent from the audit trail.</li>
+                <li>Rotate a saved secret by entering its replacement and saving. Secret fields never show the existing value.</li>
+                <li>Select <strong>Remove the saved one</strong> under a secret only when the environment or the default should take over.</li>
+                <li>Before removing an environment variable, open the locked row and save the value to fall back on. Then remove the variable from every process that uses it, restart, and check the page again.</li>
+                <li>Check a page again after credentials, addresses, provider permissions, tables, or workers change. A page whose settings changed after its last check reads Not checked.</li>
+                <li>If new email settings fail their test, choose <strong>Put previous settings back</strong> on the Email page to return to the ones you had before.</li>
+                <li>Use Recent changes at the bottom of a page to see who saved, removed, repaired, or checked something. Values and secrets are never recorded there.</li>
               </ul>
             </section>
 
@@ -259,14 +271,14 @@
               <h2>Prove the install works beyond the settings pages.</h2>
               <ol>
                 <li>Confirm <code>GET /up</code> returns <code>200</code>.</li>
-                <li>Confirm General and Redis &amp; jobs remain Verified after the final restart.</li>
+                <li>Confirm Instance and Background jobs still read Working after the final restart. Check them again if they do not.</li>
                 <li>Create one project and one project API key.</li>
                 <li>Send a test event from an SDK or the <a href="/docs/http-api/">HTTP API</a> and confirm it appears in the project's Issues.</li>
                 <li>If email is configured, confirm both the direct and queued test messages arrive.</li>
                 <li>If archive storage is configured, verify its temporary-object check and then configure a project retention policy.</li>
                 <li>If ClickHouse is configured, confirm <code>/health/clickhouse</code> reports ready, <code>clickhouse_mode</code> is <code>read_preferred</code>, and the coverage gate has passed before relying on ClickHouse-backed dashboard analytics.</li>
               </ol>
-              <p>If a check fails, use the exact failure summary on its Installation page, then continue with <a href="/docs/troubleshooting/">Troubleshooting</a>. For all production variables and restart behavior, use <a href="/docs/deployment/">Deployment configuration</a>.</p>
+              <p>If a check fails, use the reason shown on that settings page, then continue with <a href="/docs/troubleshooting/">Troubleshooting</a>. For all production variables and restart behavior, use <a href="/docs/deployment/">Deployment configuration</a>.</p>
             </section>
           </article>
         </div>

@@ -543,15 +543,21 @@ module ApplicationHelper
     source_resolution_for_event_frame(project, event, frame, radius: radius).diagnostics
   end
 
+  # content_for escapes what it is given. The head escapes again when it writes
+  # the text, so an ampersand in a title would show as "&amp;" in the tab.
+  def plain_content_for(name)
+    CGI.unescapeHTML(content_for(name).to_s).strip
+  end
+
   def seo_title
-    page_title = content_for(:title).to_s.strip
+    page_title = plain_content_for(:title)
     return "Logister" if page_title.blank?
 
     "#{page_title} | Logister"
   end
 
   def seo_description
-    content_for(:meta_description).to_s.strip.presence ||
+    plain_content_for(:meta_description).presence ||
       "Logister is an open source, self-hosted error monitoring and bug triage tool for Ruby, .NET, Python, JavaScript, TypeScript, and CFML apps."
   end
 

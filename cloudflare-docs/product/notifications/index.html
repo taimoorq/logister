@@ -30,7 +30,7 @@
     <div class="site-shell">
       <header class="topbar"><div class="topbar-inner"><a class="brand" href="/docs/"><img src="/docs/assets/logister-logo.svg" alt="Logister"><span class="brand-copy"><span class="brand-kicker">Documentation</span><span class="brand-title">Notifications</span></span></a><button class="nav-toggle" type="button" aria-expanded="false" data-nav-toggle>Menu</button><nav class="topnav" data-nav-panel><a href="/docs/">Docs home</a><a href="https://logister.org/">Hosted app</a><a href="https://github.com/taimoorq/logister">GitHub</a></nav></div></header>
       <main class="page">
-        <section class="hero"><span class="hero-kicker">Documentation / Product / Notifications</span><h1>Start with the reason you want email.</h1><p>Logister notification settings are organized by purpose. Open <code>Project &gt; Settings &gt; Notifications</code>, choose the path that matches the user's job, then tune only that path.</p></section>
+        <section class="hero"><span class="hero-kicker">Documentation / Product / Notifications</span><h1>Start with the reason you want email.</h1><p>Logister groups notification settings by purpose. Open <code>Project &gt; Settings &gt; My notifications</code>, find the group that matches the reason for email, then change only that.</p></section>
         <div class="docs-layout">
           <aside class="sidebar">
             <div class="sidebar-group"><p class="sidebar-label">Product</p><a href="/docs/product/">Product guide</a><a class="active" href="/docs/product/notifications/">Notifications</a><a href="/docs/product/data-retention/">Data retention</a><a href="/docs/metrics/">Metrics reference</a></div>
@@ -47,14 +47,14 @@
             </section>
             <section id="paths" class="section">
               <p class="eyebrow">Choose a path</p>
-              <h2>Use the card that matches why the user wants email.</h2>
-              <figure class="screenshot-figure"><img src="/docs/assets/screenshots/project-notifications-cards.webp" srcset="/docs/assets/screenshots/project-notifications-cards-360.webp 360w, /docs/assets/screenshots/project-notifications-cards-480.webp 480w, /docs/assets/screenshots/project-notifications-cards-720.webp 720w, /docs/assets/screenshots/project-notifications-cards-960.webp 960w, /docs/assets/screenshots/project-notifications-cards.webp 1752w" sizes="(max-width: 760px) calc(100vw - 2rem), (max-width: 1200px) calc(100vw - 20rem), 1350px" alt="Logister notification settings overview cards for each notification path." width="1752" height="624" loading="lazy" decoding="async"><figcaption>The first screen is intentionally a chooser. Pick the card that matches the user's goal, then tune only those controls.</figcaption></figure>
+              <h2>Use the group that matches why the user wants email.</h2>
+              <figure class="screenshot-figure"><img src="/docs/assets/screenshots/project-notifications-cards.webp" srcset="/docs/assets/screenshots/project-notifications-cards-360.webp 360w, /docs/assets/screenshots/project-notifications-cards-480.webp 480w, /docs/assets/screenshots/project-notifications-cards-720.webp 720w, /docs/assets/screenshots/project-notifications-cards-960.webp 960w, /docs/assets/screenshots/project-notifications-cards.webp 1600w" sizes="(max-width: 760px) calc(100vw - 2rem), (max-width: 1200px) calc(100vw - 20rem), 1350px" alt="My notifications page in Logister project settings with switches grouped under Errors and Project health." width="1600" height="1168" loading="lazy" decoding="async"><figcaption>Each switch saves at once. Change opens the numbers behind an alert, such as how many errors make a spike.</figcaption></figure>
               <div class="card-grid">
-                <article class="card"><p class="eyebrow">Errors</p><h3>Error triage alerts</h3><p>Use when the user wants immediate email about one error group needing attention.</p><p><a href="/docs/product/notifications/error-triage/">Configure error triage</a></p></article>
-                <article class="card"><p class="eyebrow">Health</p><h3>Project health alerts</h3><p>Use when the user wants to know when the whole project is noisy, slow, or missing check-ins.</p><p><a href="/docs/product/notifications/project-health/">Configure project health</a></p></article>
-                <article class="card"><p class="eyebrow">Routing</p><h3>Workflow routing</h3><p>Use when the user wants assignment and status-change mail for their work or matching project changes.</p><p><a href="/docs/product/notifications/workflow-routing/">Configure workflow routing</a></p></article>
-                <article class="card"><p class="eyebrow">Reports</p><h3>Digests and delivery</h3><p>Use when the user wants daily or weekly summaries, hourly caps, or quiet hours.</p><p><a href="/docs/product/notifications/digests-delivery/">Configure digests and delivery</a></p></article>
-                <article class="card"><p class="eyebrow">Ops</p><h3>Operational notices</h3><p>Use when the user wants deployment, intake, quota, retention, or archive failure mail.</p><p><a href="/docs/product/notifications/operations/">Configure operational notices</a></p></article>
+                <article class="card"><p class="eyebrow">Errors</p><h3>Errors</h3><p>Use when the user wants immediate email about one error group needing attention.</p><p><a href="/docs/product/notifications/error-triage/">Configure error triage</a></p></article>
+                <article class="card"><p class="eyebrow">Health</p><h3>Project health</h3><p>Use when the user wants to know when the whole project is noisy, slow, or missing check-ins.</p><p><a href="/docs/product/notifications/project-health/">Configure project health</a></p></article>
+                <article class="card"><p class="eyebrow">Routing</p><h3>Assigned work and Which issues</h3><p>Use when the user wants assignment and status-change mail for their work or matching project changes.</p><p><a href="/docs/product/notifications/workflow-routing/">Configure workflow routing</a></p></article>
+                <article class="card"><p class="eyebrow">Reports</p><h3>Summary and quiet time</h3><p>Use when the user wants daily or weekly summaries, hourly caps, or quiet hours.</p><p><a href="/docs/product/notifications/digests-delivery/">Configure digests and delivery</a></p></article>
+                <article class="card"><p class="eyebrow">Ops</p><h3>Project operations</h3><p>Use when the user wants deployment, intake, quota, retention, or archive failure mail.</p><p><a href="/docs/product/notifications/operations/">Configure operational notices</a></p></article>
               </div>
             </section>
             <section id="defaults" class="section">
@@ -65,7 +65,7 @@
             <section id="next" class="section">
               <p class="eyebrow">Next steps</p>
               <h2>Keep the overview short; use the subpages for exact controls.</h2>
-              <p>When something does not send, first confirm the alert belongs to the path you configured. For example, a noisy single error belongs to Error triage, while a noisy whole project belongs to Project health. Then use <a href="/docs/product/notifications/setup/">setup requirements</a> for delivery checks.</p>
+              <p>When something does not send, first confirm the alert belongs to the path you configured. For example, one noisy error belongs to Errors, while a noisy whole project belongs to Project health. Then use <a href="/docs/product/notifications/setup/">setup requirements</a> for delivery checks.</p>
             </section>
           </article>
         </div>

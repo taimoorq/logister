@@ -6,7 +6,7 @@ The primary Logister deployment model is self-hosting. The public hosted app at 
 
 Canonical docs are organized as a practical self-hosted product manual: Documentation, Installation, Configuration, Usage, Integrations, CLI read workflows, API reference, and Troubleshooting. Feature explanations should define the concept, explain why it exists, show how users interact with it, name common failure modes, and point to the next guide.
 
-Fresh self-hosted instances are claimed at `/setup` with a one-time `LOGISTER_SETUP_TOKEN`. The created account is confirmed and receives a durable database-backed administrator role. The persistent Admin → Installation workflow configures and verifies General, Redis/Sidekiq, SMTP, ClickHouse, archive storage, GitHub App, Turnstile, public-site settings, and self-observability. Nonblank environment variables take precedence over encrypted database fallbacks, and the UI labels overrides without displaying secrets.
+Fresh self-hosted instances are claimed at `/setup` with a one-time `LOGISTER_SETUP_TOKEN`. The created account is confirmed and receives a durable database-backed administrator role. Two setup steps follow: the public address, then Redis and at least one Sidekiq worker. Instance settings has one page each for the instance, background jobs, users, sign-up and Turnstile, email, the ClickHouse analytics store, archive storage, API rate limits, the GitHub App, the public site, and self-monitoring. Nonblank environment variables take precedence over encrypted saved values, and the UI names the variable in control without displaying secrets.
 
 The screenshot-backed onboarding and add-on guide is https://logister.org/docs/self-hosting/onboarding/. It starts with separate paths for a fresh install, adding one optional service, or changing configuration later.
 
@@ -18,7 +18,7 @@ The screenshot-backed onboarding and add-on guide is https://logister.org/docs/s
 - Supports optional project-scoped GitHub App source integration for private repository source excerpts, CODEOWNERS hints, explicit repository connections, deployment links, and GitHub issue creation when Issues write permission is granted.
 - Lets project users assign grouped errors to teammates, filter by assignee, mark fixed, ignore, archive, reopen, and inspect occurrence history.
 - Provides cross-app dashboard exploration with server-backed aggregate endpoints.
-- Guides project setup from observed evidence: Settings › Setup groups steps by outcome (start receiving data, make issues actionable, bring in your team, extend coverage), and setup paths walk one step per screen with a live first-event check. Every project type shares the same sections: Overview, Issues, Performance, Releases, Explore, Monitors, and Settings.
+- Guides project setup from observed evidence: a setup guide, opened from the project's Settings, groups steps by outcome (start receiving data, make issues actionable, bring in your team, extend coverage), and setup paths walk one step per screen with a live first-event check. Every project type shares the same sections: Overview, Issues, Performance, Releases, Explore, Monitors, and Settings.
 - Provides CLI read access for terminal workflows, scripts, and AI-assisted debugging through user-scoped CLI access tokens.
 - Provides project performance views with transactions, database metrics, release health, and span-backed request load breakdowns.
 - Sends purpose-based project notifications through SMTP, commonly Amazon SES: new or reopened error groups, milestones, single-error volume, project spikes, latency alerts, monitor alerts, workflow routing, digests, release summaries, usage warnings, and retention/archive failures.
@@ -75,7 +75,7 @@ Logister CLI docs live at https://logister.org/docs/cli/. The npm package requir
 - Setting `LOGISTER_PUBLIC_URL` or `LOGISTER_ALLOWED_HOSTS` turns on host checks; other hostnames return 403 except `/up`. `LOGISTER_TRUSTED_PROXIES` adds proxy addresses allowed to report the client IP.
 - `/health/release` and `/health/clickhouse` need an application admin session or `Authorization: Bearer` with `LOGISTER_HEALTH_TOKEN`. `/up` is public.
 - Accounts lock after 10 failed sign-ins and unlock after one hour or through the emailed unlock link. New and changed passwords need 12 characters. Idle sessions end after `LOGISTER_SESSION_TIMEOUT_MINUTES` (default 120) unless started with Remember me.
-- Admins choose a sign-up policy (open, allowed email domains, or closed) in Admin → Installation → Authentication or with `LOGISTER_REGISTRATION_MODE` and `LOGISTER_REGISTRATION_ALLOWED_DOMAINS`.
+- Admins choose a sign-up policy (open, allowed email domains, or closed) in Instance settings → Sign-up & protection or with `LOGISTER_REGISTRATION_MODE` and `LOGISTER_REGISTRATION_ALLOWED_DOMAINS`.
 - Project integration credentials are environment variables named `LOGISTER_INTEGRATION_*` or listed in `LOGISTER_INTEGRATION_CREDENTIAL_ENV_ALLOWLIST`.
 - The project roles are Member and Admin; the owner manages the project. Member was previously labelled Viewer and can triage issues.
 - CLI logins are approved in the browser by choosing at least one project and pressing Approve; the page shows when and from which IP address the login started.

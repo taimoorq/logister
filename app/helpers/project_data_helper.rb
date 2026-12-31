@@ -101,7 +101,7 @@ module ProjectDataHelper
   def retention_cost_words(kind, estimate)
     days = retention_days_words(estimate.days).downcase
     copy = if estimate.archived_first?
-      "They are archived first, so you can still find them in Explore › Archives."
+      "They are archived first, so you can still find them in Explore › Archive."
     else
       "They are removed without a copy and can’t be brought back."
     end

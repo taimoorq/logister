@@ -6,7 +6,7 @@ The public hosted app at logister.org is a secondary option. The primary goal is
 
 The docs are organized as a self-hosted product manual: Documentation, Installation, Configuration, Usage, Integrations, CLI read workflows, API reference, and Troubleshooting.
 
-Fresh self-hosted instances are claimed at `/setup` with a one-time `LOGISTER_SETUP_TOKEN`. The first confirmed administrator then follows persistent Admin → Installation pages for General, Redis/Sidekiq, SMTP, ClickHouse, archive storage, GitHub App, Turnstile, public-site settings, and self-observability. Environment variables override encrypted UI fallbacks and are labeled on each field.
+Fresh self-hosted instances are claimed at `/setup` with a one-time `LOGISTER_SETUP_TOKEN`. The first confirmed administrator then finishes two setup steps (the public address, then Redis and at least one Sidekiq worker). Instance settings has one page each for the instance, background jobs, users, sign-up and Turnstile, email, the ClickHouse analytics store, archive storage, API rate limits, the GitHub App, the public site, and self-monitoring. Environment variables override encrypted saved values, and the row names the variable in control.
 
 ## Start here
 - Docs home: https://logister.org/docs/
@@ -59,7 +59,7 @@ Fresh self-hosted instances are claimed at `/setup` with a one-time `LOGISTER_SE
 - GitHub App setup for project-scoped source repository connections, private repository source excerpts, repository sync, CODEOWNERS hints, deployment links, and optional issue creation: https://logister.org/docs/github-app/
 - GitHub source lookup diagnostics for file-not-found and path/ref mapping problems: https://logister.org/docs/github-app/source-lookup/
 - Product notification paths: https://logister.org/docs/product/notifications/
-- Data retention, Archive Center, and archive search: https://logister.org/docs/product/data-retention/
+- Data retention, archive coverage, and archive search: https://logister.org/docs/product/data-retention/
 - Docker self-hosting option and registry images: https://logister.org/docs/self-hosting/#docker
 - ClickHouse: https://logister.org/docs/clickhouse/
 - Logister CLI install through npm, Homebrew, or Scoop, browser-approved login, read commands, and capability support: https://logister.org/docs/cli/
@@ -75,12 +75,12 @@ Fresh self-hosted instances are claimed at `/setup` with a one-time `LOGISTER_SE
 - Versioned Docker images: `ghcr.io/taimoorq/logister:v4.1.0` or `docker.io/taimoorq/logister:v4.1.0`
 - Latest Docker images: `ghcr.io/taimoorq/logister:latest` or `docker.io/taimoorq/logister:latest`
 - Supported baseline infrastructure: Rails, PostgreSQL, Redis, Sidekiq, SMTP/Amazon SES, optional S3-compatible archive storage, and optional ClickHouse
-- Production setup order: provision PostgreSQL and a Rails web process, set the bootstrap secrets from `.env.sample`, run `./bin/release`, claim `/setup`, remove the setup token, configure and verify Redis plus a registered Sidekiq process under Admin → Installation, complete onboarding, and then add optional services.
+- Production setup order: provision PostgreSQL and a Rails web process, set the bootstrap secrets from `.env.sample`, run `./bin/release`, claim `/setup`, remove the setup token, finish the two setup steps (the public address, then Redis plus a running Sidekiq worker), and then add optional services in Instance settings.
 - Release and discovery runbooks: https://github.com/taimoorq/logister/tree/main/docs
 
 ## Audience
 - Teams using Logister to connect app telemetry to daily work: cross-app dashboard exploration, project Insights dashboards, grouped error triage, error assignment with dashboard and project workload views, assignee-filtered inboxes, event investigation with request method and URL/path context, related logs, performance visibility, check-in monitors, purpose-based project notification paths, digest summaries, activity review, release visibility, project sharing, data retention policies, and active or archived project views
-- Teams planning and operating their own self-hosted infrastructure footprint for the Rails web app, PostgreSQL, Redis, Sidekiq workers, project notification delivery, S3-compatible archive storage, Archive Center verification, optional ClickHouse, Amazon SES email, Turnstile, analytics, and static docs hosting
+- Teams planning and operating their own self-hosted infrastructure footprint for the Rails web app, PostgreSQL, Redis, Sidekiq workers, project notification delivery, S3-compatible archive storage, archive coverage checks, optional ClickHouse, Amazon SES email, Turnstile, analytics, and static docs hosting
 - Teams comparing self-hosted and open source alternatives to Bugzilla, Bugsnag, Sentry, and other paid monitoring or issue triage tools
 - Ruby teams using `logister-ruby`
 - Developers and operators using the Logister CLI to inspect projects, events, logs, transactions, traces, monitors, deployments, Insights, metrics, grouped issues, and AI debugging bundles
@@ -100,7 +100,7 @@ Fresh self-hosted instances are claimed at `/setup` with a one-time `LOGISTER_SE
 - Metrics reference: https://logister.org/docs/metrics/ lists supported telemetry families, built-in Insights metric keys, custom metric series, span timing segments, add-on support by runtime, accepted reporting fields, and data collection boundaries.
 - Public API limits: `/api/v1/ingest_events`, `/api/v1/check_ins`, and `/api/v1/deployments` accept 1,200 requests per minute per API token per endpoint by default; missing or invalid authentication is capped at 120 failures per minute per source IP. Limit responses use `429 Too Many Requests` with retry headers. Database-backed app administrators and break-glass admins from `LOGISTER_ADMIN_EMAILS` can set project-level overrides; project owners and shared project members cannot.
 - Insights (Explore › Charts): project-level dashboard workspace that combines Issues, Events, and Performance signals with ECharts, time windows, live refresh, environment and release filters, custom attribute filters, metric catalog selection, and recent matching events. Best results come from consistent `environment`, `release`, stable custom context attributes, and numeric custom metric values in `context.value`.
-- Guided setup: each project's Settings › Setup groups setup steps by outcome (start receiving data, make issues actionable, bring in your team, extend coverage). Steps complete from observed evidence, never by hand; setup paths show one step per screen with a live check for code steps such as the first event. New projects are created in a short guided flow that hands off to that path.
+- Guided setup: each project's setup guide, opened from its Settings, groups setup steps by outcome (start receiving data, make issues actionable, bring in your team, extend coverage). Steps complete from observed evidence, never by hand; setup paths show one step per screen with a live check for code steps such as the first event. New projects are created in a short guided flow that hands off to that path.
 - Project navigation: every project type has the same sections (Overview, Issues, Performance, Releases, Explore with Events, Charts, Archive, and Connected views, Monitors once a monitor exists, and Settings). Android and iOS projects add Releases and Artifacts views, where R8 mappings and dSYMs are uploaded.
 - Storage and retention: PostgreSQL remains the primary system of record; optional ClickHouse stores a secondary raw event/span analytics copy and one-minute rollups. `dual_write` is a temporary backfill/verification mode whose supported dashboard reads remain on PostgreSQL; `read_preferred` moves supported analytics reads to ClickHouse after coverage passes. Optional S3-compatible archive storage can store compressed JSONL exports before pruning older non-error hot telemetry. Retention docs start at https://logister.org/docs/product/data-retention/.
 - Ruby SDK source: https://github.com/taimoorq/logister-ruby

@@ -11,7 +11,7 @@ backend:
 contracts:
 - integration_discovery
 contract_sha256:
-  integration_discovery: 26b788a35598de74152a4cef1423234824357caf989d07543379f66cdf822fc8
+  integration_discovery: f122159f01000e508f3dcade464255247eea37221485032e24b62fab537fc0d3
 consumers:
   logister-ruby:
     bump: none

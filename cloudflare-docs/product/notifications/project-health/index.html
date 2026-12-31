@@ -29,15 +29,15 @@
     <div class="site-shell">
       <header class="topbar"><div class="topbar-inner"><a class="brand" href="/docs/"><img src="/docs/assets/logister-logo.svg" alt="Logister"><span class="brand-copy"><span class="brand-kicker">Documentation</span><span class="brand-title">Project health</span></span></a><button class="nav-toggle" type="button" aria-expanded="false" data-nav-toggle>Menu</button><nav class="topnav" data-nav-panel><a href="/docs/">Docs home</a><a href="/docs/product/notifications/">Notifications</a><a href="https://github.com/taimoorq/logister">GitHub</a></nav></div></header>
       <main class="page">
-        <section class="hero"><span class="hero-kicker">Notifications / Project health</span><h1>Email me when the project itself looks unhealthy.</h1><p>Use <code>Project &gt; Settings &gt; Notifications &gt; Project health alerts</code> for project-wide volume, latency, and monitor problems.</p></section>
+        <section class="hero"><span class="hero-kicker">Notifications / Project health</span><h1>Email me when the project itself looks unhealthy.</h1><p>Use the <strong>Project health</strong> group under <code>Project &gt; Settings &gt; My notifications</code> for project-wide volume, latency, and monitor problems.</p></section>
         <div class="docs-layout">
           <aside class="sidebar"><div class="sidebar-group"><p class="sidebar-label">Notifications</p><a href="/docs/product/notifications/">Overview</a><a href="/docs/product/notifications/setup/">Setup requirements</a><a href="/docs/product/notifications/error-triage/">Error triage</a><a class="active" href="/docs/product/notifications/project-health/">Project health</a><a href="/docs/product/notifications/workflow-routing/">Workflow routing</a><a href="/docs/product/notifications/digests-delivery/">Digests and delivery</a><a href="/docs/product/notifications/operations/">Operational notices</a></div></aside>
           <article class="article" data-pagefind-body>
             <section class="section">
               <p class="eyebrow">Settings</p>
               <h2>These settings look across the project.</h2>
-              <table><thead><tr><th>Setting</th><th>What it means in the project</th><th>Default</th></tr></thead><tbody><tr><td>Project-wide error spike</td><td>Email when total error volume across the project crosses the count and time window you choose.</td><td>Off, 100 events in 15 minutes</td></tr><tr><td>Project p95 latency</td><td>Email when recent transaction latency is above the millisecond limit you choose.</td><td>Off, 1,000 ms</td></tr><tr><td>Check-in monitors</td><td>Email when scheduled work is missed, then again when it recovers.</td><td>On</td></tr></tbody></table>
-              <p>Project-wide error spike is not the same as the single-error volume threshold. This setting is about the whole project becoming noisy, even if no single grouped issue crosses its own threshold.</p>
+              <table><thead><tr><th>Setting</th><th>What it means in the project</th><th>Default</th></tr></thead><tbody><tr><td>Error spike</td><td>Email when total error volume across the project crosses the count and time window you choose.</td><td>Off, 100 events in 15 minutes</td></tr><tr><td>Slow requests</td><td>Email when the slowest 5% of recent requests (p95) take longer than the milliseconds you choose.</td><td>Off, 1,000 ms</td></tr><tr><td>Missed check-ins</td><td>Email when scheduled work is missed, then again when it recovers.</td><td>On</td></tr></tbody></table>
+              <p>Error spike is not the same as Noisy error. This setting is about the whole project becoming noisy, even if no single grouped issue crosses its own threshold.</p>
             </section>
             <section class="section">
               <p class="eyebrow">Verify</p>
@@ -47,7 +47,7 @@
             <section class="section">
               <p class="eyebrow">Troubleshooting</p>
               <h2>Make sure the project-level condition actually happened.</h2>
-              <table><thead><tr><th>Symptom</th><th>What to check</th></tr></thead><tbody><tr><td>No spike alert</td><td>The total project error count may not have crossed the threshold in the selected window.</td></tr><tr><td>No latency alert</td><td>Transactions may be missing durations, or p95 may still be below the configured millisecond limit.</td></tr><tr><td>No missed monitor alert</td><td>The check-in may not have an expected interval, or the monitor sweep may not have run yet.</td></tr><tr><td>Only one group is noisy</td><td>Use Error triage alerts for a single grouped issue; this page is for the whole project.</td></tr></tbody></table>
+              <table><thead><tr><th>Symptom</th><th>What to check</th></tr></thead><tbody><tr><td>No spike alert</td><td>The total project error count may not have crossed the threshold in the selected window.</td></tr><tr><td>No latency alert</td><td>Transactions may be missing durations, or p95 may still be below the configured millisecond limit.</td></tr><tr><td>No missed monitor alert</td><td>The check-in may not have an expected interval, or the monitor sweep may not have run yet.</td></tr><tr><td>Only one group is noisy</td><td>Use Noisy error for a single grouped issue; these alerts are for the whole project.</td></tr></tbody></table>
               <p>Keep Sidekiq running for the sweeps that evaluate health alerts.</p>
             </section>
           </article>

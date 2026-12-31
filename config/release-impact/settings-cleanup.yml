@@ -1,0 +1,48 @@
+---
+schema_version: 1
+id: settings-cleanup
+release_version: 4.2.1
+summary: Remove what the old settings pages left behind, and describe the new
+  settings pages in the documentation and screenshots.
+backend:
+  bump: patch
+  compatibility: compatible
+  activation: immediate
+contracts:
+- integration_discovery
+- telemetry_ingest
+contract_sha256:
+  integration_discovery: f122159f01000e508f3dcade464255247eea37221485032e24b62fab537fc0d3
+  telemetry_ingest: 5a00876e103d4513aefc8de9ae0cb5a3e5d6c687494dee2de2463c66e2b595f3
+consumers:
+  logister-ruby:
+    bump: none
+    reason: The integration guides name the new settings pages; ingest requests,
+      responses and API keys are unchanged.
+  logister-js:
+    bump: none
+    reason: The integration guides name the new settings pages; ingest requests,
+      responses and API keys are unchanged.
+  logister-python:
+    bump: none
+    reason: The integration guides name the new settings pages; ingest requests,
+      responses and API keys are unchanged.
+  logister-dotnet:
+    bump: none
+    reason: The integration guides name the new settings pages; ingest requests,
+      responses and API keys are unchanged.
+  logister-android:
+    bump: none
+    reason: The integration guides name the new settings pages; ingest requests,
+      responses and API keys are unchanged.
+  logister-ios:
+    bump: none
+    reason: The integration guides name the new settings pages; ingest requests,
+      responses and API keys are unchanged.
+  logister-cli:
+    bump: none
+    reason: Only unused code, documentation and screenshots change; CLI endpoints
+      and response shapes are unchanged.
+  logister-mcp:
+    bump: none
+    reason: The CLI endpoints it reads through the logister-cli library are unchanged.

@@ -19,7 +19,7 @@ Different Redis database numbers on one server do not provide persistence, memor
 - automatic failover or a managed high-availability deployment;
 - TLS and authentication when traffic leaves a private network.
 
-The **Admin → Installation → Redis & jobs** diagnostic reports the observed eviction policy, persistence settings, primary/replica state, registered workers, queue ages, retry/dead counts, recurring-scheduler lateness, and database-pool sizing. An `unknown` value means the Redis provider denied its `INFO` or `CONFIG` command; verify that setting in the provider console.
+The **Instance settings → Background jobs** check reports the observed eviction policy, persistence settings, primary/replica state, registered workers, queue ages, retry/dead counts, recurring-scheduler lateness, and database-pool sizing. An `unknown` value means the Redis provider denied its `INFO` or `CONFIG` command; verify that setting in the provider console.
 
 ## Queue topology
 
@@ -78,8 +78,8 @@ the number of web and worker processes when setting the PostgreSQL server
 connection limit.
 
 The concurrency-1 archive worker therefore needs `DB_POOL=3` or higher. Its
-heartbeat appears separately in **Admin → Installation → Redis & jobs**. The
-diagnostic uses raw Redis `SCAN`, so it works with both the Sidekiq Redis Client
+heartbeat appears separately under **Instance settings → Background jobs**. The
+check uses raw Redis `SCAN`, so it works with both the Sidekiq Redis Client
 adapter and the redis-rb client used by installation checks.
 
 ## Sampled pipeline timings

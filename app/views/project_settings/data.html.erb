@@ -29,7 +29,7 @@
 
   <%= tag.div data: product_tour_step_data("project-settings", :archive_center) do %>
     <%= settings_group("Archives", id: "archive-center") do %>
-      <%= settings_row("Browse archived data", sub: "Opens Explore › Archives", href: archives_project_path(@project),
+      <%= settings_row("Browse archived data", sub: "Opens Explore › Archive", href: archives_project_path(@project),
                        value: @archive_totals.count.positive? ? "#{counted(@archive_totals.count, 'archive')} · #{counted(@archive_totals.rows, 'row')}" : "Nothing yet") %>
       <%= settings_row("Coverage", sub: "How far each kind of data is archived", href: settings_data_coverage_project_path(@project),
                        value: gaps.positive? ? "#{counted(gaps, 'gap')}" : nil) %>

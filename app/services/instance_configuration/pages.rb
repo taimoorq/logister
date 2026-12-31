@@ -84,10 +84,6 @@ module InstanceConfiguration
         page_key && find!(page_key)
       end
 
-      def for_setting(setting_key)
-        find!(key_for_setting(setting_key))
-      end
-
       def key_for_setting(setting_key)
         RELOCATED_SETTINGS[setting_key.to_s] || SECTION_PAGES.fetch(Registry.definition!(setting_key).section)
       end

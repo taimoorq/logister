@@ -66,6 +66,5 @@ RSpec.describe InstanceConfiguration::Pages do
       "archive-storage" => :archive_storage, "github" => :github, "authentication" => :sign_up,
       "public-site" => :site, "observability" => :monitoring
     )
-    expect(described_class.for_setting("general.email_from").key).to eq(:email)
   end
 end

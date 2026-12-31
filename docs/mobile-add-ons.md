@@ -14,7 +14,7 @@ and dashboards are shaped for the selected platform.
 ## Before You Start
 
 1. Create a Logister project with type `Android app` or `iOS app`.
-2. Create a server project API key in **Settings → Setup** for the project.
+2. Create a server project API key under **Settings → API keys** for the project.
 3. Store that server key only in your trusted backend or CI/CD environment.
 4. Add a backend endpoint that mints short-lived mobile ingest tokens with
    `POST /api/v1/mobile_ingest_tokens`.
@@ -218,7 +218,7 @@ not collected rather than zero.
 For minified builds, upload the release variant's exact `mapping.txt` with its
 package name and version code from **Releases → Artifacts**. That paginated
 page is where managers upload and where everyone sees inventory, observed-build
-coverage, and recovery actions; Settings → Integrations only links to it. Mapping files are private and project-scoped. The issue detail says
+coverage, and recovery actions; Settings → Source code only links to it. Mapping files are private and project-scoped. The issue detail says
 **Mapping missing** when no matching build artifact exists.
 
 Trusted CI can automate the upload with a separate, expiring CLI token that has
@@ -236,8 +236,8 @@ logister artifacts upload-android \
 Do not use the app's mobile ingest token or embed the artifact token in the APK.
 Manual upload remains available as a recovery path.
 
-The optional Google Play panel is in **Project settings → Integrations → Google
-Play**. Store the service-account JSON in the host's secret store, enter only its
+The optional Google Play connection is under **Project settings → Google Play**.
+Store the service-account JSON in the host's secret store, enter only its
 environment-variable reference in Logister, and grant the reporting identity
 the least privilege required for the Play Developer Reporting API. Imported
 crash/ANR rates, anomalies, tracks, provenance, freshness, and time zone remain

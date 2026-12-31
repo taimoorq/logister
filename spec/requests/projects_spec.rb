@@ -234,8 +234,8 @@ RSpec.describe "Projects", type: :request do
       expect(document.at_css("input[name='project[retention_policy_attributes][archive_enabled]'][type='checkbox']")).to be_present
       expect(document.at_css("input[name='project[retention_policy_attributes][archive_before_delete]'][type='checkbox']")).to be_present
       expect(document.at_css("[data-controller='retention-archive']")).to be_present
-      expect(response.body).to include("Archive retained data")
-      expect(response.body).to include("Require archive before deletion")
+      expect(response.body).to include("Archive old data")
+      expect(response.body).to include("Remove data only after it is archived")
       expect(response.body.index('name="project[description]"')).to be < response.body.index("integration-picker")
       expect(response.body.index("integration-picker")).to be < response.body.index("Data retention")
       expect(document.at_css("input[name='project[monitor_this_installation]']")).to be_nil
@@ -391,7 +391,7 @@ RSpec.describe "Projects", type: :request do
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.body).to include("Data retention")
-      expect(response.body).to include("requires Archive retained data to be enabled")
+      expect(response.body).to include("requires Archive old data to be on")
     end
 
     it "renders new with errors when invalid" do

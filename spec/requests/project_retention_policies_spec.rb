@@ -267,7 +267,7 @@ RSpec.describe "Project retention policies", type: :request do
       }
 
       expect(response).to redirect_to(settings_data_project_path(project))
-      expect(flash[:alert]).to include("Nothing was saved.", "requires Archive retained data to be enabled")
+      expect(flash[:alert]).to include("Nothing was saved.", "requires Archive old data to be on")
       expect(ProjectRetentionPolicy.for(project: project).hot_retention_days).to eq(30)
     end
 
@@ -406,7 +406,7 @@ RSpec.describe "Project retention policies", type: :request do
       get settings_data_period_project_path(project, "events", days: 14)
 
       cost = document.at_css("turbo-frame#retention_cost")
-      expect(cost.text.squish).to include("Shortening to 14 days removes about 2 events at the next cleanup", "They are archived first, so you can still find them in Explore › Archives.", "The next cleanup starts")
+      expect(cost.text.squish).to include("Shortening to 14 days removes about 2 events at the next cleanup", "They are archived first, so you can still find them in Explore › Archive.", "The next cleanup starts")
       expect(cost.at_css("input[name='cost_shown_for']")["value"]).to eq("14")
 
       policy.update!(archive_before_delete: false)
