@@ -85,12 +85,13 @@ class Admin::Installation::SettingsController < Admin::BaseController
       @step.mark_configured!(fingerprint: fingerprint)
     end
 
-    InstanceConfiguration.audit!(
-      key: "section.#{@section.key}",
-      action: @diagnostic.success? ? "test_passed" : "test_failed",
+    InstanceConfiguration::ServiceChecks.record!(
+      @section.key,
+      result: @diagnostic,
+      fingerprint: fingerprint,
       actor: current_user,
       request_id: request.request_id,
-      details: { "section" => @section.key, "summary" => @diagnostic.summary, "destination_host" => candidate_check.destination_host }.compact
+      destination_host: candidate_check.destination_host
     )
 
     prepare_view(form_values: values)

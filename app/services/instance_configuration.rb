@@ -83,21 +83,41 @@ module InstanceConfiguration
     clear_keys = Array(clear_keys) & permitted_keys
 
     InstanceSetting.transaction do
-      definitions.each do |definition|
-        if clear_keys.include?(definition.key)
-          remove!(definition, actor: actor, request_id: request_id)
-          next
+      keeping_previous_email_settings(section, actor: actor) do
+        definitions.each do |definition|
+          if clear_keys.include?(definition.key)
+            remove!(definition, actor: actor, request_id: request_id)
+            next
+          end
+
+          next unless values.key?(definition.key)
+
+          raw_value = values.fetch(definition.key)
+          next if definition.secret? && raw_value.blank?
+
+          if raw_value.blank?
+            remove!(definition, actor: actor, request_id: request_id)
+          else
+            persist!(definition, raw_value, actor: actor, request_id: request_id)
+          end
         end
+      end
+    end
+  end
 
-        next unless values.key?(definition.key)
+  # Saves the settings of one instance settings page. A page can hold settings
+  # from more than one registry section (Email holds the sender address from
+  # General), so this saves each section's share in one transaction. values and
+  # clear_keys for settings on other pages are ignored.
+  def save_page!(page, values:, actor:, clear_keys: [], request_id: nil)
+    page = Pages.find!(page)
+    values = values.to_h.slice(*page.setting_keys)
+    clear_keys = Array(clear_keys) & page.setting_keys
 
-        raw_value = values.fetch(definition.key)
-        next if definition.secret? && raw_value.blank?
-
-        if raw_value.blank?
-          remove!(definition, actor: actor, request_id: request_id)
-        else
-          persist!(definition, raw_value, actor: actor, request_id: request_id)
+    InstanceSetting.transaction do
+      keeping_previous_email_settings(page.section_keys, actor: actor) do
+        page.section_keys.each do |section|
+          save_section!(section, values: values, clear_keys: clear_keys, actor: actor, request_id: request_id)
         end
       end
     end
@@ -161,6 +181,15 @@ module InstanceConfiguration
       value.to_s
     end
   end
+
+  # Email settings saved inside the block can be put back afterwards; see
+  # PreviousEmailSettings. Saves of other sections pass straight through.
+  def keeping_previous_email_settings(sections, actor:, &block)
+    return yield unless Array(sections).any? { |section| PreviousEmailSettings.covers_section?(section) }
+
+    PreviousEmailSettings.keep(actor: actor, &block)
+  end
+  private_class_method :keeping_previous_email_settings
 
   def saved_value_for(key)
     InstanceSetting.find_by(key: key)&.value
