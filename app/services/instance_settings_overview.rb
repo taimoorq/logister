@@ -26,8 +26,16 @@ class InstanceSettingsOverview
   # Public site, Self-monitoring & updates). problem says why a page needs a
   # look when its settings, and not a failed check, are the reason.
   Page = Data.define(:key, :slug, :group, :title, :value, :state, :state_label, :check, :problem)
-  Group = Data.define(:title, :pages)
-  NextStep = Data.define(:title, :reason, :button_label, :page, :slug)
+
+  # rows, row and action_label are the names ProjectSettingsOverview uses for
+  # the same things, so one overview screen can draw either area.
+  Group = Data.define(:title, :pages) do
+    alias_method :rows, :pages
+  end
+
+  NextStep = Data.define(:title, :reason, :button_label, :page, :slug) do
+    alias_method :action_label, :button_label
+  end
 
   # How each service is named inside a sentence, and what its check does.
   NOT_CHECKED_STEPS = {
@@ -73,6 +81,9 @@ class InstanceSettingsOverview
   def page(key)
     pages.find { |page| page.key == key.to_sym }
   end
+
+  alias_method :rows, :pages
+  alias_method :row, :page
 
   def groups
     pages.group_by(&:group).map { |title, group_pages| Group.new(title: title, pages: group_pages) }

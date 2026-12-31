@@ -60,6 +60,13 @@ RSpec.describe InstanceSettingsOverview, type: :model do
       expect(groups.first.pages.map { |row| [ row.title, row.slug ] }).to eq([ [ "Instance", "instance" ], [ "Background jobs", "jobs" ] ])
     end
 
+    it "answers to the names the project settings overview uses" do
+      expect(overview.rows.map(&:key)).to eq(overview.pages.map(&:key))
+      expect(overview.row(:email)).to eq(overview.page(:email))
+      expect(overview.groups.first.rows).to eq(overview.groups.first.pages)
+      expect(overview.next_step.action_label).to eq(overview.next_step.button_label)
+    end
+
     it "says how the instance stands in one sentence and names one next step" do
       expect(overview).to have_attributes(
         state: :needs_a_look,
