@@ -37,6 +37,14 @@ class ProjectPurge < ApplicationRecord
     status == "awaiting_external"
   end
 
+  # The project's owner while it still exists, whoever asked for the deletion,
+  # and instance admins may follow a deletion and continue it.
+  def accessible_to?(user)
+    return false unless user
+
+    user.application_admin? || user.id == requested_by_id || user.id == project&.user_id
+  end
+
   def append_audit!(event, details = {}, at: Time.current)
     with_lock do
       entries = Array(audit_log).dup

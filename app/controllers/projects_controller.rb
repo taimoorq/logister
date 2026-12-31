@@ -9,11 +9,11 @@ class ProjectsController < ApplicationController
   include ProjectScope
   include ProjectsControllerData
   include Projects::Creation
-  include ProjectSettingsContext
+  include ProjectSettingsPages
 
   before_action :authenticate_user!
   before_action :set_accessible_project, only: [ :show, :inbox ]
-  before_action :set_owned_project, only: [ :edit, :update, :archive, :restore, :destroy ]
+  before_action :set_owned_project, only: [ :edit, :update, :archive, :restore ]
 
   def index
     accessible = current_user.accessible_projects
@@ -57,40 +57,38 @@ class ProjectsController < ApplicationController
 
   # Editing lives in Settings › General; this stays for old links and bookmarks.
   def edit
-    redirect_to settings_project_path(@project, section: "general"), status: :moved_permanently
+    redirect_to settings_general_project_path(@project), status: :moved_permanently
   end
 
   def update
     if @project.update(project_update_params)
-      redirect_to settings_project_path(@project, section: "general"), notice: "Project updated."
+      flash_settings_banner("#{@project.name} is saved", "People see the new details the next time they open a page.")
+      redirect_to settings_general_project_path(@project), status: :see_other
     else
-      @settings_section = "general"
-      load_project_settings_context
-      render "projects/settings", status: :unprocessable_content
+      # The refused values stay in the form; the page around it shows what is saved.
+      @draft = @project
+      @project = current_user.projects.find(@draft.id)
+      render_settings_page(:general, status: :unprocessable_content)
     end
   end
 
   def archive
     @project.archive!
-    redirect_to projects_path, notice: "Project #{@project.name} was archived. Its data is still available from archived projects."
+    flash_settings_banner("#{@project.name} is archived",
+                          "It accepts no new data, sends no alerts and its API keys are revoked. Restore it from this page whenever you like.")
+    redirect_to settings_general_project_path(@project), status: :see_other
   end
 
   def restore
     if @project.purge_pending?
-      redirect_to projects_path(filter: "archived"), alert: "This project is already queued for permanent deletion and cannot be restored."
+      redirect_to settings_general_project_path(@project),
+                  alert: "#{@project.name} was not restored. It is being deleted, and that can’t be undone.", status: :see_other
       return
     end
 
     @project.restore!
-    redirect_to project_path(@project), notice: "Project #{@project.name} is active again."
-  end
-
-  def destroy
-    purge = Logister::ProjectPurgeRequest.new(project: @project, requested_by: current_user).call
-    redirect_to projects_path,
-                notice: "Project #{@project.name} was disabled and queued for permanent deletion (purge ##{purge.id})."
-  rescue ActiveRecord::RecordInvalid => error
-    redirect_to project_path(@project),
-                alert: error.record.errors.full_messages.to_sentence.presence || "Project could not be queued for deletion."
+    flash_settings_banner("#{@project.name} is active again",
+                          "It is back on dashboards and its alerts are on. It can receive data once it has a new API key, because archiving revoked the old ones.")
+    redirect_to settings_project_path(@project), status: :see_other
   end
 end

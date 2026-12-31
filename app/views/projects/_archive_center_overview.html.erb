@@ -125,7 +125,7 @@
     </div>
 
     <div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
-      <%= link_to settings_project_path(project, section: "data", archive_path: "coverage", anchor: "archive-center"),
+      <%= link_to settings_data_project_path(project, archive_path: "coverage", anchor: "archive-center"),
                   class: "rounded-lg border border-slate-200 bg-slate-50 p-4 text-slate-700 no-underline hover:bg-white" do %>
         <span class="inline-flex items-center gap-2 text-sm font-semibold text-slate-900">
           <%= app_icon(:shield, css: "h-4 w-4") %>
@@ -136,7 +136,7 @@
         </span>
       <% end %>
 
-      <%= link_to settings_project_path(project, section: "data", archive_path: "catalog", anchor: "archive-center"),
+      <%= link_to settings_data_project_path(project, archive_path: "catalog", anchor: "archive-center"),
                   class: "rounded-lg border border-slate-200 bg-slate-50 p-4 text-slate-700 no-underline hover:bg-white" do %>
         <span class="inline-flex items-center gap-2 text-sm font-semibold text-slate-900">
           <%= app_icon(:archive, css: "h-4 w-4") %>
@@ -156,7 +156,7 @@
         <span class="mt-2 block text-xs text-slate-600">Find hot matches and candidate archive runs.</span>
       <% end %>
 
-      <%= link_to settings_project_path(project, section: "data", anchor: "retention"),
+      <%= link_to settings_data_project_path(project, anchor: "retention"),
                   class: "rounded-lg border border-slate-200 bg-slate-50 p-4 text-slate-700 no-underline hover:bg-white" do %>
         <span class="inline-flex items-center gap-2 text-sm font-semibold text-slate-900">
           <%= app_icon(:settings, css: "h-4 w-4") %>

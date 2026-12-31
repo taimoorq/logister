@@ -1,9 +1,6 @@
 <% active_notification_path = @notification_path.presence || "overview" %>
 <% notification_settings_path = ->(path) {
-     settings_project_path(
-       @project,
-       { section: "notifications" }.merge(path == "overview" ? {} : { notification_path: path })
-     )
+     settings_notifications_project_path(@project, notification_path: (path unless path == "overview"))
    } %>
 <% notification_purposes = [
      {

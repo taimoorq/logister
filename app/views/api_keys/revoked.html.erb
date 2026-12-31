@@ -1,0 +1,15 @@
+<%= project_settings_page(:keys, title: "Revoked keys",
+                          lead: "These keys no longer work and can’t be turned on again. They stay listed so you can tell which key sent older data.",
+                          crumbs: project_settings_crumbs(:keys, "Revoked keys")) do %>
+  <%= settings_group do %>
+    <% if @api_keys.empty? %>
+      <%= settings_row("No revoked keys") %>
+    <% end %>
+    <% @api_keys.each do |api_key| %>
+      <%= settings_row(api_key.name, icon: :key,
+                       sub: safe_join([ "Created ", settings_date(api_key.created_at), " · ",
+                                        (api_key.last_used_at ? "last used #{settings_ago(api_key.last_used_at)}" : "never used") ]),
+                       value: safe_join([ "Revoked ", settings_date(api_key.revoked_at) ])) %>
+    <% end %>
+  <% end %>
+<% end %>

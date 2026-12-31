@@ -1,0 +1,38 @@
+<% step = @overview.next_step %>
+<% setup_open = @project.owned_by?(current_user) || @project.project_memberships.exists?(user: current_user) %>
+<% setup_link = link_to("See the setup guide", setup_project_path(@project), class: "st-btn st-btn-secondary") if setup_open %>
+
+<%= project_settings_page(:overview, title: "Settings",
+                          lead: [ @overview.sentence, @overview.detail ].compact.join(" "),
+                          action: (setup_link unless step)) do %>
+  <% if @project.purge_pending? && @overview.owner? && (purge = @project.project_purges.recent_first.first) %>
+    <%= settings_banner("#{@project.name} is being deleted",
+                        "It accepts no data and can’t be restored.", tone: :warning) do %>
+      <%= link_to "See the progress", project_purge_path(purge), class: "st-btn st-btn-sm st-btn-secondary" %>
+    <% end %>
+  <% end %>
+
+  <% if step %>
+    <% reason = capture do %>
+      <span class="hidden sm:inline"><%= step.reason %></span>
+      <span class="sm:hidden"><%= step.short_reason %></span>
+    <% end %>
+    <%= settings_next_step(title: step.title, text: reason,
+                           kicker: "Next step · #{step.remaining} of #{step.total} recommended #{'step'.pluralize(step.total)} left") do %>
+      <div class="settings-next-actions">
+        <%= setup_link %>
+        <%= link_to step.action_label, settings_next_step_path(step), class: "st-btn st-btn-primary" %>
+      </div>
+    <% end %>
+  <% end %>
+
+  <% @overview.groups.each do |group| %>
+    <%# Alert emails sent before the settings had their own pages link to #notifications. %>
+    <%= settings_group(group.title, id: ("notifications" if group.key == :personal),
+                       note: ("Only people who administer this Logister see this group." if group.key == :admins)) do %>
+      <% group.rows.each do |row| %>
+        <%= settings_overview_row(row) %>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>

@@ -104,13 +104,13 @@ RSpec.describe "Uploading build artifacts from Releases", type: :request do
 
   it "leaves a pointer in Settings instead of a second upload form" do
     android = create(:project, :android, user: owner)
-    get settings_project_path(android, section: "integrations")
-    expect(document.at_css("#android-mappings a").text).to include("Releases › Artifacts")
+    get settings_source_project_path(android)
+    expect(document.at_css(".st-row-item a[href='#{artifacts_project_path(android)}']").text).to include("R8 and ProGuard mappings", "Releases › Artifacts")
     expect(document.at_css("form[action='#{project_android_mapping_files_path(android)}']")).to be_nil
 
     ios = create(:project, :ios, user: owner)
-    get settings_project_path(ios, section: "integrations")
-    expect(document.at_css("#apple-symbols a")["href"]).to eq(artifacts_project_path(ios))
+    get settings_source_project_path(ios)
+    expect(document.at_css(".st-row-item a[href='#{artifacts_project_path(ios)}']").text).to include("dSYM archives")
     expect(document.at_css("form[action='#{project_apple_symbol_artifacts_path(ios)}']")).to be_nil
   end
 

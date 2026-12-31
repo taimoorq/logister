@@ -1,0 +1,21 @@
+<%# The owner's last group on General: archive or restore, and delete. %>
+<%= settings_group("Archive or delete", id: "archive-or-delete", note: "Only the owner sees this group.") do %>
+  <% if @project.purge_pending? %>
+    <% purge = @project.project_purges.recent_first.first %>
+    <%= settings_row("#{@project.name} is being deleted", sub: "It accepts no data and can’t be restored.",
+                     value: ("See the progress" if purge), href: (project_purge_path(purge) if purge)) %>
+  <% else %>
+    <% if @project.archived? %>
+      <%= settings_row("Restore project", sub: "Puts it back on dashboards and turns its alerts on again. Archiving revoked its API keys, so create a new one afterwards.") do %>
+        <%= button_to "Restore project", restore_project_path(@project), method: :patch, class: "st-btn st-btn-sm st-btn-secondary" %>
+      <% end %>
+    <% else %>
+      <%= settings_row("Archive project", sub: "Hides it from dashboards, stops its alerts and revokes its API keys. You can restore it whenever you like.") do %>
+        <%= render "project_settings/archive_button", label: "Archive…" %>
+      <% end %>
+    <% end %>
+    <%= settings_row("Delete project", sub: "Stops accepting data at once, then permanently removes everything it holds.", danger: true) do %>
+      <%= link_to "Delete…", settings_general_delete_project_path(@project), class: "st-btn st-btn-sm st-btn-danger-quiet" %>
+    <% end %>
+  <% end %>
+<% end %>

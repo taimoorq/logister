@@ -6,7 +6,7 @@
     <p class="text-sm font-semibold text-slate-900 break-words"><%= @connection.source.name %> sends requests to <%= @connection.target.name %>.</p>
     <p class="text-sm text-slate-600 break-words">App: <%= @connection.label(@connection.source) %></p>
     <p class="text-sm text-slate-600 break-words">Backend: <%= @connection.label(@connection.target) %></p>
-    <%= link_to "Choose a different project", project_project_links_path(@project, direction: @connection.direction), class: "inline-block text-sm font-medium text-blue-700 underline" %>
+    <%= link_to "Choose a different project", settings_links_project_path(@project, direction: @connection.direction), class: "inline-block text-sm font-medium text-blue-700 underline" %>
   </div>
   <div>
     <h3 class="text-sm font-semibold text-slate-900">Choose the environments that communicate</h3>

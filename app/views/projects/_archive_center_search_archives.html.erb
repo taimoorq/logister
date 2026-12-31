@@ -256,7 +256,7 @@
                   <td class="px-3 py-2 text-slate-600">
                     <% if project.managed_by?(current_user) %>
                       <%= link_to "Catalog",
-                                  settings_project_path(project, section: "data", archive_path: "catalog", archive_scope: archive.scope, anchor: "archive-center"),
+                                  settings_data_project_path(project, archive_path: "catalog", archive_scope: archive.scope, anchor: "archive-center"),
                                   class: "text-sm font-semibold text-blue-700 hover:text-blue-800" %>
                     <% else %>
                       <span class="text-xs text-slate-500">Managed by project admins</span>

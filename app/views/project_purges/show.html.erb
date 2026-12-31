@@ -1,0 +1,6 @@
+<% content_for :title, "Deleting #{@purge.project_name}" %>
+
+<div class="project-deletion">
+  <%= render "project_purges/progress", purge: @purge, progress: @progress, attempt: @attempt %>
+  <p><%= link_to "Back to Projects", projects_path(filter: ("archived" if @purge.project)), class: "st-btn st-btn-secondary" %></p>
+</div>

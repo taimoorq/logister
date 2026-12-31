@@ -1,0 +1,55 @@
+<% active, revoked = @api_keys.partition(&:active?) %>
+<% last_used = active.filter_map(&:last_used_at).max %>
+<% lead = if active.empty?
+     "No key can send data to #{@project.name} yet."
+   else
+     [ "#{counted(active.size, 'key')} can send data to #{@project.name}.",
+       last_used ? "The most recent was used #{settings_ago(last_used)}." : "None has been used yet." ].join(" ")
+   end %>
+<% create = link_to("Create a key", settings_keys_new_project_path(@project), class: "st-btn st-btn-primary") unless @project.archived? %>
+<% endpoint = api_v1_ingest_events_url %>
+<% limit, limit_source = project_request_limit_words(@project) %>
+
+<%= project_settings_page(:keys, title: "API keys", lead: lead, action: create) do %>
+  <% if @project.archived? %>
+    <%= settings_banner("#{@project.name} is archived, so it can’t have new keys",
+                        "Archiving revoked the keys it had. Restore the project, then create one.", tone: :info) do %>
+      <%= link_to "Go to General", settings_general_project_path(@project, anchor: "archive-or-delete"), class: "st-btn st-btn-sm st-btn-secondary" %>
+    <% end %>
+  <% end %>
+
+  <%= settings_group("Active keys", note: "A key is shown once, when it is created. Revoking one stops it working immediately.") do %>
+    <% if active.empty? %>
+      <%= settings_row("No active keys", sub: "An app needs one before it can send data here.") %>
+    <% end %>
+    <% active.each do |api_key| %>
+      <% dialog = dom_id(api_key, :revoke) %>
+      <% title = "Revoke #{api_key.name}?" %>
+      <% used = api_key.last_used_at ? "used #{settings_ago(api_key.last_used_at)}" : "never used" %>
+      <%= settings_row(api_key.name, id: dom_id(api_key), icon: :key,
+                       sub: safe_join([ "Created ", settings_date(api_key.created_at), " · #{used}" ])) do %>
+        <%= button_to "Revoke", project_api_key_path(@project, api_key), method: :delete,
+                      class: "st-btn st-btn-sm st-btn-danger-quiet", aria: { label: "Revoke #{api_key.name}" },
+                      form: { data: settings_confirm_data(dialog, title) } %>
+        <%= settings_dialog(id: dialog, title: title, confirm: "Revoke key", cancel: "Keep key",
+                            facts: key_revocation_facts(@project, api_key,
+                                                        mobile_tokens: @mobile_token_counts.fetch(api_key.id, 0),
+                                                        others: active.size - 1)) %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <%= settings_group("Where to send data") do %>
+    <%= settings_row("Ingest endpoint", value: endpoint, mono: true) do %>
+      <%= settings_copy_button(endpoint, what: "the ingest endpoint") %>
+    <% end %>
+    <%= settings_row("Limit", sub: limit_source, value: limit) %>
+    <%= settings_row("Setup guide for #{@project.integration_label}", sub: "Send a first event, step by step", href: setup_project_path(@project)) %>
+  <% end %>
+
+  <% if revoked.any? %>
+    <%= settings_group do %>
+      <%= settings_row("Revoked keys", value: number_with_delimiter(revoked.size), href: settings_keys_revoked_project_path(@project)) %>
+    <% end %>
+  <% end %>
+<% end %>

@@ -17,7 +17,7 @@ RSpec.describe "Project connections form", type: :request do
     ios
     archived = create(:project, :archived, user: owner)
     purging = create(:project, user: owner, purge_requested_at: Time.current)
-    get project_project_links_path(backend)
+    get settings_links_project_path(backend)
     html = Nokogiri::HTML(response.body)
     expect(html.at_css("#link-project-title").text).to eq("Link an app to this backend")
     picker = html.at_css("select#peer_project_uuid.form-input")
@@ -41,7 +41,7 @@ RSpec.describe "Project connections form", type: :request do
 
   it "keeps mobile entry pointing to its backend and accepts the reviewed outgoing form" do
     ios
-    get project_project_links_path(android)
+    get settings_links_project_path(android)
     expect(response.body).to include("Link this app to a backend")
     expect(Nokogiri::HTML(response.body).at_css("select option[value='#{ios.uuid}']")).to be_nil
     expect(response.body).not_to include("Link an app instead")
@@ -54,8 +54,8 @@ RSpec.describe "Project connections form", type: :request do
       post project_project_links_path(android), params: connection_params(backend)
     }.not_to change(ProjectLink, :count)
     expect(response).to have_http_status(:unprocessable_content)
-    settings_nav = Nokogiri::HTML(response.body).at_css("nav[aria-label='Project settings sections']")
-    expect(settings_nav.at_css("a[aria-current='page']").text.strip).to eq("Connections")
+    settings_nav = Nokogiri::HTML(response.body).at_css("nav[aria-label='Project settings']")
+    expect(settings_nav.at_css("a[aria-current='page']").text.strip).to eq("Linked projects")
     expect(response.body).to include("Choose a backend project to receive requests from the mobile app.")
   end
 
@@ -63,7 +63,7 @@ RSpec.describe "Project connections form", type: :request do
     create(:ingest_event, project: android, context: { environment: "release" })
     create(:trace_span, project: backend, context: { environment: "prod-eu" })
     create(:ingest_event, project: projects(:two), context: { environment: "secret-env" })
-    get project_project_links_path(backend), params: { peer_project_uuid: android.uuid, direction: "incoming" }
+    get settings_links_project_path(backend), params: { peer_project_uuid: android.uuid, direction: "incoming" }
     html = Nokogiri::HTML(response.body)
     app_select = html.at_css("select#source_environment")
     backend_select = html.at_css("select#target_environment")
@@ -95,21 +95,21 @@ RSpec.describe "Project connections form", type: :request do
     }.not_to change(ProjectLinkAudit, :count)
     expect(response).to have_http_status(:unprocessable_content)
     expect(response.body).to include("These projects are already linked")
-    get project_project_links_path(backend)
+    get settings_links_project_path(backend)
     expect(Nokogiri::HTML(response.body).at_css("option[value='#{android.uuid}']")["disabled"]).to be_present
   end
 
   it "rejects tampered, archived, self, and no-longer-managed project selections in both steps" do
     [ projects(:two), create(:project, :archived, user: owner), backend ].each do |peer|
       sign_in owner
-      get project_project_links_path(backend), params: { peer_project_uuid: peer.uuid }
+      get settings_links_project_path(backend), params: { peer_project_uuid: peer.uuid }
       expect(response).to have_http_status(:not_found)
       sign_in owner
       expect { post project_project_links_path(backend), params: connection_params(peer) }.not_to change(ProjectLink, :count)
       expect(response).to have_http_status(:not_found)
     end
     sign_in owner
-    get project_project_links_path(backend), params: { peer_project_uuid: android.uuid }
+    get settings_links_project_path(backend), params: { peer_project_uuid: android.uuid }
     expect(response).to have_http_status(:ok)
     android.update!(user: users(:two))
     post project_project_links_path(backend), params: connection_params(android)
@@ -134,49 +134,14 @@ RSpec.describe "Connections in Settings", type: :request do
 
   before { sign_in owner }
 
-  it "lists Connections in the settings navigation, and marks it current on its own page" do
-    get project_project_links_path(project)
-
-    nav = document.at_css("nav[aria-label='Project settings sections']")
-    expect(nav.css("a").map { |link| link.text.strip }).to eq(%w[Setup General Notifications Team Integrations Connections Data Danger])
-    expect(nav.at_css("a[aria-current='page']").text.strip).to eq("Connections")
-    expect(nav.at_css("a[aria-current='page']")["href"]).to eq(project_project_links_path(project))
-    expect(document.at_css("nav[aria-label='Project sections'] a[aria-current='page']").text.strip).to eq("Settings")
-  end
-
-  it "links to it from every other settings section" do
-    get settings_project_path(project, section: "team")
-
-    expect(document.at_css("nav[aria-label='Project settings sections'] a[href='#{project_project_links_path(project)}']").text.strip).to eq("Connections")
-  end
-
   it "no longer repeats a pointer to it inside Integrations" do
-    get settings_project_path(project, section: "integrations")
+    get settings_source_project_path(project)
 
     expect(document.text).not_to include("Manage connected projects")
   end
 
-  it "opens the page for the old settings section name" do
-    get settings_project_path(project, section: "connections")
-
-    expect(response).to redirect_to(project_project_links_path(project))
-  end
-
-  it "does not offer Connections to a member who cannot manage the project" do
-    viewer = create(:user)
-    create(:project_membership, project: project, user: viewer, role: :viewer)
-    sign_out owner
-    sign_in viewer
-
-    get settings_project_path(project, section: "general")
-    expect(document.at_css("nav[aria-label='Project settings sections']").text).not_to include("Connections")
-
-    get project_project_links_path(project)
-    expect(response).to have_http_status(:not_found)
-  end
-
-  it "has one page heading, the project's" do
-    get project_project_links_path(project)
+  it "has one page heading" do
+    get settings_links_project_path(project)
 
     expect(document.css("h1").size).to eq(1)
   end

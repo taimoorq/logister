@@ -8,32 +8,21 @@ module ProjectSettingsContext
 
   private
 
-  def load_project_settings_context(include: nil)
-    ensure_project_settings_navigation
+  # Loads what one settings page shows. include is a page of
+  # ProjectSettingsNavigation, or :setup for what the Setup page shows.
+  def load_project_settings_context(include:)
     @owner = @project.user
     @project_manager = @project.managed_by?(current_user)
 
-    settings_context_sections(include).each do |section|
-      case section
-      when "notifications"
-        load_notification_settings_context
-      when "team"
-        load_team_settings_context
-      when "integrations"
-        load_integration_settings_context
-      when "data"
-        load_data_settings_context
-      when "admin"
-        load_admin_settings_context
-      when "setup"
-        load_setup_settings_context
-      end
+    case include.to_sym
+    when :people then load_people_settings_context
+    when :keys then load_api_keys_settings_context
+    when :source, :store then load_integration_settings_context
+    when :data then load_data_settings_context
+    when :notifications then load_notification_settings_context
+    when :limits then load_limits_settings_context
+    when :setup then load_setup_settings_context
     end
-  end
-
-  def settings_context_sections(include)
-    requested = include.presence || @settings_section.presence || params[:section].presence || "general"
-    Array(requested).map(&:to_s)
   end
 
   def load_notification_settings_context
@@ -45,16 +34,16 @@ module ProjectSettingsContext
     params[:notification_path].presence_in(NOTIFICATION_PATHS) || DEFAULT_NOTIFICATION_PATH
   end
 
-  def load_team_settings_context
+  def load_people_settings_context
     @project_memberships = @project.project_memberships
                                   .select(:id, :uuid, :project_id, :user_id, :role, :created_at)
                                   .includes(:user)
                                   .order(created_at: :asc)
     @assignment_summary = ProjectAssignmentSummary.new(@project)
+    @removal_summaries = ProjectMemberRemovalSummary.for_project(@project, @project_memberships)
   end
 
   def load_setup_settings_context
-    load_api_keys_settings_context
     @setup_has_source_repository = @project.source_repositories.enabled.exists?
   end
 
@@ -62,6 +51,7 @@ module ProjectSettingsContext
     @api_keys = @project.api_keys
                         .select(:id, :uuid, :project_id, :name, :last_used_at, :revoked_at, :created_at)
                         .order(created_at: :desc)
+    @mobile_token_counts = MobileIngestToken.not_revoked.not_expired.where(api_key: @api_keys.select(&:active?)).group(:api_key_id).count
   end
 
   def load_integration_settings_context
@@ -163,7 +153,7 @@ module ProjectSettingsContext
     scope
   end
 
-  def load_admin_settings_context
+  def load_limits_settings_context
     @public_api_rate_limit_defaults = {
       requests: Project.default_public_api_rate_limit_requests,
       period_seconds: Project.default_public_api_rate_limit_period_seconds,
@@ -183,18 +173,5 @@ module ProjectSettingsContext
       @apple_symbol_artifacts = @project.apple_symbol_artifacts.recent_first.limit(5).to_a
       @apple_symbol_artifact = @project.apple_symbol_artifacts.new
     end
-  end
-
-  def ensure_project_settings_navigation
-    return unless defined?(ProjectSettingsController::SETTINGS_SECTIONS)
-
-    navigation = ProjectSettingsNavigation.new(
-      project: @project,
-      user: current_user,
-      app_admin: respond_to?(:admin_user?, true) && admin_user?,
-      requested_section: @settings_section.presence || params[:section]
-    )
-    @settings_sections ||= navigation.sections
-    @settings_section = navigation.selected_section
   end
 end

@@ -181,7 +181,7 @@ RSpec.describe "Setup prompts in empty sections", type: :request do
     it "tells the person their alerts cannot be delivered yet, and who can fix it" do
       allow(ProjectSetupPrerequisites).to receive(:email_configured?).and_return(false)
 
-      get settings_project_path(project, section: "notifications")
+      get settings_notifications_project_path(project)
 
       expect(prompt("alerts")).to be_present
       expect(prompt("alerts").text).to include("Outbound email", "Logister admin")
@@ -191,7 +191,7 @@ RSpec.describe "Setup prompts in empty sections", type: :request do
     it "stays quiet when email works and alerts are on" do
       allow(ProjectSetupPrerequisites).to receive(:email_configured?).and_return(true)
 
-      get settings_project_path(project, section: "notifications")
+      get settings_notifications_project_path(project)
 
       expect(prompt).to be_nil
     end
@@ -200,7 +200,7 @@ RSpec.describe "Setup prompts in empty sections", type: :request do
       allow(ProjectSetupPrerequisites).to receive(:email_configured?).and_return(true)
       ProjectNotificationPreference.for(user: owner, project: project).unsubscribe_from_project_email!
 
-      get settings_project_path(project, section: "notifications")
+      get settings_notifications_project_path(project)
 
       expect(prompt("alerts")).to be_present
       expect(prompt("alerts").text).to include("All alerts are off for you")

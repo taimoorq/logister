@@ -13,7 +13,7 @@
 
   <p class="mt-4 text-sm text-slate-600">
     Want fewer emails instead?
-    <%= link_to "Change notification settings", settings_project_path(@preference.project, section: "notifications"), class: "font-semibold" %>
+    <%= link_to "Change notification settings", settings_notifications_project_path(@preference.project), class: "font-semibold" %>
     after signing in.
   </p>
 </section>

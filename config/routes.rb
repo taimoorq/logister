@@ -95,7 +95,7 @@ Rails.application.routes.draw do
   get "projects/new/:step", to: "project_creation_steps#show", as: :new_project_step,
       constraints: { step: Regexp.union(ProjectCreationWizard::CREATION_STEPS) }
 
-  resources :projects, only: [ :index, :show, :new, :create, :edit, :update, :destroy ], param: :uuid do
+  resources :projects, only: [ :index, :show, :new, :create, :edit, :update ], param: :uuid do
     member do
       get :inbox
       patch :archive
@@ -108,7 +108,23 @@ Rails.application.routes.draw do
       get "setup/:group", to: "project_setup_steps#index", as: :setup_group, constraints: { group: setup_groups }
       get "setup/:group/:step", to: "project_setup_steps#show", as: :setup_step, constraints: { group: setup_groups }
       get "setup/:group/:step/verification", to: "project_setup_steps#verification", as: :setup_step_verification, constraints: { group: setup_groups }
+      delete "", to: "project_deletions#create", as: nil
       get :settings, to: "project_settings#show"
+      get "settings/general", to: "project_settings#general", as: :settings_general
+      get "settings/general/delete", to: "project_deletions#new", as: :settings_general_delete
+      get "settings/people", to: "project_settings#people", as: :settings_people
+      get "settings/people/invite", to: "project_memberships#new", as: :settings_people_invite
+      get "settings/keys", to: "project_settings#keys", as: :settings_keys
+      get "settings/keys/new", to: "api_keys#new", as: :settings_keys_new
+      get "settings/keys/copy", to: "api_keys#copy", as: :settings_keys_copy
+      get "settings/keys/revoked", to: "api_keys#revoked", as: :settings_keys_revoked
+      get "settings/source", to: "project_settings#source", as: :settings_source
+      get "settings/source/connect", to: "project_settings#source", as: :settings_source_connect
+      get "settings/store", to: "project_settings#store", as: :settings_store
+      get "settings/links", to: "project_links#index", as: :settings_links
+      get "settings/data", to: "project_settings#data", as: :settings_data
+      get "settings/notifications", to: "project_settings#notifications", as: :settings_notifications
+      get "settings/limits", to: "project_settings#limits", as: :settings_limits
       patch :correlation_setting, to: "project_links#update"
       get "insights/data", to: "project_insights#data", as: :insights_data
       get :insights, to: "project_insights#show"
@@ -125,7 +141,8 @@ Rails.application.routes.draw do
       get :connections, to: "project_connections#index"
       get :archives, to: "project_archives#show"
     end
-    resources :project_links, only: [ :index, :create, :destroy ], param: :uuid
+    get :project_links, to: "project_links#moved"
+    resources :project_links, only: [ :create, :destroy ], param: :uuid
     resources :requests, only: :show, controller: "project_requests", param: :uuid
     resources :api_keys, only: [ :create, :destroy ], param: :uuid
     resources :setup_skips, only: [ :create, :destroy ], controller: "project_setup_skips", param: :key
@@ -163,7 +180,7 @@ Rails.application.routes.draw do
     end
   end
 
-  resources :project_purges, only: [] do
+  resources :project_purges, only: :show do
     post :retry, on: :member
   end
 

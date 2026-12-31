@@ -1,0 +1,3 @@
+<%# locals: (user:) %>
+<% open = @assignment_summary.open_count_for(user) %>
+<% if user.name.present? %><%= user.name %> · <% end %><% if open.positive? %><%= link_to "#{counted(open, 'open issue')} assigned", inbox_project_path(@project, filter: "unresolved", assignee: user.uuid) %><% else %>Nothing assigned yet<% end %>

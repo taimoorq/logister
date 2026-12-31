@@ -7,16 +7,16 @@ module SetupStepContext
   extend ActiveSupport::Concern
   include ProjectSettingsContext
 
-  # Which settings data each embedded step's form needs.
+  # The settings page whose data each embedded step's form needs.
   CONTEXT_FOR_STEP = {
-    api_key: :setup,
-    teammates: :team,
+    api_key: :keys,
+    teammates: :people,
     alerts: :notifications,
-    source_repo: :integrations,
-    mapping: :integrations,
-    symbols: :integrations,
-    google_play: :integrations,
-    app_store: :integrations
+    source_repo: :source,
+    mapping: :source,
+    symbols: :source,
+    google_play: :store,
+    app_store: :store
   }.freeze
 
   # Steps whose evidence is worth showing as the actual thing that arrived.
@@ -51,10 +51,7 @@ module SetupStepContext
     @wizard_kind = @item.presentation
     @self_monitoring_status = Logister::SelfMonitoringStatus.new(project: @project) if @wizard_kind == :guide
     context = CONTEXT_FOR_STEP[@item.key]
-    return unless context && @wizard_kind == :embedded
-
-    @settings_section = context.to_s
-    load_project_settings_context(include: context)
+    load_project_settings_context(include: context) if context && @wizard_kind == :embedded
   end
 
   def latest_setup_receipt

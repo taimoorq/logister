@@ -35,14 +35,14 @@ module ProjectsHelper
         title: "Link an app and its backend",
         body: "Choose the project on the other side. Logister then lets you follow one failed request across both. Linking never changes who can open either project.",
         action: "Open project links",
-        path: project_project_links_path(project, setup_return: setup_return)
+        path: settings_links_project_path(project, setup_return: setup_return)
       }
     when :archive_exports
       {
         title: "Review archive exports",
         body: "Archive exports write retained telemetry to archive storage before it is deleted. Retention settings control when a run starts.",
         action: "Open data retention",
-        path: settings_project_path(project, section: "data", anchor: "retention", setup_return: setup_return)
+        path: settings_data_project_path(project, anchor: "retention", setup_return: setup_return)
       }
     else
       raise ArgumentError, "No handoff for setup step #{item.key}"

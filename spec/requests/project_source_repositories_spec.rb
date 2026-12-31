@@ -36,7 +36,7 @@ RSpec.describe "Project source repositories", type: :request do
         }
       }
 
-      expect(response).to redirect_to(settings_project_path(project, section: "integrations", anchor: "source-repositories"))
+      expect(response).to redirect_to(settings_source_project_path(project, anchor: "source-repositories"))
       repository = project.source_repositories.find_by!(full_name: "acme/storefront")
       expect(repository).to be_enabled
       expect(repository.default_branch).to eq("main")
@@ -88,7 +88,7 @@ RSpec.describe "Project source repositories", type: :request do
         }
       }
 
-      expect(response).to redirect_to(settings_project_path(project, section: "integrations", anchor: "source-repositories"))
+      expect(response).to redirect_to(settings_source_project_path(project, anchor: "source-repositories"))
       repository = project.source_repositories.find_by!(full_name: "acme/private-api")
       expect(repository.github_repository).to eq(github_repository)
       expect(repository.github_installation).to eq(installation)
@@ -127,7 +127,7 @@ RSpec.describe "Project source repositories", type: :request do
         }
       }.not_to change(ProjectSourceRepository, :count)
 
-      expect(response).to redirect_to(settings_project_path(project, section: "integrations", anchor: "source-repositories"))
+      expect(response).to redirect_to(settings_source_project_path(project, anchor: "source-repositories"))
       manual_mapping.reload
       expect(manual_mapping.github_repository).to eq(github_repository)
       expect(manual_mapping.github_installation).to eq(installation)
@@ -170,7 +170,7 @@ RSpec.describe "Project source repositories", type: :request do
         }
       }
 
-      expect(response).to redirect_to(settings_project_path(project, section: "integrations", anchor: "source-repositories"))
+      expect(response).to redirect_to(settings_source_project_path(project, anchor: "source-repositories"))
       expect(project.source_repositories.find_by!(full_name: "acme/private-api").github_repository).to eq(github_repository)
     end
 
@@ -208,7 +208,7 @@ RSpec.describe "Project source repositories", type: :request do
         }
       }
 
-      expect(response).to redirect_to(settings_project_path(project, section: "integrations", anchor: "source-repositories"))
+      expect(response).to redirect_to(settings_source_project_path(project, anchor: "source-repositories"))
       repository.reload
       expect(repository.default_branch).to eq("production")
       expect(repository.runtime_root).to eq("/srv/app")
@@ -225,7 +225,7 @@ RSpec.describe "Project source repositories", type: :request do
       create(:github_repository, github_installation: installation, full_name: "acme/private-api")
       sign_in users(:one)
 
-      get settings_project_path(project, section: "integrations")
+      get settings_source_project_path(project)
 
       expect(response).to have_http_status(:success)
       expect(response.body).to include("GitHub repositories")
@@ -245,7 +245,7 @@ RSpec.describe "Project source repositories", type: :request do
       create(:project_membership, project: project, user: users(:two), role: :admin)
       sign_in users(:two)
 
-      get settings_project_path(project, section: "integrations")
+      get settings_source_project_path(project)
 
       expect(response).to have_http_status(:success)
       expect(response.body).to include("Linked installations")
@@ -260,7 +260,7 @@ RSpec.describe "Project source repositories", type: :request do
       create(:project_github_installation, project: project, github_installation: installation, linked_by: users(:one))
       sign_in users(:one)
 
-      get settings_project_path(project, section: "integrations")
+      get settings_source_project_path(project)
 
       document = Nokogiri::HTML.parse(response.body)
       app_access = document.at_css("details#github-app-access")
@@ -274,7 +274,7 @@ RSpec.describe "Project source repositories", type: :request do
       project = create(:project, user: users(:one))
       sign_in users(:one)
 
-      get settings_project_path(project, section: "integrations")
+      get settings_source_project_path(project)
 
       document = Nokogiri::HTML.parse(response.body)
       app_access = document.at_css("details#github-app-access")
@@ -290,7 +290,7 @@ RSpec.describe "Project source repositories", type: :request do
       project = create(:project, user: users(:one))
       sign_in users(:one)
 
-      get settings_project_path(project, section: "integrations")
+      get settings_source_project_path(project)
 
       document = Nokogiri::HTML.parse(response.body)
       install_links = document.css("a[href='https://github.com/apps/logister/installations/new']")
@@ -306,7 +306,7 @@ RSpec.describe "Project source repositories", type: :request do
       create(:github_repository, github_installation: installation, full_name: "acme/private-api")
       sign_in users(:one)
 
-      get settings_project_path(project, section: "integrations")
+      get settings_source_project_path(project)
 
       document = Nokogiri::HTML.parse(response.body)
       add_repository_details = document.at_css("details#available-source-repositories")
@@ -329,7 +329,7 @@ RSpec.describe "Project source repositories", type: :request do
       )
       sign_in users(:one)
 
-      get settings_project_path(project, section: "integrations")
+      get settings_source_project_path(project)
 
       document = Nokogiri::HTML.parse(response.body)
       create_form_buttons = document.css("form[action='#{project_source_repositories_path(project)}'] button").map { |button| button.text.strip }
@@ -343,7 +343,7 @@ RSpec.describe "Project source repositories", type: :request do
       create(:github_repository, github_installation: installation, full_name: "acme/private-api")
       sign_in users(:one)
 
-      get settings_project_path(project, section: "integrations")
+      get settings_source_project_path(project)
 
       expect(response).to have_http_status(:success)
       expect(response.body).to include("Link to project")
@@ -356,7 +356,7 @@ RSpec.describe "Project source repositories", type: :request do
       create(:project_github_installation, project: project, github_installation: installation, linked_by: users(:one))
       sign_in users(:one)
 
-      get settings_project_path(project, section: "integrations")
+      get settings_source_project_path(project)
 
       document = Nokogiri::HTML.parse(response.body)
       sync_form = document.at_css("form[action='#{project_github_installation_sync_path(project, installation)}']")
@@ -369,7 +369,7 @@ RSpec.describe "Project source repositories", type: :request do
       create(:github_installation, installed_by: users(:one), account_login: "acme", active: false)
       sign_in users(:one)
 
-      get settings_project_path(project, section: "integrations")
+      get settings_source_project_path(project)
 
       document = Nokogiri::HTML.parse(response.body)
       link_form = document.at_css("form[action='#{project_github_installation_links_path(project)}']")

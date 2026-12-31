@@ -47,7 +47,7 @@ RSpec.describe "GitHub setup callback", type: :request do
 
       installation = GithubInstallation.find_by!(installation_id: installation_id)
       expect(installation.installed_by).to eq(users(:one))
-      expect(response).to redirect_to(settings_project_path(project, section: "integrations", anchor: "source-repositories"))
+      expect(response).to redirect_to(settings_source_project_path(project, anchor: "source-repositories"))
       expect(flash[:notice]).to include("Synced 2 repositories")
       expect(flash[:notice]).to include("Select repositories below")
       expect(project.github_installations).to include(installation)
@@ -62,7 +62,7 @@ RSpec.describe "GitHub setup callback", type: :request do
       get github_setup_path, params: { installation_id: installation_id.to_s, state: setup_state_for(users(:two), project: project) }
 
       installation = GithubInstallation.find_by!(installation_id: installation_id)
-      expect(response).to redirect_to(settings_project_path(project, section: "integrations", anchor: "source-repositories"))
+      expect(response).to redirect_to(settings_source_project_path(project, anchor: "source-repositories"))
       expect(installation.installed_by).to eq(users(:two))
       expect(project.github_installations).to include(installation)
     end
@@ -178,7 +178,7 @@ RSpec.describe "GitHub setup callback", type: :request do
       it "lets the user claim it with their own valid state" do
         get github_setup_path, params: { installation_id: installation_id.to_s, state: setup_state_for(users(:two), project: project) }
 
-        expect(response).to redirect_to(settings_project_path(project, section: "integrations", anchor: "source-repositories"))
+        expect(response).to redirect_to(settings_source_project_path(project, anchor: "source-repositories"))
         expect(installation.reload.installed_by).to eq(users(:two))
         expect(project.github_installations).to include(installation)
       end

@@ -14,7 +14,7 @@ module Github
         link.linked_by = current_user
       end
 
-      redirect_to (setup_return_path || settings_project_path(@project, section: "integrations", anchor: "source-repositories")),
+      redirect_to (setup_return_path || settings_source_project_path(@project, anchor: "source-repositories")),
                   notice: "#{installation.account_login} GitHub App installation linked to this project."
     end
 
@@ -25,13 +25,13 @@ module Github
       if @project.source_repositories.where(github_installation: installation).or(
         @project.source_repositories.where(github_repository_id: installation.github_repositories.select(:id))
       ).exists?
-        redirect_to settings_project_path(@project, section: "integrations", anchor: "source-repositories"),
+        redirect_to settings_source_project_path(@project, anchor: "source-repositories"),
                     alert: "Remove connected source repositories before unlinking #{installation.account_login}."
         return
       end
 
       link.destroy!
-      redirect_to settings_project_path(@project, section: "integrations", anchor: "source-repositories"),
+      redirect_to settings_source_project_path(@project, anchor: "source-repositories"),
                   notice: "#{installation.account_login} GitHub App installation unlinked from this project."
     end
 

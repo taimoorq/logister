@@ -7,7 +7,6 @@ class ProjectSetupController < ApplicationController
 
   def show
     load_project_settings_context(include: :setup)
-    @settings_section = "setup"
     ProjectSetupSummary.expire(@project)
     @setup_plan = ProjectSetupPlan.for(@project, viewer: current_user)
     @self_monitoring_status = Logister::SelfMonitoringStatus.new(project: @project)

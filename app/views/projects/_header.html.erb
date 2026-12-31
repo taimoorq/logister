@@ -1,4 +1,5 @@
-<%# locals: (tour_group: nil, archived_notice_settings_link: true, highlight_header: false, highlight_navigation: false, page_key: nil) %>
+<%# locals: (tour_group: nil, archived_notice_settings_link: true, highlight_header: false, highlight_navigation: false, page_key: nil, name_tag: :h1) %>
+<%# Pass name_tag: :div on a page that has its own h1. %>
 <% highlight_header = local_assigns.fetch(:highlight_header, false) %>
 <% highlight_navigation = local_assigns.fetch(:highlight_navigation, false) %>
 <% page_context = project_page_context(@project, page_key: local_assigns[:page_key]) %>
@@ -19,7 +20,7 @@
       <%= project_integration_icon(@project) %>
       <div class="min-w-0">
         <p class="dashboard-kicker"><%= section_label %></p>
-        <h1><%= @project.name %></h1>
+        <%= content_tag local_assigns.fetch(:name_tag, :h1), @project.name, class: "project-command-name" %>
         <p>
           <code><%= @project.slug %></code>
           <span><%= @project.integration_label %></span>

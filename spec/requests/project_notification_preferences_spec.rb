@@ -38,7 +38,7 @@ RSpec.describe "Project notification preferences", type: :request do
         }
       }
 
-      expect(response).to redirect_to(settings_project_path(projects(:one), section: "notifications"))
+      expect(response).to redirect_to(settings_notifications_project_path(projects(:one)))
       preference = ProjectNotificationPreference.find_by!(project: projects(:one), user: users(:one))
       expect(preference.first_occurrence_enabled).to be false
       expect(preference.regression_enabled).to be true
@@ -72,7 +72,7 @@ RSpec.describe "Project notification preferences", type: :request do
       android_project = create(:project, :android)
       sign_in android_project.user
 
-      get settings_project_path(android_project, section: "notifications", notification_path: "health")
+      get settings_notifications_project_path(android_project, notification_path: "health")
       expect(response.body).to include("Mobile collection and artifact health", "Receipt gaps are evidence of silence")
 
       patch project_notification_preference_path(android_project, notification_path: "health"), params: {
@@ -95,7 +95,7 @@ RSpec.describe "Project notification preferences", type: :request do
         }
       }
 
-      expect(response).to redirect_to(settings_project_path(projects(:one), section: "notifications", notification_path: "health"))
+      expect(response).to redirect_to(settings_notifications_project_path(projects(:one), notification_path: "health"))
       preference = ProjectNotificationPreference.find_by!(project: projects(:one), user: users(:one))
       expect(preference.project_spike_enabled).to be true
       expect(preference.project_spike_threshold_count).to eq(125)
@@ -105,7 +105,7 @@ RSpec.describe "Project notification preferences", type: :request do
     it "renders notification purpose paths before individual controls" do
       sign_in users(:one)
 
-      get settings_project_path(projects(:one), section: "notifications")
+      get settings_notifications_project_path(projects(:one))
 
       expect(response).to have_http_status(:success)
       expect(response.body).to include("Start with the reason you want email")
@@ -123,7 +123,7 @@ RSpec.describe "Project notification preferences", type: :request do
     it "renders focused notification controls for the selected purpose" do
       sign_in users(:one)
 
-      get settings_project_path(projects(:one), section: "notifications", notification_path: "errors")
+      get settings_notifications_project_path(projects(:one), notification_path: "errors")
 
       expect(response.body).to include("New error groups")
       expect(response.body).to include("Reopened error groups")
@@ -176,7 +176,7 @@ RSpec.describe "Project notification preferences", type: :request do
       }
 
       labels_by_path.each do |path, labels|
-        get settings_project_path(projects(:one), section: "notifications", notification_path: path)
+        get settings_notifications_project_path(projects(:one), notification_path: path)
 
         labels.each do |label|
           expect(response.body.scan(label).size).to eq(1), "#{label.inspect} should appear once on #{path}"
@@ -189,7 +189,7 @@ RSpec.describe "Project notification preferences", type: :request do
 
       expect(ProjectGithubIntegrationState).not_to receive(:new)
 
-      get settings_project_path(projects(:one), section: "notifications")
+      get settings_notifications_project_path(projects(:one))
 
       expect(response).to have_http_status(:success)
     end
@@ -198,7 +198,7 @@ RSpec.describe "Project notification preferences", type: :request do
       project = create(:project, :ios, user: users(:one))
       sign_in users(:one)
 
-      get settings_project_path(project, section: "notifications", notification_path: "workflow")
+      get settings_notifications_project_path(project, notification_path: "workflow")
 
       expect(response.body).to include("Mobile evidence match", "Delayed evidence", "reporting-period diagnostics never count as real-time spikes")
 

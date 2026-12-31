@@ -8,8 +8,6 @@
 <%= render "projects/header", tour_group: tour_group %>
 
 <section class="settings-page">
-  <%= render "projects/settings_nav" %>
-
   <div class="setup-hub-layout">
     <div class="setup-hub" <%= tag.attributes(data: product_tour_step_data(tour_group, :checklist)) %>>
       <header class="setup-hub-header">
@@ -116,7 +114,15 @@
   </div>
 
   <section class="grid grid-cols-1 gap-6 lg:grid-cols-2" aria-label="Credentials and guides">
-    <%= render "projects/setup_api_keys", tour_group: tour_group %>
+    <article class="settings-panel" id="api-keys" <%= tag.attributes(data: product_tour_step_data(tour_group, :api_keys)) %>>
+      <h2 class="text-base font-bold text-slate-900 mb-2">API keys</h2>
+      <% if @project.managed_by?(current_user) %>
+        <p class="text-sm text-slate-600">Apps need a key to send data here. Create, review and revoke keys in the project's settings.</p>
+        <%= link_to "Open API keys", settings_keys_project_path(@project), class: "mt-3 inline-flex btn-ghost" %>
+      <% else %>
+        <p class="text-sm text-slate-600">Ask a project admin to create a key for this project.</p>
+      <% end %>
+    </article>
     <%= render "projects/setup_ingest_endpoint", tour_group: tour_group %>
     <% if @self_monitoring_status.linked? %>
       <%= render "projects/setup_self_monitoring_guide", status: @self_monitoring_status, tour_group: tour_group %>

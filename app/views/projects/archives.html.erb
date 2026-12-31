@@ -15,7 +15,7 @@
       <% if @project.managed_by?(current_user) %>
         <%= render "projects/feature_settings_action",
                    label: "Archive settings",
-                   path: settings_project_path(@project, section: "data", anchor: "archive-center"),
+                   path: settings_data_project_path(@project, anchor: "archive-center"),
                    description: "Configure retention and archive policy" %>
       <% end %>
     </div>

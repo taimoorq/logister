@@ -248,20 +248,20 @@ RSpec.describe "Project setup paths", type: :request do
 
       link = document.at_css(".wz-panel a.btn-primary")
       expect(link.text).to eq("Open project links")
-      expect(link["href"]).to eq(project_project_links_path(project, setup_return: "extend/linked_projects"))
+      expect(link["href"]).to eq(settings_links_project_path(project, setup_return: "extend/linked_projects"))
     end
 
     it "shows a way back on the page it opens, only for a step the project really has" do
-      get project_project_links_path(project, setup_return: "extend/linked_projects")
+      get settings_links_project_path(project, setup_return: "extend/linked_projects")
 
       banner = document.at_css("[data-setup-return]")
       expect(banner.text).to include("Setup · Extend coverage", "Link related projects")
       expect(banner.at_css("a")["href"]).to eq(step_path("extend", "linked_projects"))
 
-      get project_project_links_path(project, setup_return: "extend/not_a_step")
+      get settings_links_project_path(project, setup_return: "extend/not_a_step")
       expect(document.at_css("[data-setup-return]")).to be_nil
 
-      get project_project_links_path(project, setup_return: "https://evil.example/x")
+      get settings_links_project_path(project, setup_return: "https://evil.example/x")
       expect(document.at_css("[data-setup-return]")).to be_nil
     end
   end
@@ -357,19 +357,12 @@ RSpec.describe "Project setup paths", type: :request do
       expect(document.at_css(".wz-done").text).to include("This step is complete")
     end
 
-    it "still answers Settings with a Turbo Stream when nothing asks to return to a step" do
-      post project_api_keys_path(project), params: { api_key: { name: "production" } },
-                                           headers: { "Accept" => "text/vnd.turbo-stream.html, text/html" }
-
-      expect(response.media_type).to eq("text/vnd.turbo-stream.html")
-    end
-
     it "ignores a return value that is not one of this project's steps" do
       [ "receive_data/mobile_token", "team/api_key", "//evil.example", "https://evil.example/a/b", "receive_data/", "/" ].each do |value|
         post project_api_keys_path(project), params: { setup_return: value, api_key: { name: "k-#{SecureRandom.hex(2)}" } }
 
         expect(response.location).not_to include("evil.example")
-        expect(response).to redirect_to(setup_project_path(project, anchor: "api-keys"))
+        expect(response).to redirect_to(settings_keys_copy_project_path(project))
       end
     end
 

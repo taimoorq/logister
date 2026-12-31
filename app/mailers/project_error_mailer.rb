@@ -11,7 +11,7 @@ class ProjectErrorMailer < ApplicationMailer
     @imprecise_source_time = @evidence.reporting_interval? || @evidence.received_only?
     @preference = ProjectNotificationPreference.for(user: @user, project: @project)
     @group_url = project_url(@project, group_uuid: @group.uuid)
-    @settings_url = settings_project_url(@project, anchor: "notifications")
+    @settings_url = settings_notifications_project_url(@project)
 
     apply_notification_headers(kind: "first_occurrence", preference: @preference, project: @project)
 
@@ -31,7 +31,7 @@ class ProjectErrorMailer < ApplicationMailer
     @frequency = delivery.metadata["digest_frequency"].presence || delivery.notification_kind.delete_suffix("_digest")
     @summary = ErrorDigestSummary.new(project: @project, period_start: @period_start, period_end: @period_end)
     @project_url = project_url(@project)
-    @settings_url = settings_project_url(@project, anchor: "notifications")
+    @settings_url = settings_notifications_project_url(@project)
 
     apply_notification_headers(kind: "#{@frequency}_digest", preference: @preference, project: @project)
 
@@ -51,7 +51,7 @@ class ProjectErrorMailer < ApplicationMailer
     @notification_label = notification_kind_label(delivery.notification_kind)
     @metadata = delivery.metadata || {}
     @group_url = inbox_project_url(@project, group_uuid: @group.uuid)
-    @settings_url = settings_project_url(@project, anchor: "notifications")
+    @settings_url = settings_notifications_project_url(@project)
 
     apply_notification_headers(kind: delivery.notification_kind, preference: @preference, project: @project)
 
@@ -70,7 +70,7 @@ class ProjectErrorMailer < ApplicationMailer
     @monitor = @project.check_in_monitors.find_by(id: @metadata["monitor_id"])
     @notification_label = notification_kind_label(delivery.notification_kind)
     @monitor_url = monitors_project_url(@project)
-    @settings_url = settings_project_url(@project, anchor: "notifications")
+    @settings_url = settings_notifications_project_url(@project)
 
     apply_notification_headers(kind: delivery.notification_kind, preference: @preference, project: @project)
 
@@ -88,7 +88,7 @@ class ProjectErrorMailer < ApplicationMailer
     @metadata = delivery.metadata || {}
     @notification_label = notification_kind_label(delivery.notification_kind)
     @project_url = project_url(@project)
-    @settings_url = settings_project_url(@project, anchor: "notifications")
+    @settings_url = settings_notifications_project_url(@project)
 
     apply_notification_headers(kind: delivery.notification_kind, preference: @preference, project: @project)
 

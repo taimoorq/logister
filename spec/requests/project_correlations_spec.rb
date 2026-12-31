@@ -28,7 +28,7 @@ RSpec.describe "Project correlations", type: :request do
     get correlations_project_event_path(project, event)
     expect(response).to have_http_status(:ok)
     expect(response.body).to include('id="related_requests"', "No related requests found")
-    get project_project_links_path(project)
+    get settings_links_project_path(project)
     expect(response).to have_http_status(:ok)
     expect(response.body).not_to include(projects(:two).name)
   end

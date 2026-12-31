@@ -1,7 +1,7 @@
 class ProjectNotificationPreferencesController < ApplicationController
   include ProjectScope
-  include ProjectSettingsContext
   include SetupWizardReturn
+  include ProjectSettingsPages
 
   # RFC 8058 one-click unsubscribe: mail providers POST without a CSRF token.
   # The signed token in the URL is the credential, and GET only confirms.
@@ -15,15 +15,12 @@ class ProjectNotificationPreferencesController < ApplicationController
     notification_path = normalized_notification_path
 
     if @notification_preference.update(notification_preference_params)
-      redirect_options = { section: "notifications" }
-      redirect_options[:notification_path] = notification_path unless notification_path == DEFAULT_NOTIFICATION_PATH
-      redirect_to (setup_return_path || settings_project_path(@project, redirect_options)), notice: "Email notification settings updated."
+      notification_path = nil if notification_path == DEFAULT_NOTIFICATION_PATH
+      redirect_to (setup_return_path || settings_notifications_project_path(@project, notification_path: notification_path)), notice: "Email notification settings updated."
     else
       return if render_setup_return_with_errors(@notification_preference.errors.full_messages.to_sentence)
 
-      @settings_section = "notifications"
-      load_project_settings_context
-      render "projects/settings", status: :unprocessable_content
+      render_settings_page(:notifications, status: :unprocessable_content)
     end
   end
 

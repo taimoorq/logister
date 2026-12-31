@@ -1,6 +1,6 @@
 class ProjectRateLimitsController < ApplicationController
   include ProjectScope
-  include ProjectSettingsContext
+  include ProjectSettingsPages
 
   RATE_LIMIT_ATTRIBUTES = %i[
     public_api_rate_limit_requests_override
@@ -14,11 +14,9 @@ class ProjectRateLimitsController < ApplicationController
 
   def update
     if @project.update(rate_limit_params)
-      redirect_to settings_project_path(@project, section: "admin"), notice: "Project rate limits updated."
+      redirect_to settings_limits_project_path(@project), notice: "Project rate limits updated."
     else
-      @settings_section = "admin"
-      load_project_settings_context
-      render "projects/settings", status: :unprocessable_content
+      render_settings_page(:limits, status: :unprocessable_content)
     end
   end
 

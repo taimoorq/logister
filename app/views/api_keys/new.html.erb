@@ -1,0 +1,39 @@
+<% content_for :title, "Create a key · #{@project.name}" %>
+<% archived = @project.archived? %>
+
+<%= settings_task_step(
+      title: "Name this key",
+      lead: "Use the name of the place it will live, so you know which one to revoke later.",
+      aside: [
+        [ "One key per place", "If a key leaks, you can revoke that one without stopping the others." ],
+        [ "Mobile apps", "Don’t put this key inside an app. Your backend uses it to ask for short-lived tokens for each phone." ]
+      ]) do %>
+  <% if archived %>
+    <%= settings_banner("#{@project.name} is archived, so it can’t have new keys",
+                        "No key was created. Restore the project first, then create a key.", tone: :warning, focus: true) do %>
+      <%= link_to "Go to General", settings_general_project_path(@project, anchor: "archive-or-delete"), class: "st-btn st-btn-sm st-btn-secondary" %>
+    <% end %>
+  <% elsif @api_key.errors.any? %>
+    <%= settings_banner("No key was created", "#{@api_key.errors.full_messages.to_sentence}. Give the key a name, then try again.",
+                        tone: :danger, focus: true) %>
+  <% end %>
+
+  <%= form_with model: @api_key, url: project_api_keys_path(@project), method: :post,
+                class: "st-form", data: settings_draft_data(dirty: @api_key.errors.any?) do |form| %>
+    <div class="st-field st-field-narrow">
+      <%= form.label :name, "Name", class: "st-label" %>
+      <%= form.text_field :name, required: true, disabled: archived, class: "st-input", autocomplete: "off",
+                          aria: { describedby: "api_key_name_help", invalid: (true if @api_key.errors[:name].any?) } %>
+      <span class="st-help" id="api_key_name_help">For example production, staging or ci.</span>
+    </div>
+
+    <%= settings_leave_dialog(title: "Leave without creating a key?", text: "No key has been created yet.",
+                              confirm: "Leave", cancel: "Stay here") %>
+    <% if archived %>
+      <%= settings_task_footer(cancel: [ "Back to API keys", settings_keys_project_path(@project) ]) %>
+    <% else %>
+      <%= settings_task_footer(primary: "Create key", hint: "The key is created when you press this.",
+                               cancel: [ "Cancel", settings_keys_project_path(@project) ]) %>
+    <% end %>
+  <% end %>
+<% end %>

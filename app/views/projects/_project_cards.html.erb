@@ -18,7 +18,9 @@
             <span class="project-card-subtitle"><%= project.integration_label %></span>
           </span>
           <span class="project-card-badges">
-            <% if project.archived? %>
+            <% if project.purge_pending? %>
+              <span class="project-card-access project-card-deleting-badge">Deleting</span>
+            <% elsif project.archived? %>
               <span class="project-card-access project-card-archived-badge">Archived</span>
             <% end %>
             <span class="project-card-access"><%= project.owned_by?(current_user) ? "Owner" : "Shared" %></span>
@@ -33,6 +35,12 @@
           <%= link_to setup_project_path(project), class: "project-card-setup", data: { project_setup_cue: true } do %>
             <span class="setup-badge badge-warn">Setup needed</span>
             <span>Nothing has been received yet. Finish setup</span>
+          <% end %>
+        <% end %>
+
+        <% if project.purge_pending? && project.owned_by?(current_user) && (purge = project.project_purges.recent_first.first) %>
+          <%= link_to project_purge_path(purge), class: "project-card-setup" do %>
+            <span>It accepts no data and can’t be restored. See the progress</span>
           <% end %>
         <% end %>
 

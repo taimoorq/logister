@@ -1,0 +1,51 @@
+<% people = 1 + @project_memberships.size %>
+<% can_open = people == 1 ? "Only #{@owner == current_user ? 'you' : 'the owner'} can open #{@project.name}." : "#{number_with_delimiter(people)} people can open #{@project.name}." %>
+<% invite = link_to("Invite a person", settings_people_invite_project_path(@project), class: "st-btn st-btn-primary") %>
+
+<%= project_settings_page(:people, title: "People",
+                          lead: "#{can_open} Admins also manage keys, people, connections and data.",
+                          action: invite) do %>
+  <%= tag.div data: product_tour_step_data("project-settings", :access) do %>
+    <%= settings_group("People with access",
+                       note: ("Changing a role saves straight away." if @project_memberships.any?)) do %>
+      <%= settings_row(@owner.email, avatar: settings_initials(@owner),
+                       sub: render("project_settings/person_detail", user: @owner), value: "Owner") %>
+
+      <% @project_memberships.each do |membership| %>
+        <% person = membership.user %>
+        <% row = dom_id(membership) %>
+        <% dialog = dom_id(membership, :remove) %>
+        <% title = "Remove #{person == current_user ? 'yourself' : person.email} from #{@project.name}?" %>
+        <%= settings_row(person.email, id: row, avatar: settings_initials(person),
+                         sub: render("project_settings/person_detail", user: person)) do %>
+          <%= settings_choice(url: project_project_membership_path(@project, membership),
+                              name: "project_membership[role]",
+                              options: ProjectMembership.role_options, selected: membership.role,
+                              row: row, label: "Role of #{person.email}") %>
+          <%= button_to "Remove", project_project_membership_path(@project, membership), method: :delete,
+                        class: "st-btn st-btn-sm st-btn-danger-quiet",
+                        aria: { label: "Remove #{person.email}" },
+                        form: { data: settings_confirm_data(dialog, title) } %>
+          <%= settings_dialog(id: dialog, title: title,
+                              confirm: "Remove #{person == current_user ? 'myself' : user_display_name(person)}",
+                              cancel: person == current_user ? "Stay on the project" : "Keep #{user_display_name(person)}",
+                              facts: member_removal_facts(@project, membership, @removal_summaries.fetch(membership.id))) %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <%= settings_group("Open issues") do %>
+    <%= settings_row("Open now", value: number_with_delimiter(@assignment_summary.total_open_count),
+                     href: inbox_project_path(@project, filter: "unresolved")) %>
+    <%= settings_row("Assigned to someone", value: number_with_delimiter(@assignment_summary.assigned_open_count)) %>
+    <%= settings_row("Unassigned", value: number_with_delimiter(@assignment_summary.unassigned_open_count),
+                     href: inbox_project_path(@project, filter: "unresolved", assignee: "unassigned")) %>
+  <% end %>
+
+  <%= settings_group("What each role can do") do %>
+    <%= settings_row("Member", sub: "Sees everything in the project, triages issues and chooses their own notifications.") %>
+    <%= settings_row("Admin", sub: "Everything a member can, plus API keys, people, connections and data settings.") %>
+    <%= settings_row("Owner", sub: "Everything an admin can, plus renaming, archiving and deleting the project.") %>
+  <% end %>
+<% end %>

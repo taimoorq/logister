@@ -1,0 +1,36 @@
+<% content_for :title, "Copy your key · #{@project.name}" %>
+<%# Never kept: Back or a restored tab must not show the key again. %>
+<% content_for :head do %><meta name="turbo-cache-control" content="no-cache"><% end %>
+
+<%= settings_task_step(
+      title: "Copy your key now",
+      lead: "This is the only time Logister shows it. If you lose it, revoke it and create another.",
+      aside: [
+        [ "Why is there no Back?", "The key already exists. To undo this, revoke it from API keys." ],
+        [ "What happens next", "Logister marks the key as used the first time it sends data, and the setup guide ticks off “First event” by itself." ]
+      ]) do %>
+  <div class="st-field">
+    <span class="st-label" id="new_api_key_label"><%= @name ? "Your #{@name} key" : "Your new key" %></span>
+    <div class="settings-secret">
+      <code aria-labelledby="new_api_key_label"><%= @token %></code>
+      <%= settings_copy_button(@token, label: "Copy key", css: "st-btn st-btn-secondary") %>
+    </div>
+  </div>
+
+  <div class="st-field">
+    <span class="st-label">Where it goes</span>
+    <span class="st-help">Set it as <code>LOGISTER_API_KEY</code> where <%= @project.name %> runs. The setup guide shows the rest for <%= @project.integration_label %>.</span>
+  </div>
+
+  <%= form_with url: settings_keys_project_path(@project), method: :get, class: "st-form", data: settings_draft_data(dirty: true) do %>
+    <label class="st-option">
+      <input type="checkbox" required>
+      <span class="st-option-text"><strong>I’ve stored the key somewhere safe</strong></span>
+    </label>
+
+    <%= settings_leave_dialog(title: "Leave without storing the key?",
+                              text: "Logister can’t show it again. If you haven’t copied it, you would have to revoke it and create another.",
+                              confirm: "Leave", cancel: "Stay here") %>
+    <%= settings_task_footer(primary: "Done") %>
+  <% end %>
+<% end %>
