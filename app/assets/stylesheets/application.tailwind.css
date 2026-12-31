@@ -1004,6 +1004,9 @@
   .project-card-archived-badge {
     @apply border-violet-200 bg-violet-50 text-violet-800;
   }
+  .project-card-deleting-badge {
+    @apply border-red-200 bg-red-50 text-red-800;
+  }
   .project-type-icon {
     @apply inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md;
   }
@@ -1908,7 +1911,7 @@
   .project-command-identity .project-type-icon svg {
     @apply h-5 w-5;
   }
-  .project-command-identity h1 {
+  .project-command-identity .project-command-name {
     @apply break-words text-xl font-semibold text-slate-900;
   }
   .project-command-identity p:not(.dashboard-kicker) {
@@ -2539,6 +2542,106 @@
     @apply rounded-xl border border-slate-300 bg-white p-5 shadow-sm;
     border-top-color: var(--app-attention-border);
     border-top-width: 3px;
+  }
+  /* The project overview's next step has two ways on: on a phone the main one
+     comes first. */
+  .settings-next-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.625rem;
+  }
+  @media (max-width: 639px) {
+    .settings-next-actions {
+      flex-direction: column-reverse;
+    }
+  }
+
+  /* A new API key, shown once with its copy button. */
+  .settings-secret {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.75rem 0.875rem;
+    border: 1px solid var(--app-control-border);
+    border-radius: 0.625rem;
+    background-color: var(--app-surface-subtle);
+  }
+  .settings-secret code {
+    flex: 1 1 16rem;
+    min-width: 0;
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+  }
+
+  /* The page that follows a project's deletion, stage by stage. */
+  .project-deletion {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    max-width: 47.5rem;
+    margin: 0 auto;
+    padding: 0.75rem 0 3rem;
+    color: var(--app-text);
+    font-size: 0.9375rem;
+  }
+  .project-deletion turbo-frame {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+  .project-deletion-stages {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--app-border);
+    border-radius: 0.75rem;
+    background-color: var(--app-surface);
+    list-style: none;
+  }
+  .project-deletion-stage {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.625rem 0;
+  }
+  .project-deletion-stage-upcoming {
+    color: var(--app-muted);
+  }
+  .project-deletion-stage-current,
+  .project-deletion-stage-paused {
+    font-weight: 600;
+  }
+  .project-deletion-mark {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.625rem;
+    height: 1.625rem;
+    flex: none;
+    border: 1.5px solid var(--app-control-border);
+    border-radius: 50%;
+  }
+  .project-deletion-stage-done .project-deletion-mark {
+    border-color: var(--app-accent-200);
+    background-color: var(--app-success-50);
+    color: var(--app-success-700);
+  }
+  .project-deletion-stage-current .project-deletion-mark {
+    border-color: var(--app-primary-200);
+    border-top-color: var(--app-primary-600);
+    animation: project-deletion-turn 1s linear infinite;
+  }
+  .project-deletion-stage-paused .project-deletion-mark {
+    border-color: var(--app-warning-200);
+    background-color: var(--app-warning-50);
+    color: var(--app-warning-700);
+  }
+  @keyframes project-deletion-turn {
+    to {
+      transform: rotate(360deg);
+    }
   }
   .settings-panel-danger {
     border-top-color: var(--app-danger-700);
@@ -6149,6 +6252,65 @@
     color: var(--app-danger-700);
     font-size: 0.8125rem;
     font-weight: 600;
+  }
+  /* One radio button or checkbox with its explanation, all of it clickable. */
+  .st-options {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .st-options > legend {
+    margin-bottom: 0.5rem;
+    padding: 0;
+  }
+  .st-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.75rem 0.875rem;
+    border: 1px solid var(--app-control-border);
+    border-radius: 0.625rem;
+    background-color: var(--app-surface);
+    cursor: pointer;
+  }
+  .st-option:hover {
+    background-color: var(--app-surface-subtle);
+  }
+  .st-option:has(input:checked) {
+    border-color: var(--app-primary-600);
+    background-color: var(--app-primary-50);
+  }
+  .st-option:has(input:focus-visible) {
+    outline: 2px solid var(--app-focus);
+    outline-offset: 1px;
+  }
+  .st-option:has(input:disabled) {
+    cursor: default;
+    opacity: 0.7;
+  }
+  .st-option input {
+    width: 1.125rem;
+    height: 1.125rem;
+    flex: none;
+    margin: 0.125rem 0 0;
+    accent-color: var(--app-primary-600);
+  }
+  .st-option-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .st-option-text strong {
+    display: block;
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+  .st-option-text .st-help {
+    display: block;
   }
   .st-card {
     display: flex;

@@ -9,7 +9,8 @@
                     project_api_key_path(project, api_key),
                     method: :delete,
                     class: "text-sm font-medium text-red-600 hover:text-red-700",
-                    form: { data: { turbo_confirm: "Revoke this API key? It will stop working immediately.", turbo_stream: true } } %>
+                    params: { setup_return: @setup_return }.compact,
+                    form: { data: setup_form_data.merge(turbo_confirm: "Revoke this API key? It will stop working immediately.") } %>
     <% end %>
   </td>
 </tr>

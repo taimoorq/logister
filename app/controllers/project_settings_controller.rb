@@ -1,33 +1,45 @@
+# frozen_string_literal: true
+
+# The pages of a project's settings: the overview, then one address per page.
+# What each page changes is saved by that resource's own controller, which
+# draws the same page again when a change is refused (see ProjectSettingsPages).
 class ProjectSettingsController < ApplicationController
   include ProjectScope
-  include ProjectSettingsContext
-
-  SETTINGS_SECTIONS = ProjectSettingsNavigation::SECTIONS
+  include ProjectSettingsPages
 
   before_action :authenticate_user!
   before_action :set_settings_project
 
   def show
-    # Connections is its own page, listed in the settings navigation.
-    return redirect_to(project_project_links_path(@project)) if params[:section] == "connections" && @project.managed_by?(current_user)
+    return redirect_to(legacy_section_location) if params.key?(:section)
 
-    if legacy_archive_search_path?
-      redirect_to archives_project_path(@project, legacy_archive_search_params)
-      return
-    end
+    @overview = ProjectSettingsOverview.new(project: @project, user: current_user, navigation: settings_navigation)
+  end
 
-    @settings_sections = settings_sections_for_current_user
-    @settings_section = normalized_settings_section
-    load_project_settings_context
-    render "projects/settings"
+  def general = render_settings_page(:general)
+  def people = render_settings_page(:people)
+  def keys = render_settings_page(:keys)
+  def source = render_settings_page(:source)
+  def store = render_settings_page(:store)
+  def notifications = render_settings_page(:notifications)
+  def limits = render_settings_page(:limits)
+
+  def data
+    return redirect_to(archives_project_path(@project, legacy_archive_search_params)) if legacy_archive_search?
+
+    render_settings_page(:data)
   end
 
   private
 
-  def legacy_archive_search_path?
-    @project.managed_by?(current_user) &&
-      params[:section] == "data" &&
-      params[:archive_path].in?(%w[search_archives investigations])
+  # Every settings page used to be ?section= of this one address.
+  def legacy_section_location
+    settings_path_with_query(settings_navigation.page_for_section(params[:section]), except: "section")
+  end
+
+  # Archive search left settings for Explore › Archives.
+  def legacy_archive_search?
+    settings_navigation.page?(:data) && params[:archive_path].in?(%w[search_archives investigations])
   end
 
   def legacy_archive_search_params
@@ -39,28 +51,9 @@ class ProjectSettingsController < ApplicationController
     }
   end
 
+  # An instance admin can open the settings of any project.
   def set_settings_project
-    @project = if admin_user?
-      Project.find_by!(uuid: project_uuid_param)
-    else
-      current_user.accessible_projects.find_by!(uuid: project_uuid_param)
-    end
-  end
-
-  def settings_sections_for_current_user
-    settings_navigation.sections
-  end
-
-  def normalized_settings_section
-    settings_navigation.selected_section
-  end
-
-  def settings_navigation
-    @settings_navigation ||= ProjectSettingsNavigation.new(
-      project: @project,
-      user: current_user,
-      app_admin: admin_user?,
-      requested_section: params[:section]
-    )
+    projects = admin_user? ? Project : current_user.accessible_projects
+    @project = projects.find_by!(uuid: project_uuid_param)
   end
 end

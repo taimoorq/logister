@@ -140,9 +140,14 @@ jobs:
             repo_root: Dir.pwd,
             paths: ecosystem.fetch("contracts").fetch("integration_discovery").fetch("source_files")
           )
-          release_set.fetch("impact_records").each do |id|
+          paths = release_set.fetch("impact_records").map do |id|
             abort "Invalid release-impact record id" unless id.match?(Logister::ReleaseImpact::IMPACT_ID_PATTERN)
-            path = "config/release-impact/#{id}.yml"
+            "config/release-impact/#{id}.yml"
+          end
+          # A change merged after this release records its decision at the same version,
+          # outside the published release set. Its hash has to stay current too.
+          paths |= Dir["config/release-impact/*.yml"].sort.select { |path| YAML.safe_load_file(path)["release_version"] == version }
+          paths.each do |path|
             record = YAML.safe_load_file(path)
             abort "Catalog evidence must belong to the current source version" unless record.fetch("release_version") == version
             next unless record.fetch("contracts").include?("integration_discovery")
@@ -167,6 +172,11 @@ jobs:
           impact_paths = release_set.fetch("impact_records").map do |id|
             abort "Invalid release-impact record id" unless id.match?(/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/)
             "config/release-impact/#{id}.yml"
+          end
+          version = File.read("VERSION").strip
+          impact_paths |= Dir["config/release-impact/*.yml"].select do |path|
+            record = YAML.safe_load_file(path)
+            record.is_a?(Hash) && record["release_version"] == version && Array(record["contracts"]).include?("integration_discovery")
           end
           changed = IO.popen([ "git", "diff", "--name-only", "-z" ], &:read).split("\0")
           abort "Unable to inspect catalog changes" unless $?.success?

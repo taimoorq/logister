@@ -1,0 +1,12 @@
+<%= project_settings_page(:source, title: "Source code",
+                          lead: "Connect repositories so stack frames open the exact line on GitHub.") do %>
+  <%= render "projects/source_repositories_panel" %>
+
+  <% if @project.integration_android? || @project.integration_ios? %>
+    <%= settings_group("Readable stack traces") do %>
+      <%= settings_row(@project.integration_android? ? "R8 and ProGuard mappings" : "dSYM archives",
+                       sub: "Upload them and see which builds they cover", value: "Releases › Artifacts",
+                       href: artifacts_project_path(@project)) %>
+    <% end %>
+  <% end %>
+<% end %>

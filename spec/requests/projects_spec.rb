@@ -91,6 +91,25 @@ RSpec.describe "Projects", type: :request do
     end
   end
 
+  describe "a project that is being deleted" do
+    it "is marked in the archived list, with the way to its progress for the owner" do
+      sign_in users(:one)
+      project = create(:project, user: users(:one), name: "Going Away")
+      purge = Logister::ProjectPurgeRequest.new(project: project, requested_by: users(:one), enqueue: false).call
+
+      get projects_path(filter: "archived")
+
+      card = Nokogiri::HTML.parse(response.body).at_css("[data-project-name='going away']")
+      expect(card.at_css(".project-card-badges").text).to include("Deleting")
+      expect(card.at_css("a[href='#{project_purge_path(purge)}']").text).to include("can’t be restored")
+
+      get project_path(project)
+      notice = Nokogiri::HTML.parse(response.body).at_css(".project-archived-notice")
+      expect(notice.text).to include("This project is being deleted")
+      expect(notice.at_css("a[href='#{project_purge_path(purge)}']")).to be_present
+    end
+  end
+
   describe "GET /projects/:uuid/edit" do
     context "when signed in as owner" do
       before { sign_in users(:one) }
@@ -99,22 +118,7 @@ RSpec.describe "Projects", type: :request do
         get edit_project_path(projects(:one))
 
         expect(response).to have_http_status(:moved_permanently)
-        expect(response).to redirect_to(settings_project_path(projects(:one), section: "general"))
-      end
-
-      it "edits the name and description in General, and keeps the project type locked" do
-        get settings_project_path(projects(:one), section: "general")
-        expect(response).to have_http_status(:success)
-        document = Nokogiri::HTML.parse(response.body)
-
-        form = document.at_css("form[action='#{project_path(projects(:one))}']")
-        expect(form.at_css("input[name='project[name]']")["value"]).to eq(projects(:one).name)
-        expect(form.at_css("textarea[name='project[description]']")).to be_present
-        expect(form.at_css("button").text).to include("Update project")
-        expect(document.at_css("input[name='project[slug]']")).to be_nil
-        expect(document.at_css("select[name='project[integration_kind]']")).to be_nil
-        expect(document.at_css("input[name='project[integration_kind]']")).to be_nil
-        expect(response.body).to include("Project type is locked after creation", projects(:one).integration_label)
+        expect(response).to redirect_to(settings_general_project_path(projects(:one)))
       end
     end
 
@@ -124,14 +128,6 @@ RSpec.describe "Projects", type: :request do
       it "returns 404 (only owner can edit)" do
         get edit_project_path(projects(:one))
         expect(response).to have_http_status(:not_found)
-      end
-
-      it "shows the project details read-only in General" do
-        get settings_project_path(projects(:one), section: "general")
-
-        document = Nokogiri::HTML.parse(response.body)
-        expect(document.at_css("form[action='#{project_path(projects(:one))}']")).to be_nil
-        expect(response.body).to include(projects(:one).name, "Project type is locked after creation")
       end
     end
   end
@@ -146,7 +142,7 @@ RSpec.describe "Projects", type: :request do
 
         patch project_path(project), params: { project: { name: "Renamed App", slug: "manual-change", description: "New desc", integration_kind: "http_api" } }
 
-        expect(response).to redirect_to(settings_project_path(project, section: "general"))
+        expect(response).to redirect_to(settings_general_project_path(project))
         expect(project.reload.name).to eq("Renamed App")
         expect(project.slug).to eq(original_slug)
         expect(project.description).to eq("New desc")
@@ -158,9 +154,11 @@ RSpec.describe "Projects", type: :request do
 
         expect(response).to have_http_status(:unprocessable_content)
         document = Nokogiri::HTML.parse(response.body)
-        expect(document.at_css("[role='alert']").text).to include("Name")
+        expect(document.at_css("[role='alert']").text).to include("Nothing was saved", "Name can't be blank")
+        expect(document.at_css(".project-command-name").text).to eq(projects(:one).name)
         expect(document.at_css("textarea[name='project[description]']").text.strip).to eq("Kept description")
-        expect(document.at_css("nav[aria-label='Project settings sections'] a[aria-current='page']").text.strip).to eq("General")
+        expect(document.at_css("nav[aria-label='Project settings'] a[aria-current='page']").text.strip).to eq("General")
+        expect(document.at_css("form[data-controller='draft']")["data-draft-dirty-value"]).to eq("true")
       end
     end
 
@@ -396,53 +394,18 @@ RSpec.describe "Projects", type: :request do
     end
   end
 
-  describe "DELETE /projects/:uuid" do
-    context "when owner" do
-      before { sign_in users(:one) }
-
-      it "tombstones the project and queues an audited cross-store purge" do
-        project = projects(:one)
-        api_key = project.api_keys.active.first
-        clear_enqueued_jobs
-
-        expect {
-          delete project_path(project)
-        }.to change(ProjectPurge, :count).by(1)
-          .and change(Project, :count).by(0)
-
-        expect(response).to redirect_to(projects_path)
-        expect(project.reload).to be_archived
-        expect(project).to be_purge_pending
-        expect(api_key.reload.revoked_at).to be_present if api_key
-        purge = ProjectPurge.find_by!(project_uuid: project.uuid)
-        expect(purge.steps.order(:position).pluck(:store_name)).to eq(ProjectPurge::STORE_ORDER)
-        expect(ProjectPurgeJob).to have_been_enqueued.with(purge.id)
-      end
-    end
-
-    context "when shared member" do
-      before { sign_in users(:two) }
-
-      it "returns 404 and does not delete" do
-        expect {
-          delete project_path(projects(:one))
-        }.not_to change(Project, :count)
-        expect(response).to have_http_status(:not_found)
-      end
-    end
-  end
-
   describe "PATCH /projects/:uuid/archive" do
     context "when owner" do
       before { sign_in users(:one) }
 
-      it "archives the project and redirects to active projects" do
+      it "archives the project and says what that did" do
         project = projects(:one)
         api_key = api_keys(:one)
 
         patch archive_project_path(project)
 
-        expect(response).to redirect_to(projects_path)
+        expect(response).to redirect_to(settings_general_project_path(project))
+        expect(flash[:settings_banner]["detail"]).to include("its API keys are revoked")
         expect(project.reload).to be_archived
         expect(api_key.reload.revoked_at).to be_present
       end
@@ -471,8 +434,20 @@ RSpec.describe "Projects", type: :request do
 
         patch restore_project_path(project)
 
-        expect(response).to redirect_to(project_path(project))
+        expect(response).to redirect_to(settings_project_path(project))
+        expect(flash[:settings_banner]["detail"]).to include("once it has a new API key")
         expect(project.reload).not_to be_archived
+      end
+
+      it "does not restore a project that is being deleted" do
+        project = create(:project, user: users(:one))
+        Logister::ProjectPurgeRequest.new(project: project, requested_by: users(:one), enqueue: false).call
+
+        patch restore_project_path(project)
+
+        expect(response).to redirect_to(settings_general_project_path(project))
+        expect(flash[:alert]).to include("was not restored", "can’t be undone")
+        expect(project.reload).to be_archived
       end
     end
   end

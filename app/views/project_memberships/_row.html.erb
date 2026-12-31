@@ -5,7 +5,8 @@
     style="view-transition-name: <%= dom_id(membership) %>; view-transition-class: project-membership-row;">
   <td class="px-3 py-2 text-sm text-slate-900"><%= member.email %></td>
   <td class="px-3 py-2 text-sm text-slate-600">
-    <%= form_with model: [ project, membership ], class: "min-w-32" do |f| %>
+    <%= form_with model: [ project, membership ], class: "min-w-32", data: setup_form_data do |f| %>
+      <%= setup_return_field %>
       <%= f.select :role,
                    options_for_select(ProjectMembership.role_options, membership.role),
                    {},
@@ -23,6 +24,7 @@
                   project_project_membership_path(project, membership),
                   method: :delete,
                   class: "text-sm font-medium text-red-600 hover:text-red-700",
-                  form: { data: { turbo_confirm: "Remove this member's access?", turbo_stream: true } } %>
+                  params: { setup_return: @setup_return }.compact,
+                  form: { data: setup_form_data.merge(turbo_confirm: "Remove this member's access? Their issues here go back to unassigned.") } %>
   </td>
 </tr>

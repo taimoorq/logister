@@ -20,7 +20,7 @@
         <% if @project.managed_by?(current_user) %>
           <%= render "projects/feature_settings_action",
                      label: "Deployment settings",
-                     path: settings_project_path(@project, section: "integrations", anchor: "source-repositories"),
+                     path: settings_source_project_path(@project, anchor: "source-repositories"),
                      description: "Configure deployment and source integrations" %>
         <% end %>
       </div>

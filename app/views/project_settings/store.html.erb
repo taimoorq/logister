@@ -1,0 +1,8 @@
+<%= project_settings_page(:store, title: settings_navigation.page(:store).title) do %>
+  <% if @project.archived? %>
+    <%= settings_banner("#{@project.name} is archived, so imports are paused",
+                        "Restore the project before you change this connection or import reports. What was imported stays available.",
+                        tone: :info) %>
+  <% end %>
+  <%= render "projects/#{ { 'android' => 'google_play', 'ios' => 'app_store', 'cloudflare_pages' => 'cloudflare_pages' }.fetch(@project.integration_kind) }_panel" %>
+<% end %>

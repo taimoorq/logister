@@ -1,0 +1,76 @@
+<%# locals: (purge:, progress:, attempt: 0) %>
+<%# The part that changes while the deletion runs. It asks for itself again until
+    the deletion finishes, stops, or the page has checked for ten minutes. %>
+<% running = !progress.finished? && !progress.paused? %>
+<% max = ProjectPurgesController::MAX_REFRESHES %>
+<% checking = running && attempt < max %>
+<% asked_by = progress.requested_by == current_user ? "You" : (user_display_name(progress.requested_by) || "Someone") %>
+
+<%= turbo_frame_tag dom_id(purge, :progress), target: "_top" do %>
+  <% if checking %>
+    <%= tag.div hidden: true, data: {
+      controller: "frame-refresh",
+      frame_refresh_url_value: project_purge_path(purge),
+      frame_refresh_attempt_value: attempt,
+      frame_refresh_max_value: max,
+      frame_refresh_interval_value: ProjectPurgesController::REFRESH_INTERVAL,
+      action: "turbo:before-fetch-response@document->frame-refresh#responded turbo:fetch-request-error@document->frame-refresh#failed"
+    } %>
+  <% end %>
+
+  <header>
+    <div class="st-page-title-row">
+      <h1 class="st-page-title"><%= purge.project_name %> <%= progress.finished? ? "is deleted" : "is being deleted" %></h1>
+      <%= if progress.finished?
+            settings_pill("Deleted", tone: :success)
+          elsif progress.paused?
+            settings_pill("Paused", tone: :warning)
+          else
+            settings_pill("Deleting", tone: :danger)
+          end %>
+    </div>
+    <p class="st-lead">
+      <%= asked_by %> started this <%= time_ago_in_words(progress.requested_at) %> ago.
+      <%= progress.finished? ? "Everything it held is gone, and its address no longer opens." : "The project no longer accepts data and can’t be restored." %>
+    </p>
+  </header>
+
+  <% if progress.paused? %>
+    <%= settings_banner("Deletion paused while #{progress.paused_while}",
+                        "Nothing was restored, and the project still refuses data. Continuing picks up where it stopped.",
+                        tone: :danger) do %>
+      <%= button_to "Continue deletion", retry_project_purge_path(purge), method: :post, class: "st-btn st-btn-sm st-btn-primary" %>
+    <% end %>
+    <% if admin_user? && progress.reported_reason %>
+      <%= settings_group("What the server reported", note: "Only people who administer this Logister see this.") do %>
+        <%= settings_row(progress.reported_reason) %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <ol class="project-deletion-stages">
+    <% progress.stages.each do |stage| %>
+      <li class="project-deletion-stage project-deletion-stage-<%= stage.state %>" data-stage="<%= stage.key %>" data-state="<%= stage.state %>">
+        <span class="project-deletion-mark">
+          <% if stage.state == :done %>
+            <%= settings_glyph(:check, size: 14, stroke: 2.6) %><span class="sr-only">Done: </span>
+          <% elsif stage.state == :paused %>
+            <%= settings_glyph(:alert, size: 14, stroke: 2.2) %>
+          <% end %>
+        </span>
+        <span><%= stage.text %></span>
+      </li>
+    <% end %>
+  </ol>
+
+  <% unless progress.finished? %>
+    <p class="st-group-note">
+      <% if progress.paused? %>
+        You can leave this page and come back: the Projects list keeps it under Archived until it is deleted.
+      <% else %>
+        You can leave this page. Deletion carries on, and the project leaves the Projects list when its data is gone.
+        <% if attempt >= max %><%= link_to "Check again", project_purge_path(purge) %><% end %>
+      <% end %>
+    </p>
+  <% end %>
+<% end %>

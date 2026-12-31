@@ -1,22 +1,31 @@
 <% project = local_assigns.fetch(:project) %>
 <% show_settings_link = local_assigns.fetch(:show_settings_link, true) %>
 
+<% deleting = project.purge_pending? %>
+<% purge = project.project_purges.recent_first.first if deleting && project.owned_by?(current_user) %>
+
 <% if project.archived? %>
   <div class="project-archived-notice" role="status">
     <div class="project-archived-notice-main">
       <span class="project-archived-notice-icon"><%= app_icon(:archive, css: "w-4 h-4") %></span>
       <div>
-        <strong class="project-archived-notice-title">Archived project</strong>
+        <strong class="project-archived-notice-title"><%= deleting ? "This project is being deleted" : "Archived project" %></strong>
         <p class="project-archived-notice-copy">
-          Historical data is still available, but this project is hidden from active dashboards, active project lists, and the top navigation.
+          <% if deleting %>
+            It accepts no data and can’t be restored. What it held is being removed in the background.
+          <% else %>
+            Historical data is still available, but this project is hidden from active dashboards, active project lists, and the top navigation.
+          <% end %>
         </p>
       </div>
     </div>
 
     <div class="project-archived-notice-actions">
       <%= link_to "Archived projects", project_collection_path(project), class: "project-archived-notice-link sidebar-action-link" %>
-      <% if show_settings_link && project.owned_by?(current_user) %>
-        <%= link_to "Restore in settings", settings_project_path(project, section: "danger"), class: "project-archived-notice-link" %>
+      <% if purge %>
+        <%= link_to "See the progress", project_purge_path(purge), class: "project-archived-notice-link" %>
+      <% elsif show_settings_link && !deleting && project.owned_by?(current_user) %>
+        <%= link_to "Restore in settings", settings_general_project_path(project, anchor: "archive-or-delete"), class: "project-archived-notice-link" %>
       <% end %>
     </div>
   </div>

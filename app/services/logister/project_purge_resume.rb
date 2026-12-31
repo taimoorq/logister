@@ -62,9 +62,7 @@ module Logister
     end
 
     def authorize!
-      owner_id = @project_purge.project&.user_id
-      allowed = @actor&.application_admin? || @actor&.id == owner_id || @actor&.id == @project_purge.requested_by_id
-      raise NotAuthorized, "Not authorized to resume this project purge" unless allowed
+      raise NotAuthorized, "Not authorized to resume this project purge" unless @project_purge.accessible_to?(@actor)
     end
   end
 end

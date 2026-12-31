@@ -6,7 +6,7 @@
       <h3 id="archive-coverage-heading" class="text-sm font-semibold text-slate-900">Coverage by data type</h3>
       <p class="mt-1 text-xs text-slate-500">Coverage is measured against the latest recorded retention cleanup cutoff.</p>
     </div>
-    <%= link_to settings_project_path(project, section: "data", archive_path: "catalog", anchor: "archive-center"),
+    <%= link_to settings_data_project_path(project, archive_path: "catalog", anchor: "archive-center"),
                 class: "btn-ghost inline-flex items-center gap-2" do %>
       <%= app_icon(:archive, css: "h-4 w-4") %>
       <span>View catalog</span>
@@ -54,7 +54,7 @@
             <td class="px-3 py-2 text-slate-600">
               <% if row.archive_scope.present? %>
                 <%= link_to "Runs",
-                            settings_project_path(project, section: "data", archive_path: "catalog", archive_scope: row.archive_scope, anchor: "archive-center"),
+                            settings_data_project_path(project, archive_path: "catalog", archive_scope: row.archive_scope, anchor: "archive-center"),
                             class: "text-sm font-semibold text-blue-700 hover:text-blue-800" %>
               <% else %>
                 <span class="text-slate-400">Policy</span>

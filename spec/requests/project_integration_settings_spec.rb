@@ -21,7 +21,7 @@ RSpec.describe "Project integration settings", type: :request do
         }
       end.not_to change(ProjectIntegrationSetting, :count)
 
-      expect(response).to redirect_to(settings_project_path(project, section: "integrations"))
+      expect(response).to redirect_to(settings_store_project_path(project))
       expect(flash[:alert]).to include("paused while this project is archived")
     end
 
@@ -40,7 +40,7 @@ RSpec.describe "Project integration settings", type: :request do
         }
       }
 
-      expect(response).to redirect_to(settings_project_path(project, section: "integrations", anchor: "platform-integration"))
+      expect(response).to redirect_to(settings_store_project_path(project))
       setting = ProjectIntegrationSetting.find_by!(project: project, provider: "cloudflare_pages")
       expect(setting).to be_enabled
       expect(setting.account_id).to eq("account-123")
@@ -101,7 +101,7 @@ RSpec.describe "Project integration settings", type: :request do
         }
       }
 
-      expect(response).to redirect_to(settings_project_path(project, section: "integrations", anchor: "platform-integration"))
+      expect(response).to redirect_to(settings_store_project_path(project))
       expect(ProjectIntegrationSetting.find_by!(project: project)).to be_enabled
     end
 
@@ -138,7 +138,7 @@ RSpec.describe "Project integration settings", type: :request do
         }
       }
 
-      expect(response).to redirect_to(settings_project_path(project, section: "integrations", anchor: "google-play-integration"))
+      expect(response).to redirect_to(settings_store_project_path(project))
       setting = project.integration_settings.find_by!(provider: "google_play")
       expect(setting).to be_configured
       expect(setting.metadata["track_allowlist"]).to eq(%w[internal production])
@@ -159,7 +159,7 @@ RSpec.describe "Project integration settings", type: :request do
         }
       }
 
-      expect(response).to redirect_to(settings_project_path(project, section: "integrations", anchor: "app-store-connect-integration"))
+      expect(response).to redirect_to(settings_store_project_path(project))
       setting = project.integration_settings.find_by!(provider: "app_store_connect")
       expect(setting).to be_configured
       expect(setting.credential_reference).to eq("LOGISTER_INTEGRATION_APP_STORE_CONNECT_PRIVATE_KEY")
@@ -185,7 +185,7 @@ RSpec.describe "Project integration settings", type: :request do
         post project_integration_setting_import_path(project, provider: "app_store_connect")
       end.not_to have_enqueued_job(AppStoreConnectImportJob).with(setting.id)
 
-      expect(response).to redirect_to(settings_project_path(project, section: "integrations"))
+      expect(response).to redirect_to(settings_store_project_path(project))
     end
 
     it "queues the source-specific App Store Connect importer" do
@@ -206,7 +206,7 @@ RSpec.describe "Project integration settings", type: :request do
         post project_integration_setting_import_path(project, provider: "app_store_connect")
       end.to have_enqueued_job(AppStoreConnectImportJob).with(setting.id)
 
-      expect(response).to redirect_to(settings_project_path(project, section: "integrations", anchor: "app-store-connect-integration"))
+      expect(response).to redirect_to(settings_store_project_path(project))
     end
   end
 
@@ -215,7 +215,7 @@ RSpec.describe "Project integration settings", type: :request do
       project = create(:project, :cloudflare_pages, user: users(:one))
       sign_in users(:one)
 
-      get settings_project_path(project, section: "integrations")
+      get settings_store_project_path(project)
 
       expect(response).to have_http_status(:success)
       expect(response.body).to include("Cloudflare Pages connection")
@@ -227,7 +227,7 @@ RSpec.describe "Project integration settings", type: :request do
       create(:project_membership, project: project, user: users(:two), role: :admin)
       sign_in users(:two)
 
-      get settings_project_path(project, section: "integrations")
+      get settings_store_project_path(project)
 
       expect(response).to have_http_status(:success)
       expect(response.body).to include("Cloudflare Pages connection")
@@ -237,37 +237,34 @@ RSpec.describe "Project integration settings", type: :request do
       project = create(:project, :android, user: users(:one))
       sign_in users(:one)
 
-      get settings_project_path(project, section: "integrations")
+      get settings_store_project_path(project)
 
       expect(response).to have_http_status(:success)
       expect(response.body).to include(
         "Google Play Developer Reporting",
         "Play metrics remain separate from Logister SDK impact",
-        "No external metrics have been imported",
-        "R8 / ProGuard mappings"
+        "No external metrics have been imported"
       )
-      expect(Nokogiri::HTML.parse(response.body).at_css("#android-mappings a")["href"]).to eq(artifacts_project_path(project))
     end
 
     it "shows the reusable App Store Connect boundary for iOS projects" do
       project = create(:project, :ios, user: users(:one))
       sign_in users(:one)
 
-      get settings_project_path(project, section: "integrations")
+      get settings_store_project_path(project)
 
       expect(response).to have_http_status(:success)
-      expect(response.body).to include("App Store Connect", "LOGISTER_INTEGRATION_APP_STORE_CONNECT_KEY", "dSYM coverage", "No App Store metrics imported")
-      expect(Nokogiri::HTML.parse(response.body).at_css("#apple-symbols a")["href"]).to eq(artifacts_project_path(project))
+      expect(response.body).to include("App Store Connect", "LOGISTER_INTEGRATION_APP_STORE_CONNECT_KEY", "No App Store metrics imported")
     end
 
     it "shows archived mobile integrations as read-only while retaining forensic artifacts" do
       project = create(:project, :ios, :archived, user: users(:one))
       sign_in users(:one)
 
-      get settings_project_path(project, section: "integrations")
+      get settings_store_project_path(project)
 
       document = Nokogiri::HTML.parse(response.body)
-      expect(document.text).to include("Live integrations are paused", "Existing source links and private build artifacts remain available")
+      expect(document.text).to include("imports are paused", "What was imported stays available.")
       expect(document.at_css("input[name='project_integration_setting[external_project_id]']")[:disabled]).to eq("disabled")
       expect(document.text).not_to include("Sync App Store metrics")
       expect(document.at_css("input[type='submit'][value='Upload dSYM']")).to be_nil

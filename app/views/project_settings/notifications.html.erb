@@ -1,0 +1,4 @@
+<%= project_settings_page(:notifications, title: "My notifications",
+                          lead: "What #{@project.name} emails you about. These choices are yours alone.") do %>
+  <%= render "projects/settings_notifications", tour_group: "project-settings" %>
+<% end %>

@@ -1,11 +1,7 @@
-<%= render "projects/header" %>
-<div class="settings-page">
-  <%= render "projects/settings_nav" %>
-  <section class="settings-panel space-y-4" aria-labelledby="connected-projects-title">
-    <div>
-      <h2 id="connected-projects-title" class="text-xl font-bold text-slate-900">Connected projects</h2>
-      <p class="mt-2 text-sm text-slate-600">Link your mobile apps and backend so you can follow a failed request across projects.</p>
-    </div>
+<%= project_settings_page(:links, title: "Linked projects",
+                          lead: "Link your mobile apps and backend so you can follow a failed request across projects.") do %>
+  <section class="settings-panel space-y-4" aria-labelledby="related-requests-title">
+    <h2 id="related-requests-title" class="text-base font-bold text-slate-900">Related requests</h2>
     <%= form_with url: correlation_setting_project_path(@project), method: :patch, class: "flex flex-wrap items-center gap-3" do |form| %>
       <%= form.check_box :enabled, checked: @project.cross_project_correlations_enabled?, class: "form-checkbox" %>
       <%= form.label :enabled, "Find related requests for #{@project.name}", class: "text-sm font-medium text-slate-700" %>
@@ -23,7 +19,7 @@
       </div>
       <% if @connection.can_receive_requests? %>
         <%= link_to(@connection.incoming? ? "Link a backend instead" : "Link an app instead",
-          project_project_links_path(@project, direction: @connection.incoming? ? "outgoing" : "incoming"), class: "text-sm font-medium text-blue-700 underline") %>
+          settings_links_project_path(@project, direction: @connection.incoming? ? "outgoing" : "incoming"), class: "text-sm font-medium text-blue-700 underline") %>
       <% end %>
     </div>
 
@@ -41,7 +37,7 @@
     <% elsif @connection.candidates.empty? %>
       <p class="text-sm text-slate-600">No other active projects are available. Create the app or backend as a separate Logister project, or ask its owner to give you admin access.</p>
     <% else %>
-      <%= form_with url: project_project_links_path(@project), method: :get, class: "max-w-2xl space-y-4" do |form| %>
+      <%= form_with url: settings_links_project_path(@project), method: :get, class: "max-w-2xl space-y-4" do |form| %>
         <%= form.hidden_field :direction, value: @connection.direction %>
         <%= hidden_field_tag :setup_return, params[:setup_return] if params[:setup_return].present? %>
         <div>
@@ -75,7 +71,7 @@
         <% [link.source_project, link.target_project].reject(&:cross_project_correlations_enabled?).each do |project| %>
           <p class="text-sm text-slate-600">Related requests are off for <%= project.name %>.
             <% if project.managed_by?(current_user) %>
-              <%= link_to "Open #{project.name} settings", project_project_links_path(project), class: "font-medium text-blue-700 underline" %>
+              <%= link_to "Open #{project.name} settings", settings_links_project_path(project), class: "font-medium text-blue-700 underline" %>
             <% else %>
               Ask its owner or an admin to enable them.
             <% end %>
@@ -86,4 +82,4 @@
       </div>
     <% end %>
   </section>
-</div>
+<% end %>

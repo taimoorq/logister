@@ -1,0 +1,15 @@
+<%# locals: (key:, title:, lead: nil, badge: nil, action: nil, crumbs: nil) %>
+<%# Every project settings page: the project's header with its Settings tab
+    current, then the settings frame. The page's own title is its h1. %>
+<% tour_group = "project-settings" %>
+<% content_for :title, [ title, @project.name ].join(" · ") %>
+
+<%= render layout: "shared/product_tour_frame", locals: { tour_group: tour_group } do %>
+  <%= render "projects/header", page_key: :settings, name_tag: :div, tour_group: tour_group,
+             archived_notice_settings_link: key != :general %>
+
+  <%= settings_frame(navigation: settings_navigation.frame(current: key), title: title, lead: lead,
+                     badge: badge, action: action, crumbs: crumbs) do %>
+    <%= yield %>
+  <% end %>
+<% end %>

@@ -1,0 +1,5 @@
+<%= project_settings_page(:limits, title: "Rate limits",
+                          lead: "How many requests #{@project.name} may send. Only people who administer this Logister see this page.",
+                          badge: settings_pill("Logister admins only")) do %>
+  <%= render "projects/settings_admin", tour_group: "project-settings" %>
+<% end %>

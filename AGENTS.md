@@ -60,6 +60,7 @@ Used when one action should update several DOM regions:
 | `dashboard_explorer` | Dashboard | Render ECharts, fetch scoped explorer data from Rails endpoints, and connect chart selections to server summaries. |
 | `dialog` | Settings removal dialogs | Open a `<dialog>` as a modal, lock the confirm button behind a typed phrase, and answer Turbo's confirm for forms that name a dialog. |
 | `draft` | Settings forms with typed fields | Show the Unsaved changes bar while fields differ from what is saved, and ask before the page is left. |
+| `draft_first` | Settings forms that leave a page with a draft (archive, restore, remove a repository) | Settle what was typed before the form is sent, so its result is not held behind the leave question. |
 | `autosave` | Settings switches and list choices | Submit the change at once, show "Saved" in the row, and put the control back if the save fails. |
 | `landing` | Settings frame, task steps, finish screen | Move keyboard focus to the step's heading, or to the message when something was refused. |
 | `email-change` | My account | Show the current password field only while the email differs from the saved one. |

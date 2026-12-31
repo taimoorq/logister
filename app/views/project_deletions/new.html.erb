@@ -1,0 +1,50 @@
+<% content_for :title, "Delete #{@project.name}" %>
+<% phrase = @summary.confirmation_phrase %>
+
+<%= settings_task_step(title: "Delete #{@project.name}",
+                       lead: "This removes the project and everything it holds. It can’t be undone or restored.") do %>
+  <% if @refused %>
+    <%= settings_banner("The name didn’t match, so nothing was deleted",
+                        "#{@project.name} still works as before. Type #{phrase} exactly, then press the button again.",
+                        tone: :danger, focus: true) %>
+  <% elsif @failure %>
+    <%= settings_banner("#{@project.name} was not deleted",
+                        "#{@failure}. Nothing changed. Try again, or ask an admin of this Logister to look at it.",
+                        tone: :danger, focus: true) %>
+  <% end %>
+
+  <dl class="st-facts">
+    <% project_deletion_facts(@project, @summary).each do |kind, label, sentence| %>
+      <div class="st-fact st-fact-<%= kind %>">
+        <dt><%= label %></dt>
+        <dd><%= sentence %></dd>
+      </div>
+    <% end %>
+  </dl>
+
+  <% if @summary.archivable? %>
+    <%= settings_banner("Not sure yet?",
+                        "Archiving hides the project and stops its alerts, but keeps its issues and settings so you can restore it.",
+                        tone: :info) do %>
+      <%= render "project_settings/archive_button", label: "Archive instead", summary: @summary %>
+    <% end %>
+  <% end %>
+
+  <%= form_with url: project_path(@project), method: :delete, class: "st-form",
+                data: settings_draft_data.merge(controller: "draft unlock", unlock_phrase_value: phrase) do %>
+    <div class="st-field st-field-narrow">
+      <%= label_tag :confirmation, "Type #{phrase} to confirm", class: "st-label" %>
+      <%= text_field_tag :confirmation, params[:confirmation], class: "st-input", required: true,
+                         autocomplete: "off", autocapitalize: "off", spellcheck: "false",
+                         aria: { describedby: "confirmation_help", invalid: (true if @refused) },
+                         data: { unlock_target: "phrase", action: "input->unlock#check" } %>
+      <span class="st-help" id="confirmation_help">The button unlocks when the name matches.</span>
+    </div>
+
+    <%= settings_leave_dialog(title: "Leave without deleting?", text: "Nothing has been deleted.",
+                              confirm: "Leave", cancel: "Stay here") %>
+    <%= settings_task_footer(cancel: [ "Cancel", settings_general_project_path(@project) ]) do %>
+      <button type="submit" class="st-btn st-btn-danger" data-unlock-target="button">Delete <%= @project.name %> forever</button>
+    <% end %>
+  <% end %>
+<% end %>

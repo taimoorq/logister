@@ -46,6 +46,20 @@ RSpec.describe ProjectMemberRemovalSummary do
     expect(described_class.new(membership: membership).open_assigned_issues_count).to eq(1)
   end
 
+  it "counts for everyone on the project at once with the same answers" do
+    other = create(:project_membership, project: project, user: create(:user))
+    assign(2, to: member)
+    assign(1, to: member, status: :resolved)
+    create(:api_key, project: project, user: member)
+    create(:api_key, project: project, user: member, revoked_at: Time.current)
+
+    summaries = described_class.for_project(project, [ membership, other ])
+
+    expect(summaries.fetch(membership.id)).to have_attributes(open_assigned_issues_count: 2, closed_assigned_issues_count: 1, active_keys_count: 1)
+    expect(summaries.fetch(other.id)).to have_attributes(assigned_issues_count: 0, active_keys_count: 0)
+    expect(described_class.new(membership: membership)).to have_attributes(closed_assigned_issues_count: 1, active_keys_count: 1)
+  end
+
   it "matches what removing the membership unassigns" do
     assign(3, to: member)
     assign(2, to: member, status: :archived)

@@ -30,7 +30,7 @@
   <nav class="settings-section-nav mobile-x-scroll mt-5" aria-label="Archive Center paths">
     <% archive_paths.each do |path, label, icon| %>
       <% active = archive_path == path %>
-      <%= link_to settings_project_path(project, section: "data", archive_path: path, anchor: "archive-center"),
+      <%= link_to settings_data_project_path(project, archive_path: path, anchor: "archive-center"),
                   class: "settings-section-nav-link",
                   aria: { current: ("page" if active) } do %>
         <%= app_icon(icon, css: "w-3.5 h-3.5") %>

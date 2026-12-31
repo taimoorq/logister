@@ -8,7 +8,7 @@ RSpec.describe "Connected requests", type: :system do
     event = create(:ingest_event, project: source, context: { trace_id: "request-trace" })
     related = create(:ingest_event, project: target, context: { trace_id: "request-trace", route: "GET /stories/:id" })
     sign_in users(:one)
-    visit project_project_links_path(source)
+    visit settings_links_project_path(source)
     select "Backend — Ruby gem (#{target.slug})", from: "Backend project"
     click_button "Review connection"
     select "production", from: "App environment — Mobile"
@@ -31,7 +31,7 @@ RSpec.describe "Connected requests", type: :system do
     ios = create(:project, :ios, user: users(:one), name: "StoreStuff iOS", cross_project_correlations_enabled: true)
     create(:ingest_event, project: android, context: { environment: "release" })
     sign_in users(:one)
-    visit project_project_links_path(backend)
+    visit settings_links_project_path(backend)
     expect(page).to have_text("Link an app to this backend")
     picker = find("select#peer_project_uuid")
     picker.send_keys(:tab)
@@ -73,7 +73,7 @@ RSpec.describe "Connected requests", type: :system do
     backend = create(:project, user: users(:one), name: "Rails backend")
     mobile = create(:project, :ios, user: users(:one), name: "iOS app")
     sign_in users(:one)
-    visit project_project_links_path(backend)
+    visit settings_links_project_path(backend)
     select "#{mobile.name} — iOS app (#{mobile.slug})", from: "App project"
     click_button "Review connection"
     select "Other environment (enter name)", from: "App environment — iOS app"

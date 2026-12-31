@@ -63,7 +63,7 @@ RSpec.describe "Project retention policies", type: :request do
       setup_archive_center_state(project)
       sign_in users(:one)
 
-      get settings_project_path(project, section: "data")
+      get settings_data_project_path(project)
 
       expect(response).to have_http_status(:success)
       expect(response.body).to include("Archive Center")
@@ -90,7 +90,7 @@ RSpec.describe "Project retention policies", type: :request do
       )
       sign_in users(:one)
 
-      get settings_project_path(project, section: "data")
+      get settings_data_project_path(project)
 
       expect(response).to have_http_status(:success)
       document = Nokogiri::HTML.parse(response.body)
@@ -112,7 +112,7 @@ RSpec.describe "Project retention policies", type: :request do
       setup_archive_center_state(project)
       sign_in users(:one)
 
-      get settings_project_path(project, section: "data", archive_path: "coverage")
+      get settings_data_project_path(project, archive_path: "coverage")
 
       expect(response).to have_http_status(:success)
       expect(response.body).to include("Coverage by data type")
@@ -127,7 +127,7 @@ RSpec.describe "Project retention policies", type: :request do
       archive_key = setup_archive_center_state(project)
       sign_in users(:one)
 
-      get settings_project_path(project, section: "data", archive_path: "catalog")
+      get settings_data_project_path(project, archive_path: "catalog")
 
       expect(response).to have_http_status(:success)
       expect(response.body).to include("Archive catalog")
@@ -175,14 +175,14 @@ RSpec.describe "Project retention policies", type: :request do
       expect(response.body).to include(event.message)
       expect(response.body).to include("GET /checkout")
       expect(response.body).to include("Archive settings")
-      expect(response.body).to include(settings_project_path(project, section: "data"))
+      expect(response.body).to include(settings_data_project_path(project))
     end
 
     it "redirects the former settings search path to Archive search" do
       project = projects(:one)
       sign_in users(:one)
 
-      get settings_project_path(project, section: "data", archive_path: "search_archives")
+      get settings_data_project_path(project, archive_path: "search_archives")
 
       expect(response).to redirect_to(archives_project_path(project))
     end
@@ -214,7 +214,7 @@ RSpec.describe "Project retention policies", type: :request do
         }
       }
 
-      expect(response).to redirect_to(settings_project_path(project, section: "data"))
+      expect(response).to redirect_to(settings_data_project_path(project))
       policy = ProjectRetentionPolicy.find_by!(project: project)
       expect(policy.hot_retention_days).to eq(60)
       expect(policy.trace_retention_days).to eq(90)
@@ -252,7 +252,7 @@ RSpec.describe "Project retention policies", type: :request do
         }
       }
 
-      expect(response).to redirect_to(settings_project_path(projects(:one), section: "data"))
+      expect(response).to redirect_to(settings_data_project_path(projects(:one)))
     end
 
     it "does not allow viewers to update retention settings" do

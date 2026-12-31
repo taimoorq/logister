@@ -1,0 +1,51 @@
+<% content_for :title, "Invite a person · #{@project.name}" %>
+<% sign_up_url = new_user_registration_url if @sign_up_available %>
+
+<%= settings_task_step(
+      title: "Invite someone to #{@project.name}",
+      lead: "They need a confirmed account on this Logister before you can add them.",
+      aside: [
+        [ "No account yet?", @sign_up_available ? "Send them the sign-up link. Once they confirm their email, come back and add them." : "New accounts are closed on this Logister. Ask one of its admins to let them in, then come back and add them." ],
+        [ "Who should be an admin?", "People who rotate keys or manage access. Everyone else is fine as a member." ]
+      ]) do %>
+  <% case @refusal %>
+  <% when :not_shared %>
+    <%= settings_banner("#{@project.name} wasn’t shared with that address",
+                        "Nothing changed. Check the spelling, and make sure they have signed up and confirmed their email.",
+                        tone: :danger, focus: true) do %>
+      <%= settings_copy_button(sign_up_url, label: "Copy the sign-up link") if sign_up_url %>
+    <% end %>
+  <% when :already_member %>
+    <%= settings_banner("#{@email} already has access to #{@project.name}",
+                        "Nothing changed. Choose their role on the People page instead.", tone: :info, focus: true) do %>
+      <%= link_to "Go to People", settings_people_project_path(@project), class: "st-btn st-btn-sm st-btn-secondary" %>
+    <% end %>
+  <% when :owner %>
+    <%= settings_banner(@email.to_s.strip.casecmp?(current_user.email) ? "You already own #{@project.name}" : "#{@email} already owns #{@project.name}",
+                        "Nothing changed. The owner can do everything here without being invited.", tone: :info, focus: true) %>
+  <% end %>
+
+  <%= form_with url: project_project_memberships_path(@project), scope: :project_membership,
+                class: "st-form", data: settings_draft_data(dirty: @refusal.present?) do |form| %>
+    <div class="st-field st-field-narrow">
+      <%= form.label :email, "Email address", class: "st-label" %>
+      <%= form.email_field :email, value: @email, required: true, class: "st-input", autocomplete: "off",
+                           placeholder: "name@example.com", aria: { invalid: (true if @refusal == :not_shared) } %>
+    </div>
+
+    <fieldset class="st-options">
+      <legend class="st-label">What can they do?</legend>
+      <% [ [ "viewer", "Member", "View everything and triage issues." ],
+           [ "admin", "Admin", "Also manage API keys, people, connections and data settings." ] ].each do |role, name, text| %>
+        <label class="st-option">
+          <%= form.radio_button :role, role, checked: @role == role %>
+          <span class="st-option-text"><strong><%= name %></strong><span class="st-help"><%= text %></span></span>
+        </label>
+      <% end %>
+    </fieldset>
+
+    <%= settings_leave_dialog(title: "Leave without inviting anyone?", text: "Nobody has been given access yet.",
+                              confirm: "Leave", cancel: "Stay here") %>
+    <%= settings_task_footer(primary: "Give them access", cancel: [ "Cancel", settings_people_project_path(@project) ]) %>
+  <% end %>
+<% end %>

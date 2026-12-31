@@ -7,6 +7,7 @@ import DialogController from "controllers/dialog_controller"
 import DisclosureController from "controllers/disclosure_controller"
 import DashboardExplorerController from "controllers/dashboard_explorer_controller"
 import DraftController from "controllers/draft_controller"
+import DraftFirstController from "controllers/draft_first_controller"
 import EmailChangeController from "controllers/email_change_controller"
 import ErrorExportController from "controllers/error_export_controller"
 import EnvironmentSelectController from "controllers/environment_select_controller"
@@ -26,6 +27,7 @@ import RetentionArchiveController from "controllers/retention_archive_controller
 import ScreenshotsSliderController from "controllers/screenshots_slider_controller"
 import StacktraceController from "controllers/stacktrace_controller"
 import TabsController from "controllers/tabs_controller"
+import UnlockController from "controllers/unlock_controller"
 
 application.register("autosave", AutosaveController)
 application.register("copy", CopyController)
@@ -35,6 +37,7 @@ application.register("dialog", DialogController)
 application.register("disclosure", DisclosureController)
 application.register("dashboard-explorer", DashboardExplorerController)
 application.register("draft", DraftController)
+application.register("draft-first", DraftFirstController)
 application.register("email-change", EmailChangeController)
 application.register("error-export", ErrorExportController)
 application.register("environment-select", EnvironmentSelectController)
@@ -54,3 +57,4 @@ application.register("retention-archive", RetentionArchiveController)
 application.register("screenshots-slider", ScreenshotsSliderController)
 application.register("stacktrace", StacktraceController)
 application.register("tabs", TabsController)
+application.register("unlock", UnlockController)

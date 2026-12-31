@@ -104,18 +104,19 @@ RSpec.describe "Settings pieces in a browser", type: :system do
     end
 
     it "leaves a form that only has turbo_confirm to the browser's own confirm" do
-      project = create(:project, user: users(:one), name: "Kept as it was")
-      sign_in_with_completed_tours(users(:one), "project-settings")
-      visit settings_project_path(project, section: "danger")
+      project = create(:project, user: users(:one))
+      key = create(:api_key, project: project, user: users(:one))
+      sign_in_with_completed_tours(users(:one), "project-setup")
+      visit setup_step_project_path(project, group: "receive_data", step: "api_key")
 
-      message = dismiss_confirm { click_button "Archive project" }
-      expect(message).to start_with("Archive this project?")
-      expect(page).to have_button("Archive project")
-      expect(project.reload).not_to be_archived
+      message = dismiss_confirm { click_button "Revoke" }
+      expect(message).to start_with("Revoke this API key?")
+      expect(key.reload).to be_active
 
-      accept_confirm { click_button "Archive project" }
-      expect(page).to have_text("Project Kept as it was was archived.")
-      expect(project.reload).to be_archived
+      accept_confirm { click_button "Revoke" }
+      expect(page).to have_text("API key revoked.")
+      expect(page).to have_current_path(setup_step_project_path(project, group: "receive_data", step: "api_key"))
+      expect(key.reload).not_to be_active
     end
   end
 
@@ -169,6 +170,23 @@ RSpec.describe "Settings pieces in a browser", type: :system do
       click_button "Leave without saving"
       expect(page).to have_current_path(dev_settings_kit_task_path("name"))
       expect(severe_console_messages).to be_empty
+    end
+
+    it "leaves focus in a field that was reached before the browser reported the close" do
+      visit dev_settings_kit_page_path
+      fill_in "Name", with: "Harbor API v2"
+      within("nav.st-nav") { click_link "API keys" }
+      expect(page).to have_css("dialog#settings_leave_dialog[open]")
+
+      focused = page.evaluate_async_script(<<~JS)
+        const done = arguments[arguments.length - 1]
+        const dialog = document.querySelector("#settings_leave_dialog")
+        dialog.addEventListener("close", () => requestAnimationFrame(() => done(document.activeElement.id)), { once: true })
+        dialog.close("cancel")
+        document.querySelector("#draft_name").focus()
+      JS
+
+      expect(focused).to eq("draft_name")
     end
 
     it "does not ask when nothing changed, or when the draft is being saved" do

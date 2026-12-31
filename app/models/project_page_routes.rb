@@ -13,7 +13,7 @@ class ProjectPageRoutes
     deployments: :deployments_project_path,
     archives: :archives_project_path,
     connections: :connections_project_path,
-    project_links: :project_project_links_path,
+    project_links: :settings_links_project_path,
     settings: :settings_project_path,
     setup: :setup_project_path
   }.freeze

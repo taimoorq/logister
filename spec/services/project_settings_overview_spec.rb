@@ -49,11 +49,6 @@ RSpec.describe ProjectSettingsOverview do
       end
     end
 
-    it "gates every page by a section ProjectSettingsNavigation knows" do
-      expect(described_class::PAGES.map { |page| page.fetch(:section) }.uniq - ProjectSettingsNavigation::SECTIONS.keys)
-        .to be_empty
-    end
-
     it "reports the roles the gates come from" do
       expect(overview(member)).to have_attributes(owner?: false, manager?: false, instance_admin?: false)
       expect(overview(project_admin)).to have_attributes(owner?: false, manager?: true, instance_admin?: false)
@@ -419,7 +414,7 @@ RSpec.describe ProjectSettingsOverview do
     end
 
     it "only ever opens a settings page, never Setup" do
-      pages = described_class::PAGES.map { |page| page.fetch(:key) }
+      pages = ProjectSettingsNavigation::PAGES.map { |page| page.fetch(:key) }
       projects = [ project, create(:project, :ios, user: owner), create(:project, :android, user: owner) ]
 
       steps = projects.flat_map do |candidate|

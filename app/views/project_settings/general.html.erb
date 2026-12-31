@@ -1,0 +1,52 @@
+<% owner = settings_navigation.owner? %>
+<% draft = @draft || @project %>
+<% refused = draft.errors.any? %>
+
+<%= project_settings_page(:general, title: "General", lead: "The name people see across Logister, and a note on what the project covers.") do %>
+  <% if refused %>
+    <%= settings_banner("Nothing was saved", "#{draft.errors.full_messages.to_sentence}. Fix it below, then save again.",
+                        tone: :danger, focus: true) %>
+  <% end %>
+
+  <% if owner %>
+    <%= form_with model: draft, url: project_path(@project), method: :patch,
+                  class: "st-form", data: settings_draft_data(dirty: refused) do |form| %>
+      <%= settings_draft_bar(discard_path: settings_general_project_path(@project), dirty: refused) %>
+
+      <div class="st-card">
+        <div class="st-field">
+          <%= form.label :name, "Name", class: "st-label" %>
+          <%= form.text_field :name, class: "st-input", autocomplete: "off",
+                              aria: { invalid: (true if draft.errors[:name].any?) } %>
+        </div>
+        <div class="st-field">
+          <%= form.label :description, "Description", class: "st-label" %>
+          <%= form.text_area :description, rows: 3, class: "st-textarea", aria: { describedby: "project_description_help" } %>
+          <span class="st-help" id="project_description_help">For the people on this project. It shows on this page only.</span>
+        </div>
+      </div>
+
+      <%= settings_leave_dialog %>
+    <% end %>
+  <% end %>
+
+  <%= settings_group("About this project", note: ("Only the owner can rename, archive or delete it." unless owner)) do %>
+    <% unless owner %>
+      <%= settings_row("Name", value: @project.name) %>
+      <%= settings_row("Description", value: @project.description.presence || "None") %>
+    <% end %>
+    <%= settings_row("Project type", sub: "Set when the project was created. To use a different integration, create a new project.",
+                     value: @project.integration_label) %>
+    <%= settings_row("Slug", value: @project.slug, mono: true) do %>
+      <%= settings_copy_button(@project.slug, what: "the slug") %>
+    <% end %>
+    <%= settings_row("Owner", value: @owner.email) %>
+    <%= settings_row("Created", value: settings_date(@project.created_at)) %>
+  <% end %>
+
+  <% if owner %>
+    <%= tag.div data: product_tour_step_data("project-settings", :lifecycle) do %>
+      <%= render "project_settings/archive_or_delete" %>
+    <% end %>
+  <% end %>
+<% end %>

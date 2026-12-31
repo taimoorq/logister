@@ -16,11 +16,22 @@ RSpec.describe "Catalog update path validation" do
   let(:steps) { workflow.fetch("jobs").fetch("reconcile").fetch("steps") }
   let(:validation_script) { steps.find { |step| step["name"] == "Validate catalog update paths" }.fetch("run") }
 
-  def validate_changes(paths)
+  # Paths are changed from "before" to "after"; records are release-impact records, by id,
+  # whose content changes in the same way as a refreshed hash.
+  def validate_changes(paths, records: {})
     Dir.mktmpdir("catalog-update-paths-") do |directory|
       system("git", "init", "--quiet", directory, exception: true)
       FileUtils.mkdir_p(File.join(directory, "config/release-sets"))
       File.write(File.join(directory, "config/release-sets/v4.1.0.yml"), YAML.dump("impact_records" => [ "current-release" ]))
+      File.write(File.join(directory, "VERSION"), "4.1.0\n")
+      FileUtils.mkdir_p(File.join(directory, "config/release-impact"))
+      write_records = lambda do |hash|
+        records.each do |id, record|
+          content = record.merge("contract_sha256" => record.fetch("contracts").to_h { |contract| [ contract, hash ] })
+          File.write(File.join(directory, "config/release-impact/#{id}.yml"), YAML.dump(content))
+        end
+      end
+      write_records.call("before")
       paths.each do |path|
         file = File.join(directory, path)
         FileUtils.mkdir_p(File.dirname(file))
@@ -28,6 +39,7 @@ RSpec.describe "Catalog update path validation" do
       end
       system("git", "-C", directory, "add", ".", exception: true)
       paths.each { |path| File.write(File.join(directory, path), "after\n") }
+      write_records.call("after")
 
       Open3.capture3({ "RELEASE_SET_PATH" => "config/release-sets/v4.1.0.yml" }, "bash", "-c", validation_script, chdir: directory)
     end
@@ -52,6 +64,25 @@ RSpec.describe "Catalog update path validation" do
 
       expect(status).not_to be_success
       expect(stderr).to include("Catalog sync attempted to modify unsupported files:", path)
+    end
+  end
+
+  it "accepts a refreshed discovery record that was added at this version after the release" do
+    records = { "merged-after-release" => { "release_version" => "4.1.0", "contracts" => [ "integration_discovery" ] } }
+    stdout, stderr, status = validate_changes([ "docs/mobile-add-ons.md" ], records: records)
+
+    expect(status).to be_success, "#{stdout}\n#{stderr}"
+  end
+
+  {
+    "of an earlier version" => { "release_version" => "4.0.0", "contracts" => [ "integration_discovery" ] },
+    "of another contract" => { "release_version" => "4.1.0", "contracts" => [ "cli_api" ] }
+  }.each do |kind, record|
+    it "rejects a changed record #{kind}" do
+      _stdout, stderr, status = validate_changes([ "docs/mobile-add-ons.md" ], records: { "other-record" => record })
+
+      expect(status).not_to be_success
+      expect(stderr).to include("Catalog sync attempted to modify unsupported files:", "config/release-impact/other-record.yml")
     end
   end
 
@@ -220,7 +251,8 @@ RSpec.describe "Catalog update path validation" do
       expect(stdout).to include("Catalog publication:")
     end
 
-    it "checks every record, so a publication cannot leave a current contract hash stale" do
+    # A decision recorded at the current version by a change that is not released yet.
+    def add_discovery_record
       consumers = discovery.fetch("consumers").to_h do |id|
         [ id, { "bump" => "none", "reason" => "Fixture decision for the catalog publication examples." } ]
       end
@@ -235,6 +267,24 @@ RSpec.describe "Catalog update path validation" do
         "contract_sha256" => { "integration_discovery" => digest },
         "consumers" => consumers
       ))
+    end
+
+    it "keeps a record added since the release current when a mobile version changes" do
+      add_discovery_record
+      run!("git", "init", "--quiet")
+      base = commit("Base")
+      publish_catalog(addons: %w[logister-android])
+      head = commit("Publish verified ecosystem catalog")
+
+      expect(changed_paths(base, head)).to include("config/release-impact/fixture-discovery-record.yml")
+      stdout, stderr, status = release_impact("pull_request", base: base, head: head)
+
+      expect(status).to be_success, "#{stdout}\n#{stderr}"
+      expect(stdout).to include("Catalog publication:")
+    end
+
+    it "checks every record, so a publication cannot leave a current contract hash stale" do
+      add_discovery_record
       run!("git", "init", "--quiet")
       base = commit("Base")
       publish_catalog(addons: %w[logister-android], refresh_evidence: false)

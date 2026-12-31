@@ -181,7 +181,7 @@ RSpec.describe ProjectPageContext do
     it "gives connected projects and correlations a section instead of leaving no tab active" do
       project = create(:project, :ruby)
 
-      links = context_for(project, path: routes.project_project_links_path(project))
+      links = context_for(project, path: routes.settings_links_project_path(project))
       expect(links.page.key).to eq(:project_links)
       expect(links.navigation.current_tab.key).to eq(:settings)
 

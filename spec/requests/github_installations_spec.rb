@@ -21,7 +21,7 @@ RSpec.describe "GitHub installations", type: :request do
       post project_github_installation_sync_path(project, installation)
 
       expect(Github::InstallationSync).to have_received(:resync).with(installation: installation)
-      expect(response).to redirect_to(settings_project_path(project, section: "integrations", anchor: "source-repositories"))
+      expect(response).to redirect_to(settings_source_project_path(project, anchor: "source-repositories"))
       expect(flash[:notice]).to include("Found 2 repositories")
       expect(project.source_repositories).to be_empty
     end
@@ -37,7 +37,7 @@ RSpec.describe "GitHub installations", type: :request do
 
       post project_github_installation_sync_path(project, installation)
 
-      expect(response).to redirect_to(settings_project_path(project, section: "integrations", anchor: "source-repositories"))
+      expect(response).to redirect_to(settings_source_project_path(project, anchor: "source-repositories"))
       expect(Github::InstallationSync).to have_received(:resync).with(installation: installation)
     end
 
@@ -62,7 +62,7 @@ RSpec.describe "GitHub installations", type: :request do
 
       post project_github_installation_sync_path(project, installation)
 
-      expect(response).to redirect_to(settings_project_path(project, section: "integrations", anchor: "source-repositories"))
+      expect(response).to redirect_to(settings_source_project_path(project, anchor: "source-repositories"))
       expect(flash[:alert]).to eq("GitHub repositories could not be synced.")
     end
   end
@@ -79,7 +79,7 @@ RSpec.describe "GitHub installations", type: :request do
         }
       }.to change(ProjectGithubInstallation, :count).by(1)
 
-      expect(response).to redirect_to(settings_project_path(project, section: "integrations", anchor: "source-repositories"))
+      expect(response).to redirect_to(settings_source_project_path(project, anchor: "source-repositories"))
       expect(project.github_installations.reload).to include(installation)
     end
 
@@ -125,7 +125,7 @@ RSpec.describe "GitHub installations", type: :request do
         github_installation: { uuid: installation.uuid }
       }
 
-      expect(response).to redirect_to(settings_project_path(project, section: "integrations", anchor: "source-repositories"))
+      expect(response).to redirect_to(settings_source_project_path(project, anchor: "source-repositories"))
       expect(project.github_installations.reload).to include(installation)
     end
 

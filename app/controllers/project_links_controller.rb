@@ -1,7 +1,8 @@
 class ProjectLinksController < ApplicationController
-  include SetupWizardReturn
-  include ProjectSettingsContext
   include ProjectScope
+  include SetupWizardReturn
+  include ProjectSettingsPages
+
   before_action :authenticate_user!
   before_action :set_managed_project
 
@@ -9,40 +10,35 @@ class ProjectLinksController < ApplicationController
     @connection = build_connection
     @connection.peer # Reject inaccessible or stale project choices before rendering.
     load_links
-    load_settings_navigation
+  end
+
+  # The page's address before the project settings had one address per page.
+  def moved
+    redirect_to settings_path_with_query(:links), status: :moved_permanently
   end
 
   def create
     @connection = build_connection
     if @connection.save
-      redirect_to (setup_return_path || project_project_links_path(@project, direction: @connection.direction)), status: :see_other,
+      redirect_to (setup_return_path || settings_links_project_path(@project, direction: @connection.direction)), status: :see_other,
         notice: "#{@connection.source.name} is now linked to #{@connection.target.name}."
     else
       load_links
-      load_settings_navigation
       render :index, status: :unprocessable_content
     end
   end
 
   def update
     @project.update!(cross_project_correlations_enabled: ActiveModel::Type::Boolean.new.cast(params[:enabled]))
-    redirect_to project_project_links_path(@project), notice: "Related request setting updated."
+    redirect_to settings_links_project_path(@project), notice: "Related request setting updated."
   end
 
   def destroy
     ProjectLink.touching(@project).find_by!(uuid: params[:uuid]).disconnect!(actor: current_user)
-    redirect_to project_project_links_path(@project), notice: "Project disconnected."
+    redirect_to settings_links_project_path(@project), notice: "Project disconnected."
   end
 
   private
-
-  # Connections sits in the settings navigation, so the page shows it.
-  def load_settings_navigation
-    @settings_section = "connections"
-    navigation = ProjectSettingsNavigation.new(project: @project, user: current_user, app_admin: admin_user?, requested_section: "connections")
-    @settings_sections = navigation.sections
-  end
-
 
   def build_connection
     attributes = params.permit(:direction, :peer_project_uuid, :source_environment, :target_environment,

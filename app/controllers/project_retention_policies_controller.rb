@@ -1,6 +1,6 @@
 class ProjectRetentionPoliciesController < ApplicationController
   include ProjectScope
-  include ProjectSettingsContext
+  include ProjectSettingsPages
 
   before_action :authenticate_user!
   before_action :set_managed_project
@@ -9,11 +9,9 @@ class ProjectRetentionPoliciesController < ApplicationController
     @retention_policy = ProjectRetentionPolicy.for(project: @project)
 
     if @retention_policy.update(retention_policy_params)
-      redirect_to settings_project_path(@project, section: "data"), notice: "Data retention policy updated."
+      redirect_to settings_data_project_path(@project), notice: "Data retention policy updated."
     else
-      @settings_section = "data"
-      load_project_settings_context
-      render "projects/settings", status: :unprocessable_content
+      render_settings_page(:data, status: :unprocessable_content)
     end
   end
 

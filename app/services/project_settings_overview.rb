@@ -4,46 +4,15 @@
 # state, at most one next step, and every settings page the person may open
 # with its current value in words.
 #
-# Pages are gated by the sections ProjectSettingsNavigation already allows, so
-# a member, a project admin, the owner and an instance admin each get the rows
-# they could reach before. The next step only ever names a settings page,
-# never Setup, which keeps its own checklist.
+# ProjectSettingsNavigation decides which pages the person may open, so a
+# member, a project admin, the owner and an instance admin each get the rows
+# they can reach. The next step only ever names a settings page, never Setup,
+# which keeps its own checklist.
 #
 # Each reader loads only what it needs, with a fixed number of small queries.
 class ProjectSettingsOverview
   # A project that accepted data this recently is "live and receiving data".
   RECEIVING_WINDOW = 24.hours
-
-  GROUPS = {
-    project: "Project",
-    connected: "Connected to",
-    data: "Data",
-    personal: "Only you",
-    admins: "Logister admins"
-  }.freeze
-
-  # In display order. `section` is the ProjectSettingsNavigation section that
-  # gates the page today.
-  PAGES = [
-    { key: :general, group: :project, title: "General", section: "general" },
-    { key: :people, group: :project, title: "People", section: "team" },
-    { key: :keys, group: :project, title: "API keys", section: "team" },
-    { key: :source, group: :connected, title: "Source code", section: "integrations" },
-    { key: :store, group: :connected, title: nil, section: "integrations" },
-    { key: :links, group: :connected, title: "Linked projects", section: "connections" },
-    { key: :data, group: :data, title: "Storage & retention", section: "data" },
-    { key: :notifications, group: :personal, title: "My notifications", section: "notifications" },
-    { key: :limits, group: :admins, title: "Rate limits", section: "admin" }
-  ].freeze
-
-  # The store or host page a project type gets. `recommended` marks the ones
-  # worth a next step; the Cloudflare Pages connection only stores identifiers
-  # for an importer that does not run yet.
-  STORES = {
-    "ios" => { title: "App Store", provider: :app_store_connect, recommended: true },
-    "android" => { title: "Google Play", provider: :google_play, recommended: true },
-    "cloudflare_pages" => { title: "Cloudflare Pages", provider: :cloudflare_pages, recommended: false }
-  }.freeze
 
   # `key` is the page: :general, :people, :keys, :source, :store, :links,
   # :data, :notifications or :limits. `value` is the short current value
@@ -65,12 +34,15 @@ class ProjectSettingsOverview
   # `remaining` and `total` count the recommended steps, this one included.
   NextStep = Data.define(:key, :title, :reason, :short_reason, :action_label, :page, :task, :remaining, :total)
 
-  attr_reader :project, :user, :now
+  attr_reader :project, :user, :now, :navigation
 
-  def initialize(project:, user:, app_admin: false, now: Time.current)
+  delegate :owner?, :manager?, :instance_admin?, to: :navigation
+
+  # Pass the navigation the page already built to share its role check.
+  def initialize(project:, user:, app_admin: false, navigation: nil, now: Time.current)
     @project = project
     @user = user
-    @app_admin = app_admin
+    @navigation = navigation || ProjectSettingsNavigation.new(project: project, user: user, app_admin: app_admin)
     @now = now
   end
 
@@ -125,7 +97,7 @@ class ProjectSettingsOverview
 
   # Every page the person may open, in display order.
   def rows
-    @rows ||= visible_pages.filter_map { |page| build_row(page) }
+    @rows ||= navigation.pages.map { |page| build_row(page) }
   end
 
   def row(key)
@@ -135,7 +107,7 @@ class ProjectSettingsOverview
   # The rows under their headings, without empty groups.
   def groups
     rows.group_by(&:group).map do |key, group_rows|
-      Group.new(key: key, title: GROUPS.fetch(key), rows: group_rows)
+      Group.new(key: key, title: ProjectSettingsNavigation::GROUPS.fetch(key), rows: group_rows)
     end
   end
 
@@ -143,38 +115,11 @@ class ProjectSettingsOverview
     rows.map(&:key)
   end
 
-  def owner?
-    legacy_sections.include?("danger")
-  end
-
-  def manager?
-    legacy_sections.include?("team")
-  end
-
-  def instance_admin?
-    legacy_sections.include?("admin")
-  end
-
   private
 
-  def legacy_sections
-    @legacy_sections ||= ProjectSettingsNavigation.new(project: project, user: user, app_admin: @app_admin).sections.keys
-  end
-
-  def visible_pages
-    PAGES.select { |page| legacy_sections.include?(page.fetch(:section)) }
-  end
-
   def build_row(page)
-    key = page.fetch(:key)
-    title = page.fetch(:title)
-    if key == :store
-      return unless store
-
-      title = store.fetch(:title)
-    end
-    value, detail = send(:"#{key}_value")
-    Row.new(key: key, group: page.fetch(:group), title: title, value: value, detail: detail)
+    value, detail = send(:"#{page.key}_value")
+    Row.new(key: page.key, group: page.group, title: page.title, value: value, detail: detail)
   end
 
   # Row values. Each returns [value, detail].
@@ -350,7 +295,7 @@ class ProjectSettingsOverview
   end
 
   def store
-    STORES[project.integration_kind]
+    navigation.store
   end
 
   def store_setting

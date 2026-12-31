@@ -44,7 +44,7 @@ module Github
     def setup_redirect_path(project)
       return projects_path unless project
 
-      settings_project_path(project, section: "integrations", anchor: "source-repositories")
+      settings_source_project_path(project, anchor: "source-repositories")
     end
 
     def link_installation_to_project(project, installation)
