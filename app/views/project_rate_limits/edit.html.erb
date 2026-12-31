@@ -1,0 +1,32 @@
+<% content_for :title, "#{@task_frame.title} · #{@project.name}" %>
+<% invalid = @project.errors.any? %>
+<% fields = [
+     [ :public_api_rate_limit_requests_override, "Accepted requests", @limits.default_requests, "For each key and endpoint, in one period. The default is #{number_with_delimiter(@limits.default_requests)}.", Project::MIN_PUBLIC_API_RATE_LIMIT_REQUESTS, Project::MAX_PUBLIC_API_RATE_LIMIT_REQUESTS ],
+     [ :public_api_rate_limit_period_seconds_override, "Period in seconds", @limits.default_period_seconds, "60 is a minute and 3,600 an hour. The default is #{number_with_delimiter(@limits.default_period_seconds)}.", Project::MIN_PUBLIC_API_RATE_LIMIT_PERIOD_SECONDS, Project::MAX_PUBLIC_API_RATE_LIMIT_PERIOD_SECONDS ],
+     [ :public_api_auth_failure_rate_limit_requests_override, "Failed sign-ins", @limits.default_failed_sign_ins, "For each address that tries one of this project’s keys and is refused. The default is #{number_with_delimiter(@limits.default_failed_sign_ins)}.", Project::MIN_PUBLIC_API_RATE_LIMIT_REQUESTS, Project::MAX_PUBLIC_API_RATE_LIMIT_REQUESTS ]
+   ] %>
+
+<%= settings_task_step(title: "How much may #{@project.name} send?", lead: "Leave a field empty to follow the instance default.",
+      aside: [
+        [ "Over the limit", "Requests are refused until the period is over. Apps with a Logister SDK may lose events while that lasts." ],
+        [ "Who can change this?", "Only the admins of this Logister. The change is listed under Instance settings." ]
+      ]) do %>
+  <% if invalid %>
+    <%= settings_banner("The limit wasn’t saved", "#{@project.errors.map { |error| "#{fields.assoc(error.attribute)&.second || error.attribute.to_s.humanize} #{error.message}" }.to_sentence}. Fix that, then save again.", tone: :danger, focus: true) %>
+  <% end %>
+
+  <%= form_with url: project_rate_limit_path(@project), method: :patch, class: "st-form", data: settings_draft_data(dirty: invalid) do %>
+    <% fields.each do |name, label, default, help, min, max| %>
+      <div class="st-field st-field-narrow">
+        <%= label_tag "limit_#{name}", label, class: "st-label" %>
+        <%= number_field_tag "project[#{name}]", @project.public_send(:"#{name}_before_type_cast") || @project.public_send(name), id: "limit_#{name}", class: "st-input", min: min, max: max, step: 1,
+                             placeholder: number_with_delimiter(default), inputmode: "numeric",
+                             aria: { describedby: "limit_#{name}_help", invalid: (true if @project.errors[name].any?) } %>
+        <span class="st-help" id="<%= "limit_#{name}_help" %>"><%= help %></span>
+      </div>
+    <% end %>
+
+    <%= settings_leave_dialog(title: "Leave without saving?", text: "The limit of #{@project.name} has not changed.", confirm: "Leave", cancel: "Stay here") %>
+    <%= settings_task_footer(primary: "Save limit", cancel: [ "Cancel", settings_limits_project_path(@project) ]) %>
+  <% end %>
+<% end %>

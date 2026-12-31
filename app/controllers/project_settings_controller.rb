@@ -20,6 +20,12 @@ class ProjectSettingsController < ApplicationController
   def people = render_settings_page(:people)
   def keys = render_settings_page(:keys)
   def source = render_settings_page(:source)
+
+  def source_access
+    require_settings_page!(:source)
+    load_project_settings_context(include: :source)
+  end
+
   def store = render_settings_page(:store)
   def notifications = render_settings_page(:notifications)
   def limits = render_settings_page(:limits)
@@ -27,7 +33,23 @@ class ProjectSettingsController < ApplicationController
   def data
     return redirect_to(archives_project_path(@project, legacy_archive_search_params)) if legacy_archive_search?
 
+    # Coverage and the archive runs used to be tabs of this address.
+    case params[:archive_path]
+    when "coverage" then return redirect_to(settings_data_coverage_project_path(@project)) if settings_navigation.page?(:data)
+    when "catalog" then return redirect_to(settings_data_archives_project_path(@project, **archive_run_filters)) if settings_navigation.page?(:data)
+    end
+
     render_settings_page(:data)
+  end
+
+  def data_coverage
+    require_settings_page!(:data)
+    load_project_settings_context(include: :data)
+  end
+
+  def data_archives
+    require_settings_page!(:data)
+    load_project_settings_context(include: :archive_runs)
   end
 
   private
@@ -35,6 +57,10 @@ class ProjectSettingsController < ApplicationController
   # Every settings page used to be ?section= of this one address.
   def legacy_section_location
     settings_path_with_query(settings_navigation.page_for_section(params[:section]), except: "section")
+  end
+
+  def archive_run_filters
+    params.permit(:archive_scope, :archive_status, :archive_object_archive_id, :archive_object_page).to_h.symbolize_keys
   end
 
   # Archive search left settings for Explore › Archives.

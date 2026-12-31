@@ -1,0 +1,7 @@
+<%# locals: (overview:) %>
+<% available = overview.policy.archive_enabled? %>
+<%= settings_row("Remove data only after it is archived", id: "archive_before_delete",
+                 sub: available ? "If an export fails, the data stays until one succeeds" : "Turn on “Archive old data” first") do %>
+  <%= settings_switch(url: project_retention_policy_path(overview.project), name: "project_retention_policy[archive_before_delete]",
+                      checked: overview.policy.archive_before_delete?, row: "archive_before_delete", disabled: !available) %>
+<% end %>

@@ -1,0 +1,15 @@
+<%# locals: (repository:, prefix:, id:) %>
+<% fields = [
+     [ :default_branch, "Branch", "main", "Used when an event doesn’t name its commit." ],
+     [ :runtime_root, "Runtime prefix", "/app", "The start of a stack frame’s path that isn’t in the repository." ],
+     [ :source_root, "Source root", "packages/api", "The folder in the repository that holds the code. Empty means the top." ]
+   ] %>
+<% fields.each do |name, label, placeholder, help| %>
+  <div class="st-field st-field-narrow">
+    <%= label_tag "#{id}_#{name}", label, class: "st-label" %>
+    <%= text_field_tag "#{prefix}[#{name}]", repository.public_send(name), id: "#{id}_#{name}", class: "st-input",
+                       placeholder: placeholder, autocomplete: "off", autocapitalize: "off", spellcheck: false,
+                       aria: { describedby: "#{id}_#{name}_help", invalid: (true if repository.errors[name].any?) } %>
+    <span class="st-help" id="<%= "#{id}_#{name}_help" %>"><%= help %></span>
+  </div>
+<% end %>

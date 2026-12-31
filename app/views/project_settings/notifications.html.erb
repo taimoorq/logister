@@ -1,4 +1,56 @@
-<%= project_settings_page(:notifications, title: "My notifications",
-                          lead: "What #{@project.name} emails you about. These choices are yours alone.") do %>
-  <%= render "projects/settings_notifications", tour_group: "project-settings" %>
+<% preference = @notification_preference %>
+<% rule_path = ->(key) { settings_notifications_rule_project_path(@project, key) } %>
+<% control = ->(attribute) do
+     settings_switch(url: project_notification_preference_path(@project), name: "project_notification_preference[#{attribute}]",
+                     checked: preference.public_send(attribute), row: ProjectNotificationsHelper::SAVE_AT_ONCE.fetch(attribute.to_s))
+   end %>
+<% with_rule = ->(key, label) do
+     safe_join([ notification_rule_words(key, preference), " · ", link_to("Change", rule_path.(key), class: "settings-inline-link", aria: { label: label }) ])
+   end %>
+<% row_id = ->(attribute) { ProjectNotificationsHelper::SAVE_AT_ONCE.fetch(attribute) } %>
+
+<%= project_settings_page(:notifications, title: "My notifications", badge: settings_pill("Only you"),
+                          lead: tag.span(notification_sentence(preference), id: "notification_sentence")) do %>
+  <%= project_setup_prompt(@project, steps: %i[alerts]) %>
+
+  <%= tag.div data: product_tour_step_data("project-settings", :email_notifications) do %>
+    <%= settings_group("Errors", id: "error-triage-alerts", note: "Sent only for issues that match your rules under “Which issues”.") do %>
+      <%= settings_row("New error", id: row_id.("first_occurrence_enabled"), sub: "The first time an error is seen") { control.(:first_occurrence_enabled) } %>
+      <%= settings_row("Reopened error", id: row_id.("regression_enabled"), sub: "A resolved or ignored error comes back") { control.(:regression_enabled) } %>
+      <%= settings_row("Milestones", id: row_id.("milestone_alerts_enabled"), sub: "An error reaches 10, 100, 1,000 and then every 1,000 events") { control.(:milestone_alerts_enabled) } %>
+      <%= settings_row("Noisy error", id: row_id.("frequent_error_enabled"), sub: with_rule.("noisy-error", "Change when one error is noisy")) { control.(:frequent_error_enabled) } %>
+    <% end %>
+  <% end %>
+
+  <%= settings_group("Project health") do %>
+    <%= settings_row("Error spike", id: row_id.("project_spike_enabled"), sub: with_rule.("error-spike", "Change what counts as an error spike")) { control.(:project_spike_enabled) } %>
+    <%= settings_row("Slow requests", id: row_id.("performance_alerts_enabled"), sub: with_rule.("slow-requests", "Change how slow is slow")) { control.(:performance_alerts_enabled) } %>
+    <%= settings_row("Missed check-ins", id: row_id.("monitor_alerts_enabled"), sub: "A scheduled job didn’t report in, or reports again") { control.(:monitor_alerts_enabled) } %>
+    <% if mobile_project?(@project) %>
+      <%= settings_row("Mobile data", id: row_id.("mobile_health_notifications_enabled"), sub: "Data stops arriving, or a build’s mapping or symbols are missing") { control.(:mobile_health_notifications_enabled) } %>
+    <% end %>
+  <% end %>
+
+  <%= settings_group("Assigned work") do %>
+    <%= settings_row("Email me about", id: row_id.("workflow_mode"), sub: "When an issue is assigned or its status changes") do %>
+      <%= settings_choice(url: project_notification_preference_path(@project), name: "project_notification_preference[workflow_mode]",
+                          options: ProjectNotificationsHelper::WORKFLOW_OPTIONS, selected: preference.workflow_mode, row: row_id.("workflow_mode")) %>
+    <% end %>
+  <% end %>
+
+  <%= settings_group("Which issues") do %>
+    <%= settings_row("Only when it matches", sub: "For errors and assigned work", value: notification_rule_words("matches", preference), href: rule_path.("matches")) %>
+  <% end %>
+
+  <%= settings_group("Summary and quiet time") do %>
+    <%= settings_row("Summary email", value: notification_rule_words("summary", preference), href: rule_path.("summary")) %>
+    <%= settings_row("Quiet hours", id: row_id.("quiet_hours_enabled"), sub: with_rule.("quiet-hours", "Change your quiet hours")) { control.(:quiet_hours_enabled) } %>
+    <%= settings_row("At most", value: notification_rule_words("limit", preference), href: rule_path.("limit")) %>
+  <% end %>
+
+  <%= settings_group("Project operations", note: "These choices are yours alone. Everyone else on #{@project.name} chooses their own.") do %>
+    <%= settings_row("Deployments", id: row_id.("release_notifications_enabled"), sub: "A release is recorded for this project") { control.(:release_notifications_enabled) } %>
+    <%= settings_row("Intake and rate limits", id: row_id.("usage_notifications_enabled"), sub: "Data is being refused or slowed down") { control.(:usage_notifications_enabled) } %>
+    <%= settings_row("Cleanup and archives", id: row_id.("retention_notifications_enabled"), sub: "A cleanup or archive run fails") { control.(:retention_notifications_enabled) } %>
+  <% end %>
 <% end %>

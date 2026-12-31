@@ -1,0 +1,6 @@
+<%# locals: (preference:, help:) %>
+<div class="st-field st-field-narrow">
+  <%= label_tag "rule_time_zone", "Time zone", class: "st-label" %>
+  <%= select_tag "project_notification_preference[time_zone]", time_zone_options_for_select(preference.time_zone), id: "rule_time_zone", class: "st-input st-select", aria: { describedby: "rule_time_zone_help" } %>
+  <span class="st-help" id="rule_time_zone_help"><%= help %></span>
+</div>

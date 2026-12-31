@@ -1,15 +1,15 @@
 module ProjectSettingsContext
   extend ActiveSupport::Concern
 
-  NOTIFICATION_PATHS = %w[overview errors health workflow reports delivery operations].freeze
-  DEFAULT_NOTIFICATION_PATH = "overview"
-  ARCHIVE_PATHS = %w[overview coverage catalog].freeze
-  DEFAULT_ARCHIVE_PATH = "overview"
+  # How many archives a project has written, and how many rows they hold.
+  ArchiveTotals = Data.define(:count, :rows)
 
   private
 
   # Loads what one settings page shows. include is a page of
-  # ProjectSettingsNavigation, or :setup for what the Setup page shows.
+  # ProjectSettingsNavigation, :archive_runs for the page under Storage &
+  # retention, :setup for what the Setup page shows, or :integration_forms for
+  # the forms its wizard embeds.
   def load_project_settings_context(include:)
     @owner = @project.user
     @project_manager = @project.managed_by?(current_user)
@@ -17,21 +17,19 @@ module ProjectSettingsContext
     case include.to_sym
     when :people then load_people_settings_context
     when :keys then load_api_keys_settings_context
-    when :source, :store then load_integration_settings_context
+    when :source then load_source_settings_context
+    when :store then @store_connection = ProjectStoreConnection.new(project: @project)
+    when :integration_forms then load_integration_settings_context
     when :data then load_data_settings_context
+    when :archive_runs then load_archive_runs_context
     when :notifications then load_notification_settings_context
-    when :limits then load_limits_settings_context
+    when :limits then @project_limits = ProjectLimits.new(@project)
     when :setup then load_setup_settings_context
     end
   end
 
   def load_notification_settings_context
     @notification_preference ||= ProjectNotificationPreference.for(user: current_user, project: @project)
-    @notification_path = normalized_notification_path
-  end
-
-  def normalized_notification_path
-    params[:notification_path].presence_in(NOTIFICATION_PATHS) || DEFAULT_NOTIFICATION_PATH
   end
 
   def load_people_settings_context
@@ -54,12 +52,17 @@ module ProjectSettingsContext
     @mobile_token_counts = MobileIngestToken.not_revoked.not_expired.where(api_key: @api_keys.select(&:active?)).group(:api_key_id).count
   end
 
+  def load_source_settings_context
+    @source_connection = ProjectSourceConnection.new(project: @project, user: current_user)
+    @github_app_diagnostics = Github::ConfigurationDiagnostics.call(
+      setup_url: github_setup_url,
+      webhook_url: github_webhooks_url,
+      install_url: Logister::GithubAppConfig.install_url
+    )
+  end
+
   def load_integration_settings_context
     @integration_changes_allowed = @project_manager && !@project.archived?
-    @cloudflare_integration_setting ||= ProjectIntegrationSetting.for(
-      project: @project,
-      provider: ProjectIntegrationSetting::PROVIDERS[:cloudflare_pages]
-    ) if @project.integration_cloudflare_pages?
     if @project.integration_android?
       @google_play_integration_setting ||= ProjectIntegrationSetting.for(
         project: @project,
@@ -102,9 +105,14 @@ module ProjectSettingsContext
   end
 
   def load_data_settings_context
-    @retention_policy ||= ProjectRetentionPolicy.for(project: @project) if @project_manager
-    @archive_overview = ProjectArchiveOverview.new(project: @project, policy: @retention_policy) if @retention_policy
-    @archive_path = normalized_archive_path
+    @retention_policy ||= ProjectRetentionPolicy.for(project: @project)
+    @archive_overview = ProjectArchiveOverview.new(project: @project, policy: @retention_policy)
+    count, rows = @project.telemetry_archives.completed.pick(Arel.sql("COUNT(*)"), Arel.sql("COALESCE(SUM(rows), 0)"))
+    @archive_totals = ArchiveTotals.new(count: count.to_i, rows: rows.to_i)
+  end
+
+  def load_archive_runs_context
+    load_data_settings_context
     @archive_catalog_scope = normalized_archive_catalog_scope
     @archive_catalog_status = normalized_archive_catalog_status
     @archive_catalog = archive_catalog_scope
@@ -134,10 +142,6 @@ module ProjectSettingsContext
     ).call
   end
 
-  def normalized_archive_path
-    params[:archive_path].presence_in(ARCHIVE_PATHS) || DEFAULT_ARCHIVE_PATH
-  end
-
   def normalized_archive_catalog_scope
     params[:archive_scope].presence_in(%w[hot_events trace_spans error_events])
   end
@@ -151,14 +155,6 @@ module ProjectSettingsContext
     scope = scope.where(scope: @archive_catalog_scope) if @archive_catalog_scope.present?
     scope = scope.where(status: @archive_catalog_status) if @archive_catalog_status.present?
     scope
-  end
-
-  def load_limits_settings_context
-    @public_api_rate_limit_defaults = {
-      requests: Project.default_public_api_rate_limit_requests,
-      period_seconds: Project.default_public_api_rate_limit_period_seconds,
-      auth_failure_requests: Project.default_public_api_auth_failure_rate_limit_requests
-    }
   end
 
   # The forms and recent uploads for the build artifacts a mobile project needs:

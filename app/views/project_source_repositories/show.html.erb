@@ -1,0 +1,52 @@
+<% repository = @repository_view %>
+<% record = repository.record %>
+<% form_id = dom_id(record, :paths) %>
+<% row = dom_id(record, :enabled) %>
+<% dialog = dom_id(record, :remove) %>
+<% title = "Remove #{record.full_name_was} from #{@project.name}?" %>
+<% account = record.effective_github_installation %>
+<% invalid = record.errors.any? %>
+<% lead = case repository.status
+   when :ready then "Stack frames from this repository open on GitHub."
+   when :off then "This repository is turned off here, so its stack frames don’t open on GitHub."
+   else "Logister can’t read this repository on GitHub, so its stack frames don’t open there yet."
+   end %>
+
+<%= project_settings_page(:source, title: record.full_name_was, lead: lead, badge: source_repository_pill(repository),
+                          crumbs: project_settings_crumbs(:source, record.full_name_was)) do %>
+  <% if invalid %>
+    <%= settings_banner("Your changes weren’t saved", "#{record.errors.full_messages.to_sentence}. Fix that, then save again.", tone: :danger, focus: true) %>
+  <% elsif repository.no_access? %>
+    <%= settings_banner("GitHub doesn’t show this repository to Logister",
+                        account ? "Check that the Logister app on #{account.account_login} may read it, then sync." : "It was added by name. Connect the GitHub account that has it, then pick it there.",
+                        tone: :warning) do %>
+      <% if @source_connection.app_configured? %>
+        <%= link_to "Connect GitHub", settings_source_connect_project_path(@project), class: "st-btn st-btn-sm st-btn-secondary" %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <%= form_with url: project_source_repository_path(@project, record), method: :patch, id: form_id,
+                class: "st-card", data: settings_draft_data(dirty: invalid) do %>
+    <%= render "project_source_repositories/path_fields", repository: record, prefix: "project_source_repository", id: dom_id(record) %>
+    <%= settings_leave_dialog %>
+    <%= settings_draft_bar(discard_path: settings_source_repository_project_path(@project, record), dirty: invalid) %>
+  <% end %>
+
+  <%= settings_group("Use") do %>
+    <%= settings_row("Open stack frames in this repository", id: row, sub: "Turn it off to keep its paths without using it") do %>
+      <%= settings_switch(url: project_source_repository_path(@project, record), name: "project_source_repository[enabled]",
+                          checked: record.enabled_was, row: row) %>
+    <% end %>
+    <%= settings_row("Read through", value: account ? account.account_login : "Added by name") %>
+  <% end %>
+
+  <%= settings_group("Remove") do %>
+    <%= settings_row("Remove from this project", danger: true, sub: "Its stack frames stop linking to code. Nothing changes on GitHub.") do %>
+      <%= button_to "Remove…", project_source_repository_path(@project, record), method: :delete,
+                    class: "st-btn st-btn-sm st-btn-danger-quiet", form: { data: settings_draft_first_data(settings_confirm_data(dialog, title)) } %>
+      <%= settings_dialog(id: dialog, title: title, confirm: "Remove repository", cancel: "Keep it",
+                          facts: source_repository_removal_facts(@project, record, deployments: @deployment_count)) %>
+    <% end %>
+  <% end %>
+<% end %>

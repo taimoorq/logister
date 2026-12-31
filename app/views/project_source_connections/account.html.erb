@@ -1,0 +1,61 @@
+<% content_for :title, "Connect GitHub · #{@project.name}" %>
+<% choices = @source_connection.choices %>
+<% first = choices.find(&:available?) %>
+<% source_path = settings_source_project_path(@project) %>
+<% lead = "Logister reads code and repository details. It can’t push, and you pick the repositories on GitHub." %>
+<% aside = [
+     [ "What gets read", "Source files for the lines in a stack trace, CODEOWNERS, and commit and deploy details." ],
+     [ "Private repositories", "Fine. Access goes through the GitHub App your admin set up, and you can take it away on GitHub at any time." ]
+   ] %>
+
+<%= settings_task_step(title: "Which GitHub account has the code?", lead: lead, aside: aside) do %>
+  <% if choices.any? %>
+    <%= form_with url: settings_source_connect_repositories_project_path(@project), method: :get, class: "st-form" do %>
+      <fieldset class="st-options">
+        <legend class="st-label">GitHub account</legend>
+        <% choices.each do |choice| %>
+          <label class="st-option">
+            <%= radio_button_tag :account, choice.uuid, choice == first, id: "account_#{choice.uuid}", disabled: !choice.available?, required: true %>
+            <span class="st-option-text">
+              <strong><%= choice.account_login %></strong>
+              <span>
+                <% if choice.available? %>
+                  <%= github_account_words(choice, person_label: choice.linked? ? "Already connected by" : "Installed by") %>
+                <% else %>
+                  Suspended or removed on GitHub, so its code can’t be read. Restore the app there first.
+                <% end %>
+              </span>
+            </span>
+          </label>
+        <% end %>
+      </fieldset>
+
+      <% if @install_url %>
+        <ul class="st-rows" role="list">
+          <%= settings_row("A different account or organisation",
+                           sub: "Opens GitHub so you can install the Logister app there, then brings you back to pick repositories.") do %>
+            <%= link_to "Open GitHub", @install_url, class: "st-btn st-btn-sm st-btn-secondary" %>
+          <% end %>
+        </ul>
+      <% end %>
+
+      <% if first %>
+        <%= settings_task_footer(primary: choices.one? ? "Use #{first.account_login}" : "Use this account", cancel: [ "Cancel", source_path ]) %>
+      <% else %>
+        <%= settings_task_footer(cancel: [ "Back to Source code", source_path ]) %>
+      <% end %>
+    <% end %>
+  <% elsif @install_url %>
+    <p>No GitHub account is connected yet. GitHub opens next: install the Logister app on the account that has the code and choose which repositories it may read. It then brings you back to pick the ones <%= @project.name %> runs.</p>
+    <%= settings_task_footer(cancel: [ "Cancel", source_path ]) do %>
+      <%= link_to "Open GitHub", @install_url, class: "st-btn st-btn-primary" %>
+    <% end %>
+  <% else %>
+    <%= settings_banner("This Logister doesn’t know where to install its GitHub App",
+                        "Nothing changed. An admin adds the app’s name or install address in Instance settings, and then you can connect an account.",
+                        tone: :warning, focus: true) do %>
+      <%= render "project_settings/github_admin_action" %>
+    <% end %>
+    <%= settings_task_footer(cancel: [ "Back to Source code", source_path ]) %>
+  <% end %>
+<% end %>

@@ -1,12 +1,116 @@
-<%= project_settings_page(:source, title: "Source code",
-                          lead: "Connect repositories so stack frames open the exact line on GitHub.") do %>
-  <%= render "projects/source_repositories_panel" %>
+<% connection = @source_connection %>
+<% accounts = connection.accounts %>
+<% suspended = accounts.reject(&:available?) %>
+<% unreadable = connection.repositories.select(&:no_access?) %>
+<% add_path = connection.app_configured? && accounts.any?(&:available?) ? settings_source_connect_repositories_project_path(@project, account: accounts.find(&:available?).uuid) : settings_source_add_project_path(@project) %>
+
+<%= project_settings_page(:source, title: "Source code", lead: source_connection_sentence(connection),
+                          badge: source_connection_pill(connection)) do %>
+  <% if connection.app_configured? && suspended.any? %>
+    <%= settings_banner("GitHub no longer lets Logister read #{suspended.map(&:account_login).to_sentence}",
+                        "The app was suspended or removed there. Restore it on GitHub, or connect another account.", tone: :warning) do %>
+      <%= link_to "Connect another account", settings_source_connect_project_path(@project), class: "st-btn st-btn-sm st-btn-secondary" %>
+    <% end %>
+  <% elsif connection.app_configured? && unreadable.any? %>
+    <%= settings_banner("Logister can’t read #{unreadable.one? ? unreadable.first.full_name : counted(unreadable.size, 'repository')}",
+                        "It isn’t among the repositories a connected GitHub account shows Logister. Choose it on GitHub, sync, then pick it here.", tone: :warning) do %>
+      <%= link_to "Connect GitHub", settings_source_connect_project_path(@project), class: "st-btn st-btn-sm st-btn-secondary" %>
+    <% end %>
+  <% end %>
+
+  <% if !connection.app_configured? %>
+    <% if settings_navigation.instance_admin? %>
+      <%= settings_next_step(kicker: "You can fix this", title: "Set up the GitHub App",
+                             text: "GitHub isn’t set up on this Logister yet. Add the app’s ID, private key and webhook secret in Instance settings. Every project can then connect its repositories.") do %>
+        <%= render "project_settings/github_admin_action" %>
+      <% end %>
+    <% else %>
+      <%= settings_next_step(kicker: "Waiting for an admin", title: "GitHub isn’t set up on this Logister yet",
+                             text: "A Logister admin adds the GitHub App once for the whole instance. After that you can connect this project’s repositories here in about two minutes.") do %>
+        <%= render "project_settings/github_admin_action" %>
+      <% end %>
+    <% end %>
+
+    <%= settings_group(settings_navigation.instance_admin? ? "What GitHub and Logister need" : "What the admin needs to do", id: "github-app-access",
+                       note: "The guide walks through creating the app, its permissions and these addresses.") do %>
+      <% @github_app_diagnostics.checks.each do |check| %>
+        <%= settings_row(check.label, sub: ({ app_id: "LOGISTER_GITHUB_APP_ID", private_key: "LOGISTER_GITHUB_APP_PRIVATE_KEY", webhook_secret: "LOGISTER_GITHUB_WEBHOOK_SECRET", install_url: "LOGISTER_GITHUB_APP_SLUG or LOGISTER_GITHUB_APP_INSTALL_URL" }[check.key])) do %>
+          <%= settings_pill(check.ok? ? "Set" : "Missing", tone: check.ok? ? :success : :warning) %>
+        <% end %>
+      <% end %>
+      <%= settings_row("Setup address", sub: "Where GitHub sends people back after they install the app", value: @github_app_diagnostics.setup_url, mono: true) do %>
+        <%= settings_copy_button(@github_app_diagnostics.setup_url, what: "the setup address") %>
+      <% end %>
+      <%= settings_row("Webhook address", sub: "Where GitHub tells Logister about changes", value: @github_app_diagnostics.webhook_url, mono: true) do %>
+        <%= settings_copy_button(@github_app_diagnostics.webhook_url, what: "the webhook address") %>
+      <% end %>
+      <%= settings_row("Read the setup guide", href: docs_site_url(:github_app)) %>
+    <% end %>
+  <% elsif connection.state == :not_connected %>
+    <%= settings_next_step(kicker: "Next step", title: "Connect GitHub",
+                           text: "Choose the account that has the code, then pick the repositories #{@project.name} runs. It takes about two minutes.") do %>
+      <%= link_to "Connect GitHub", settings_source_connect_project_path(@project), class: "st-btn st-btn-primary" %>
+    <% end %>
+  <% elsif connection.state == :pick_repositories %>
+    <%= settings_next_step(kicker: "Next step", title: "Pick the repositories #{@project.name} runs",
+                           text: "#{accounts.map(&:account_login).to_sentence} #{accounts.one? ? 'is' : 'are'} connected, but no repository is, so stack frames don’t open on GitHub yet.") do %>
+      <%= link_to "Pick repositories", settings_source_connect_project_path(@project), class: "st-btn st-btn-primary" %>
+    <% end %>
+  <% end %>
+
+  <%= settings_group("Repositories", id: "source-repositories") do %>
+    <% connection.repositories.each do |repository| %>
+      <%= settings_row(repository.full_name, icon: :source_code, sub: source_repository_words(repository),
+                       href: settings_source_repository_project_path(@project, repository.record)) { source_repository_pill(repository) } %>
+    <% end %>
+    <% if connection.repositories.any? && add_path != settings_source_add_project_path(@project) %>
+      <%= settings_row("Add a repository", icon: :plus, href: add_path) %>
+    <% end %>
+    <%= settings_row("Add a repository by name", icon: :plus, href: settings_source_add_project_path(@project),
+                     sub: "Saves its name and paths before GitHub shows it to Logister") %>
+  <% end %>
+
+  <% if accounts.any? %>
+    <%= settings_group(accounts.one? ? "GitHub account" : "GitHub accounts",
+                       action: (link_to("Connect another account", settings_source_connect_project_path(@project), class: "st-btn st-btn-sm st-btn-quiet") if connection.app_configured?)) do %>
+      <% accounts.each do |account| %>
+        <%= settings_row(account.account_login, avatar: account.account_login.first(2).upcase,
+                         sub: [ github_account_words(account), (account.last_repository_synced_at ? "synced #{settings_ago(account.last_repository_synced_at)}" : "never synced") ].join(" · ")) do %>
+          <% if account.available? %>
+            <%= button_to "Sync now", project_github_installation_sync_path(@project, account.installation), method: :post,
+                          class: "st-btn st-btn-sm st-btn-secondary", aria: { label: "Sync #{account.account_login} now" },
+                          disabled: !connection.app_configured?, form: { data: { turbo_submits_with: "Syncing…" } } %>
+          <% else %>
+            <%= settings_pill("Suspended", tone: :warning) %>
+          <% end %>
+        <% end %>
+      <% end %>
+      <%= settings_row("What Logister can read", value: github_access_summary(accounts), href: settings_source_access_project_path(@project)) %>
+    <% end %>
+  <% end %>
 
   <% if @project.integration_android? || @project.integration_ios? %>
     <%= settings_group("Readable stack traces") do %>
       <%= settings_row(@project.integration_android? ? "R8 and ProGuard mappings" : "dSYM archives",
                        sub: "Upload them and see which builds they cover", value: "Releases › Artifacts",
                        href: artifacts_project_path(@project)) %>
+    <% end %>
+  <% end %>
+
+  <% if accounts.any? %>
+    <%= settings_group("Disconnect") do %>
+      <% accounts.each do |account| %>
+        <% dialog = dom_id(account.link, :disconnect) %>
+        <% title = "Disconnect #{account.account_login} from #{@project.name}?" %>
+        <%= settings_row("Disconnect #{account.account_login} from this project", danger: true,
+                         sub: "#{account.repositories.any? ? 'Its stack frames stop linking to code' : 'None of its repositories is connected'}. Nothing changes on GitHub.") do %>
+          <%= button_to "Disconnect…", project_github_installation_link_path(@project, account.link), method: :delete,
+                        params: { with_repositories: "1" }, class: "st-btn st-btn-sm st-btn-danger-quiet",
+                        aria: { label: "Disconnect #{account.account_login}" }, form: { data: settings_confirm_data(dialog, title) } %>
+          <%= settings_dialog(id: dialog, title: title, confirm: "Disconnect #{account.account_login}", cancel: "Keep it connected",
+                              facts: github_disconnect_facts(@project, account)) %>
+        <% end %>
+      <% end %>
     <% end %>
   <% end %>
 <% end %>

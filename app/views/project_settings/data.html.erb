@@ -1,4 +1,56 @@
-<%= project_settings_page(:data, title: "Storage & retention",
-                          lead: "How long data stays, and whether it is archived before it is removed.") do %>
-  <%= render "projects/settings_data", tour_group: "project-settings" %>
+<% overview = @archive_overview %>
+<% policy = overview.policy %>
+<% run = overview.current_retention_run || overview.last_retention_run %>
+<% archive = overview.last_successful_archive %>
+<% failure = overview.last_failed_archive %>
+<% gaps = overview.coverage_rows.count(&:archive_gap?) %>
+
+<%= project_settings_page(:data, title: "Storage & retention", lead: tag.span(data_sentence(overview), id: "data_sentence"),
+                          badge: tag.span(data_health_pill(overview), id: "data_health")) do %>
+  <%# contents: takes no room in the layout while it is empty. %>
+  <div id="data_notice" class="contents"><%= render "project_settings/data_notice", overview: overview %></div>
+
+  <%= tag.div data: product_tour_step_data("project-settings", :retention) do %>
+    <%= settings_group("How long data is kept", id: "retention", note: "Open issues are never removed.") do %>
+      <% ProjectDataHelper::RETENTION_KINDS.each do |kind| %>
+        <%= settings_row(kind.title, sub: kind.detail, value: retention_days_words(policy.public_send(kind.attribute)),
+                         href: settings_data_period_project_path(@project, kind.key)) %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <%= settings_group("Before data is removed", note: "The nightly cleanup writes exports only while both are on.") do %>
+    <%= settings_row("Archive old data", id: "archive_enabled", sub: "Allows compressed exports to this Logister’s archive storage") do %>
+      <%= settings_switch(url: project_retention_policy_path(@project), name: "project_retention_policy[archive_enabled]",
+                          checked: policy.archive_enabled?, row: "archive_enabled") %>
+    <% end %>
+    <%= render "project_settings/archive_guard_row", overview: overview %>
+  <% end %>
+
+  <%= tag.div data: product_tour_step_data("project-settings", :archive_center) do %>
+    <%= settings_group("Archives", id: "archive-center") do %>
+      <%= settings_row("Browse archived data", sub: "Opens Explore › Archives", href: archives_project_path(@project),
+                       value: @archive_totals.count.positive? ? "#{counted(@archive_totals.count, 'archive')} · #{counted(@archive_totals.rows, 'row')}" : "Nothing yet") %>
+      <%= settings_row("Coverage", sub: "How far each kind of data is archived", href: settings_data_coverage_project_path(@project),
+                       value: gaps.positive? ? "#{counted(gaps, 'gap')}" : nil) %>
+      <%= settings_row("Archive runs", sub: "Every export, its files and its errors", href: settings_data_archives_project_path(@project)) %>
+      <%= settings_row("Last archive", sub: (telemetry_archive_words(archive) if archive), value: archive ? local_time_tag(archive.created_at, format: :long) : "None yet") %>
+      <%= settings_row("Last failure", sub: failure&.error_message.presence, value: failure ? local_time_tag(failure.created_at, format: :long) : "None recorded") %>
+    <% end %>
+  <% end %>
+
+  <% if run %>
+    <% status = run.status.humanize %>
+    <%= settings_group(overview.current_retention_run ? "Cleanup running now" : "Last cleanup") do %>
+      <%= settings_row(run.phase.humanize,
+                       sub: [ (retention_archive_scope_label(run.current_scope) if run.current_scope.present?), "last sign of life #{settings_ago(overview.retention_run_freshness(run))}" ].compact.join(" · ")) do %>
+        <%= settings_pill(status, tone: { danger: :danger, warning: :warning, success: :success }.fetch(overview.retention_run_tone(run), :neutral)) %>
+      <% end %>
+      <%= settings_row("Files written", value: "#{number_with_delimiter(run.objects_completed)} of #{number_with_delimiter(run.objects_total)}") %>
+      <%= settings_row("Rows archived", value: "#{number_with_delimiter(run.rows_completed)} of #{number_with_delimiter(run.rows_total)}") %>
+      <% if run.last_error_message.present? %>
+        <%= settings_row("Last error", sub: "#{run.last_error_class.presence || 'Cleanup error'}: #{run.last_error_message}") %>
+      <% end %>
+    <% end %>
+  <% end %>
 <% end %>

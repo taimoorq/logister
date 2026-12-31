@@ -34,8 +34,8 @@ module ProjectsHelper
       {
         title: "Link an app and its backend",
         body: "Choose the project on the other side. Logister then lets you follow one failed request across both. Linking never changes who can open either project.",
-        action: "Open project links",
-        path: settings_links_project_path(project, setup_return: setup_return)
+        action: "Link a project",
+        path: settings_links_new_project_path(project, setup_return: setup_return)
       }
     when :archive_exports
       {
@@ -200,10 +200,6 @@ module ProjectsHelper
     else
       { label: status.state.to_s.humanize, classes: "border-slate-200 bg-slate-50 text-slate-600" }
     end
-  end
-
-  def archive_boolean_label(value, enabled:, disabled:)
-    value ? enabled : disabled
   end
 
   def archive_count_or_dash(value)

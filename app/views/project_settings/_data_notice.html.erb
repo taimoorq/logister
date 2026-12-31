@@ -1,0 +1,11 @@
+<%# locals: (overview:) %>
+<% title, detail, tone = data_health_notice(overview) %>
+<% if title %>
+  <%= settings_banner(title, detail, tone: tone) do %>
+    <% if overview.health_status == :archive_gap %>
+      <%= link_to "Review coverage", settings_data_coverage_project_path(overview.project), class: "st-btn st-btn-sm st-btn-secondary" %>
+    <% elsif overview.health_status == :needs_attention %>
+      <%= link_to "See archive runs", settings_data_archives_project_path(overview.project), class: "st-btn st-btn-sm st-btn-secondary" %>
+    <% end %>
+  <% end %>
+<% end %>

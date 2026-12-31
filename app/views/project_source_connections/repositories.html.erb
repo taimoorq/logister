@@ -1,0 +1,70 @@
+<% content_for :title, "Pick repositories · #{@project.name}" %>
+<% total = @visible_repositories.size %>
+<% new_ids = @visible_repositories.map(&:id) - @connected_ids %>
+<% picked = new_ids.select { |id| @picked.include?(id.to_s) } %>
+<% button = ->(count) { count.zero? ? "Connect repositories" : "Connect #{counted(count, 'repository')}" } %>
+
+<%= settings_task_step(
+      title: "Pick the repositories #{@project.name} runs",
+      lead: "Choose every repository whose code shows up in this project’s stack traces.",
+      aside: [
+        [ "Paths are worked out for you", "Logister uses the default branch and the repository root. The next step lets you change that for a monorepo." ]
+      ]) do %>
+  <% if @connect_error %>
+    <%= settings_banner("No repository was connected", @connect_error, tone: :danger, focus: true) %>
+  <% end %>
+
+  <%= tag.div class: "st-form", data: { controller: "repository-picker" } do %>
+    <% if total > 5 %>
+      <%# Outside the form: what is typed here is a filter, not a change to save. %>
+      <div class="st-field st-field-narrow">
+        <%= label_tag :repository_search, "Find a repository", class: "st-label" %>
+        <%= search_field_tag :repository_search, nil, name: nil, class: "st-input", autocomplete: "off",
+                             placeholder: "Search #{number_with_delimiter(total)} repositories",
+                             data: { repository_picker_target: "search", action: "input->repository-picker#filter" } %>
+      </div>
+    <% end %>
+
+    <%= form_with url: settings_source_connect_repositories_project_path(@project), method: :post,
+                  class: "st-form", data: settings_draft_data(dirty: picked.any?) do %>
+      <%= hidden_field_tag :account, @account.uuid, id: nil %>
+
+      <fieldset class="st-options">
+        <legend class="sr-only">Repositories of <%= @account.account_login %></legend>
+        <% @visible_repositories.each do |repository| %>
+          <% connected = @connected_ids.include?(repository.id) %>
+          <%= tag.label class: "st-option", data: { repository_picker_target: "item", name: repository.full_name.downcase } do %>
+            <%= check_box_tag "repository_ids[]", repository.id, connected || picked.include?(repository.id),
+                              id: "repository_#{repository.id}", disabled: connected,
+                              data: ({ repository_picker_target: "choice", action: "repository-picker#count" } unless connected) %>
+            <span class="st-option-text">
+              <strong><%= repository.full_name %></strong>
+              <span><%= connected ? "Already connected" : github_repository_words(repository) %></span>
+            </span>
+          <% end %>
+        <% end %>
+      </fieldset>
+
+      <p class="st-help">
+        <span data-repository-picker-target="shown" role="status">
+          <%= total.zero? ? "#{@account.account_login} shows Logister no repositories yet." : "Showing all #{number_with_delimiter(total)}." %>
+        </span>
+        Don’t see it?
+        <%= tag.button "Sync from GitHub", type: "submit", class: "settings-inline-link", formaction: settings_source_connect_sync_project_path(@project), formnovalidate: true %>
+        or <%= link_to "add one by name", settings_source_add_project_path(@project), class: "settings-inline-link" %>.
+      </p>
+
+      <%= settings_leave_dialog(title: "Leave without connecting?", text: "The repositories you picked have not been connected.",
+                                confirm: "Leave", cancel: "Stay here") %>
+      <%= settings_task_footer(back: [ "Choose account", settings_source_connect_project_path(@project) ],
+                               hint: ("Connecting saves your choice." if new_ids.any?)) do %>
+        <% if new_ids.any? %>
+          <%= tag.button button.(picked.size), type: "submit", class: "st-btn st-btn-primary",
+                         data: { repository_picker_target: "submit", none: button.(0), one: button.(1), many: "Connect %d repositories" } %>
+        <% else %>
+          <%= link_to "Back to Source code", settings_source_project_path(@project), class: "st-btn st-btn-secondary" %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>

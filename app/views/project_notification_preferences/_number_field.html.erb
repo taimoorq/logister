@@ -1,0 +1,8 @@
+<%# locals: (preference:, name:, label:, help:, min:, max:) %>
+<% id = "rule_#{name}" %>
+<div class="st-field st-field-narrow">
+  <%= label_tag id, label, class: "st-label" %>
+  <%= number_field_tag "project_notification_preference[#{name}]", preference.public_send(name), id: id, class: "st-input", min: min, max: max, step: 1, required: true,
+                       inputmode: "numeric", aria: { describedby: "#{id}_help", invalid: (true if preference.errors[name].any?) } %>
+  <span class="st-help" id="<%= "#{id}_help" %>"><%= help %></span>
+</div>

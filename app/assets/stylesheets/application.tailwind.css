@@ -2556,6 +2556,53 @@
     }
   }
 
+  /* The fields of one repository, where a step shows several. */
+  .settings-fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .settings-fieldset > legend {
+    margin-bottom: 0.75rem;
+    padding: 0;
+    overflow-wrap: anywhere;
+  }
+  .settings-fieldset + .settings-fieldset {
+    margin-top: 0.5rem;
+  }
+
+  /* A link, or a button that reads as one, inside a line of small text. */
+  .settings-inline-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--app-primary-700);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+  }
+  .settings-inline-link:hover {
+    text-decoration-thickness: 2px;
+  }
+  .settings-inline-link:focus-visible {
+    border-radius: 0.125rem;
+    outline: 2px solid var(--app-focus);
+    outline-offset: 2px;
+  }
+
+  /* What a retention period costs, and when it takes effect. */
+  .settings-cost {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
   /* A new API key, shown once with its copy button. */
   .settings-secret {
     display: flex;

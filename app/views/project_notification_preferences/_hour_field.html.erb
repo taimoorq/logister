@@ -1,0 +1,5 @@
+<%# locals: (preference:, name:, label:) %>
+<div class="st-field st-field-narrow">
+  <%= label_tag "rule_#{name}", label, class: "st-label" %>
+  <%= select_tag "project_notification_preference[#{name}]", options_for_select(hour_options, preference.public_send(name)), id: "rule_#{name}", class: "st-input st-select" %>
+</div>

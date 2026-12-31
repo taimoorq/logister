@@ -141,6 +141,10 @@ RSpec.describe "Routes protection", type: :request do
       "share the project" => ->(project, _group) { post project_project_memberships_path(project), params: { project_membership: { email: "nobody@example.com" } } },
       "change data retention" => ->(project, _group) { patch project_retention_policy_path(project), params: { project_retention_policy: { mode: "default" } } },
       "change integration settings" => ->(project, _group) { patch project_integration_setting_path(project), params: { project_integration_setting: { enabled: "0" } } },
+      "connect repositories" => ->(project, _group) { post settings_source_connect_repositories_project_path(project), params: { account: "x" } },
+      "add a repository by name" => ->(project, _group) { post project_source_repositories_path(project), params: { project_source_repository: { full_name: "example-org/api" } } },
+      "link another project" => ->(project, _group) { post project_project_links_path(project), params: { direction: "incoming" } },
+      "find related requests" => ->(project, _group) { patch correlation_setting_project_path(project), params: { enabled: "1" } },
       "mark a setup step not needed" => ->(project, _group) { post project_setup_skips_path(project), params: { key: "linked_projects" } }
     }.freeze
 

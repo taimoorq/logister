@@ -1,0 +1,34 @@
+<% content_for :title, "Check paths · #{@project.name}" %>
+<% invalid = @repositories.select { |repository| repository.errors.any? } %>
+<% names = @repositories.map(&:repo_name) %>
+
+<%= settings_task_step(
+      title: "Check where the code lives",
+      lead: "#{names.size > 2 ? "#{names.size} repositories" : names.to_sentence} #{names.one? ? 'is' : 'are'} connected. Change these only if stack frames don’t line up with the files.",
+      aside: [
+        [ "Runtime prefix", "The part of a stack frame’s path that exists only where the code runs, such as /app." ],
+        [ "Source root", "The folder inside the repository that holds this project, such as packages/api in a monorepo." ],
+        [ "Why is there no Back?", "The repositories are already connected. To undo that, remove them from Source code." ]
+      ]) do %>
+  <% if invalid.any? %>
+    <%= settings_banner("The paths weren’t saved",
+                        "The repositories stay connected. #{invalid.map { |repository| "#{repository.repo_name}: #{repository.errors.full_messages.to_sentence}" }.join('. ')}.",
+                        tone: :danger, focus: true) %>
+  <% end %>
+
+  <%= form_with url: settings_source_connect_paths_project_path(@project), method: :patch,
+                class: "st-form", data: settings_draft_data(dirty: invalid.any?) do %>
+    <% @repositories.each do |repository| %>
+      <%= tag.fieldset class: "settings-fieldset" do %>
+        <legend class="st-label"><%= repository.full_name %></legend>
+        <%= render "project_source_repositories/path_fields", repository: repository,
+                   prefix: "repositories[#{repository.uuid}]", id: dom_id(repository) %>
+      <% end %>
+    <% end %>
+
+    <%= settings_leave_dialog(title: "Leave without saving the paths?",
+                              text: "The repositories stay connected. The paths you typed have not been saved.",
+                              confirm: "Leave", cancel: "Stay here") %>
+    <%= settings_task_footer(primary: "Save paths", cancel: [ "Skip this step", settings_source_project_path(@project) ]) %>
+  <% end %>
+<% end %>

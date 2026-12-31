@@ -381,11 +381,11 @@ RSpec.describe "Project settings", type: :request do
       it "links each browse surface to the settings that configure it" do
         expectations = [
           [ project_path(project), "Project settings", settings_general_project_path(project) ],
-          [ inbox_project_path(project), "Issue alerts", settings_notifications_project_path(project, notification_path: "errors", anchor: "error-triage-alerts") ],
+          [ inbox_project_path(project), "Issue alerts", settings_notifications_project_path(project, anchor: "error-triage-alerts") ],
           [ activity_project_path(project), "Telemetry setup", setup_project_path(project) ],
           [ insights_project_path(project), "Telemetry setup", setup_project_path(project) ],
-          [ performance_project_path(project), "Performance alerts", settings_notifications_project_path(project, notification_path: "health", anchor: "performance-alerts") ],
-          [ monitors_project_path(project), "Monitor alerts", settings_notifications_project_path(project, notification_path: "health", anchor: "monitor-alerts") ],
+          [ performance_project_path(project), "Performance alerts", settings_notifications_project_path(project, anchor: "performance-alerts") ],
+          [ monitors_project_path(project), "Monitor alerts", settings_notifications_project_path(project, anchor: "monitor-alerts") ],
           [ deployments_project_path(project), "Deployment settings", settings_source_project_path(project, anchor: "source-repositories") ],
           [ archives_project_path(project), "Archive settings", settings_data_project_path(project, anchor: "archive-center") ]
         ]
@@ -404,11 +404,10 @@ RSpec.describe "Project settings", type: :request do
       end
 
       it "provides stable deep-link targets for feature alert settings" do
-        get settings_notifications_project_path(project, notification_path: "errors")
-        expect(Nokogiri::HTML.parse(response.body).at_css("#error-triage-alerts")).to be_present
-
+        # Addresses that name one of the old tabs open the same page.
         get settings_notifications_project_path(project, notification_path: "health")
         document = Nokogiri::HTML.parse(response.body)
+        expect(document.at_css("#error-triage-alerts")).to be_present
         expect(document.at_css("#performance-alerts")).to be_present
         expect(document.at_css("#monitor-alerts")).to be_present
       end
@@ -430,7 +429,7 @@ RSpec.describe "Project settings", type: :request do
 
         link = Nokogiri::HTML.parse(response.body).at_css("[data-project-feature-settings='true']")
         expect(link.text.strip).to eq("Issue alerts")
-        expect(link["href"]).to eq(settings_notifications_project_path(project, notification_path: "errors", anchor: "error-triage-alerts"))
+        expect(link["href"]).to eq(settings_notifications_project_path(project, anchor: "error-triage-alerts"))
       end
     end
   end

@@ -1,0 +1,29 @@
+<% content_for :title, "Add a repository by name · #{@project.name}" %>
+<% repository = @source_repository_form %>
+
+<%= settings_task_step(
+      title: "Add a repository by name",
+      lead: "For a repository GitHub doesn’t show Logister yet. Its name and paths are saved now.",
+      aside: [
+        [ "When it starts working", "Stack frames open in it once a connected GitHub account lets Logister read it and you pick it under Connect GitHub." ],
+        [ "Already on GitHub’s list?", "Then Connect GitHub is quicker: you tick it and Logister fills in the branch." ]
+      ]) do %>
+  <% if repository.errors.any? %>
+    <%= settings_banner("The repository wasn’t added", "#{repository.errors.full_messages.to_sentence}. Fix that, then try again.", tone: :danger, focus: true) %>
+  <% end %>
+
+  <%= form_with url: project_source_repositories_path(@project), method: :post, class: "st-form", data: settings_draft_data(dirty: repository.errors.any?) do %>
+    <%= hidden_field_tag "project_source_repository[enabled]", "1", id: nil %>
+    <div class="st-field st-field-narrow">
+      <%= label_tag :source_repository_full_name, "Repository", class: "st-label" %>
+      <%= text_field_tag "project_source_repository[full_name]", repository.full_name, id: "source_repository_full_name", class: "st-input",
+                         required: true, placeholder: "owner/repository", autocomplete: "off", autocapitalize: "off", spellcheck: false,
+                         aria: { describedby: "source_repository_full_name_help", invalid: (true if repository.errors[:full_name].any?) } %>
+      <span class="st-help" id="source_repository_full_name_help">The owner and the name, or the address on GitHub.</span>
+    </div>
+    <%= render "project_source_repositories/path_fields", repository: repository, prefix: "project_source_repository", id: "source_repository" %>
+
+    <%= settings_leave_dialog(title: "Leave without adding it?", text: "The repository has not been added.", confirm: "Leave", cancel: "Stay here") %>
+    <%= settings_task_footer(primary: "Add repository", cancel: [ "Cancel", settings_source_project_path(@project) ]) %>
+  <% end %>
+<% end %>

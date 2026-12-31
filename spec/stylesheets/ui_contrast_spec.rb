@@ -57,6 +57,7 @@ RSpec.describe "UI contrast contract" do
     [ "settings navigation hover text", "--app-text", "--app-neutral-200", 4.5 ],
     [ "settings navigation current text", "--app-text", "--app-primary-100", 4.5 ],
     [ "settings navigation and row icon on its tile", "--app-primary-700", "--app-primary-50", 3.0 ],
+    [ "settings inline link on surface", "--app-primary-700", "--app-surface", 4.5 ],
     [ "settings row text on hover surface", "--app-text", "--app-surface-subtle", 4.5 ],
     [ "settings row avatar initials", "--app-primary-900", "--app-primary-100", 4.5 ],
     [ "settings row chevron on surface", "--app-neutral-500", "--app-surface", 3.0 ],

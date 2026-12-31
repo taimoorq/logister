@@ -15,16 +15,17 @@ module Github
       project = setup_project
       link_installation_to_project(project, result.installation) if project
 
-      redirect_to setup_redirect_path(project),
+      redirect_to setup_redirect_path(project, result.installation),
                   notice: setup_notice(result, project)
     rescue InstallationSync::OwnershipError => error
       Rails.logger.warn("GitHub setup refused: #{error.message}")
       redirect_to projects_path,
-                  alert: "GitHub App setup could not be verified. Start the installation again from your project's integration settings."
+                  alert: "GitHub App setup could not be verified, so nothing was connected. Start again from Source code in your project's settings."
     rescue InstallationSync::Error, AppClient::Error, AppJwt::NotConfigured,
            InstallationRepositoriesClient::Error, InstallationToken::Error => error
       Rails.logger.warn("GitHub setup failed: #{error.class} #{error.message}")
-      redirect_to projects_path, alert: "GitHub App setup could not be completed."
+      redirect_to (setup_project ? settings_source_connect_project_path(setup_project) : projects_path),
+                  alert: "GitHub App setup could not be completed, so nothing was connected. Try again in a minute."
     end
 
     private
@@ -41,10 +42,11 @@ module Github
       @setup_project ||= current_user.manageable_projects.find_by(uuid: setup_state.project_uuid)
     end
 
-    def setup_redirect_path(project)
+    # Back into the Connect GitHub task, at the step that picks repositories.
+    def setup_redirect_path(project, installation)
       return projects_path unless project
 
-      settings_source_project_path(project, anchor: "source-repositories")
+      settings_source_connect_repositories_project_path(project, account: installation.uuid)
     end
 
     def link_installation_to_project(project, installation)
@@ -57,7 +59,7 @@ module Github
       notice = "GitHub App connected. Synced #{result.repositories.size} repositories."
       return notice unless project
 
-      "#{notice} Select repositories below to connect them to this project."
+      "#{notice} Pick the ones #{project.name} runs."
     end
   end
 end

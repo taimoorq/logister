@@ -1,0 +1,3 @@
+<% if @connection.errors.any? %>
+  <%= settings_banner("The projects weren’t linked", @connection.errors.map(&:message).join(" "), tone: :danger, focus: true) %>
+<% end %>

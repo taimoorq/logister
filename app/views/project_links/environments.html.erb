@@ -1,0 +1,28 @@
+<% content_for :title, "Match environments · #{@project.name}" %>
+<% source, target = @connection.source, @connection.target %>
+<% setup_return = params[:setup_return].presence %>
+
+<%= settings_task_step(
+      title: "Which environments talk to each other?",
+      lead: "Requests are matched only between the two environments you pick.",
+      aside: [
+        [ "What linking does", "Issues in either project show the matching request from the other. Nobody gains access to a project they couldn’t already open." ],
+        [ "Which name do I pick?", "The one the project sends with its events. An app’s production usually talks to the backend’s production." ]
+      ]) do %>
+  <%= render "errors" %>
+
+  <%= form_with url: project_project_links_path(@project), class: "st-form", data: settings_draft_data(dirty: @connection.errors.any?) do %>
+    <%= hidden_field_tag :direction, @connection.direction, id: nil %>
+    <%= hidden_field_tag :peer_project_uuid, @connection.peer_project_uuid, id: nil %>
+    <%= hidden_field_tag :setup_return, setup_return, id: nil if setup_return %>
+
+    <p><strong><%= source.name %></strong> (<%= source.integration_label %>) sends requests to <strong><%= target.name %></strong> (<%= target.integration_label %>).</p>
+
+    <%= render "environment_field", side: :source, project: source, groups: @source_environment_groups %>
+    <%= render "environment_field", side: :target, project: target, groups: @target_environment_groups %>
+
+    <%= settings_leave_dialog(title: "Leave without linking?", text: "#{source.name} and #{target.name} have not been linked.", confirm: "Leave", cancel: "Stay here") %>
+    <%= settings_task_footer(primary: "Link #{source.name} to #{target.name}",
+                             back: [ "Choose project", settings_links_new_project_path(@project, direction: @connection.direction, peer_project_uuid: @connection.peer_project_uuid, setup_return: setup_return) ]) %>
+  <% end %>
+<% end %>

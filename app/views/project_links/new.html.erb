@@ -1,0 +1,39 @@
+<% content_for :title, "Link a project · #{@project.name}" %>
+<% incoming = @connection.incoming? %>
+<% setup_return = params[:setup_return].presence %>
+<% leave = @task_frame.exit_path %>
+
+<%= settings_task_step(
+      title: incoming ? "Which app sends requests to #{@project.name}?" : "Which backend does #{@project.name} call?",
+      lead: incoming ? "Choose the mobile app, website or service. Link each one separately." : "Choose the project that receives its requests.",
+      aside: [ [ "Which projects can I link?", "Active projects you own or administer. A pair can be linked once in each direction." ] ]) do %>
+  <%= render "errors" %>
+
+  <% if @connection.can_receive_requests? %>
+    <p class="st-help">
+      <%= incoming ? "Does #{@project.name} call the other project instead?" : "Does the other project call #{@project.name} instead?" %>
+      <%= link_to incoming ? "Link a backend" : "Link an app", settings_links_new_project_path(@project, direction: incoming ? "outgoing" : "incoming", setup_return: setup_return), class: "settings-inline-link" %>
+    </p>
+  <% end %>
+
+  <% if @connection.candidates.empty? %>
+    <%= settings_banner("There is no project to link yet",
+                        "Create the #{incoming ? 'app' : 'backend'} as its own Logister project, or ask the owner of an existing one to make you an admin there.",
+                        tone: :info) do %>
+      <%= link_to "Create a project", new_project_path, class: "st-btn st-btn-sm st-btn-secondary" %>
+    <% end %>
+    <%= settings_task_footer(cancel: [ "Back to #{@task_frame.exit_to}", leave ]) %>
+  <% else %>
+    <%= form_with url: settings_links_new_environments_project_path(@project), method: :get, class: "st-form" do %>
+      <%= hidden_field_tag :direction, @connection.direction, id: nil %>
+      <%= hidden_field_tag :setup_return, setup_return, id: nil if setup_return %>
+      <div class="st-field st-field-narrow">
+        <%= label_tag :peer_project_uuid, incoming ? "App project" : "Backend project", class: "st-label" %>
+        <%= select_tag :peer_project_uuid, grouped_options_for_select(@connection.project_options, @connection.peer_project_uuid),
+                       prompt: "Choose a project", required: true, class: "st-input st-select", aria: { describedby: "peer_project_help" } %>
+        <span class="st-help" id="peer_project_help">Projects that are already linked can’t be picked again.</span>
+      </div>
+      <%= settings_task_footer(primary: "Match environments", cancel: [ "Cancel", leave ]) %>
+    <% end %>
+  <% end %>
+<% end %>

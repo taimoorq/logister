@@ -1,5 +1,23 @@
-<%= project_settings_page(:limits, title: "Rate limits",
-                          lead: "How many requests #{@project.name} may send. Only people who administer this Logister see this page.",
-                          badge: settings_pill("Logister admins only")) do %>
-  <%= render "projects/settings_admin", tour_group: "project-settings" %>
+<% limits = @project_limits %>
+<% change = link_to(limits.own? ? "Change the limit" : "Set a limit for this project", settings_limits_change_project_path(@project), class: "st-btn st-btn-sm st-btn-secondary") %>
+
+<%= project_settings_page(:limits, title: "Rate limits", lead: project_limits_sentence(limits), badge: settings_pill("Logister admins only")) do %>
+  <%= settings_group("What applies to #{@project.name} now", id: "rate-limits", action: change,
+                     note: "Requests with a missing or unknown key always follow the instance default.") do %>
+    <%= settings_row("Accepted requests", sub: "For each key and endpoint", value: limit_words(limits.requests, limits.period_seconds)) { project_limit_pill(limits.own_requests?) } %>
+    <%= settings_row("Failed sign-ins", sub: "For each address that tries one of this project’s keys", value: limit_words(limits.failed_sign_ins, limits.period_seconds)) { project_limit_pill(limits.own_failed_sign_ins?) } %>
+  <% end %>
+
+  <%= settings_group("Instance default") do %>
+    <% if limits.own? %>
+      <% title = "Use the instance default for #{@project.name}?" %>
+      <%= settings_row("Use the default for this project", sub: "#{limit_words(limits.default_requests, limits.default_period_seconds)} for each key, and #{number_with_delimiter(limits.default_failed_sign_ins)} failed sign-ins") do %>
+        <%= button_to "Use the default…", project_rate_limit_path(@project), method: :delete, class: "st-btn st-btn-sm st-btn-secondary",
+                      form: { data: settings_confirm_data("reset_limit", title) } %>
+        <%= settings_dialog(id: "reset_limit", title: title, confirm: "Use the default", cancel: "Keep its own limit", tone: :primary,
+                            facts: project_limit_reset_facts(limits)) %>
+      <% end %>
+    <% end %>
+    <%= settings_row("Change the default for every project", sub: "Opens Instance settings › API rate limits", href: admin_installation_section_path("authentication")) %>
+  <% end %>
 <% end %>

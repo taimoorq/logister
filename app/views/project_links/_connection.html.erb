@@ -1,0 +1,14 @@
+<%# locals: (connection:, incoming:, connection_counter: nil, connection_iteration: nil) %>
+<% dialog = dom_id(connection.link, :unlink) %>
+<% title = "Unlink #{connection.peer.name} from #{@project.name}?" %>
+<%= settings_row(connection.peer.name, sub: project_connection_words(connection)) do %>
+  <% if ProjectCorrelationPolicy.enabled?(@project) %>
+    <%= link_to "See requests",
+                connections_project_path(@project, connected_project: connection.peer.uuid, environment: project_connection_environment(connection, incoming: incoming)),
+                class: "st-btn st-btn-sm st-btn-quiet", aria: { label: "See requests shared with #{connection.peer.name}" } %>
+  <% end %>
+  <%= button_to "Unlink…", project_project_link_path(@project, connection.link), method: :delete, class: "st-btn st-btn-sm st-btn-secondary",
+                aria: { label: "Unlink #{connection.peer.name}" }, form: { data: settings_confirm_data(dialog, title) } %>
+  <%= settings_dialog(id: dialog, title: title, confirm: "Unlink #{connection.peer.name}", cancel: "Keep the link",
+                      facts: project_unlink_facts(@project, connection)) %>
+<% end %>

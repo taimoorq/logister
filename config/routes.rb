@@ -119,12 +119,28 @@ Rails.application.routes.draw do
       get "settings/keys/copy", to: "api_keys#copy", as: :settings_keys_copy
       get "settings/keys/revoked", to: "api_keys#revoked", as: :settings_keys_revoked
       get "settings/source", to: "project_settings#source", as: :settings_source
-      get "settings/source/connect", to: "project_settings#source", as: :settings_source_connect
+      get "settings/source/connect", to: "project_source_connections#account", as: :settings_source_connect
+      get "settings/source/connect/repositories", to: "project_source_connections#repositories", as: :settings_source_connect_repositories
+      post "settings/source/connect/repositories", to: "project_source_connections#connect", as: nil
+      post "settings/source/connect/sync", to: "project_source_connections#sync", as: :settings_source_connect_sync
+      get "settings/source/connect/paths", to: "project_source_connections#paths", as: :settings_source_connect_paths
+      patch "settings/source/connect/paths", to: "project_source_connections#save_paths", as: nil
+      get "settings/source/add", to: "project_source_repositories#new", as: :settings_source_add
+      get "settings/source/access", to: "project_settings#source_access", as: :settings_source_access
+      get "settings/source/repositories/:repository_uuid", to: "project_source_repositories#show", as: :settings_source_repository
       get "settings/store", to: "project_settings#store", as: :settings_store
+      get "settings/store/connect", to: "project_integration_settings#edit", as: :settings_store_connect
       get "settings/links", to: "project_links#index", as: :settings_links
+      get "settings/links/new", to: "project_links#new", as: :settings_links_new
+      get "settings/links/new/environments", to: "project_links#environments", as: :settings_links_new_environments
       get "settings/data", to: "project_settings#data", as: :settings_data
+      get "settings/data/coverage", to: "project_settings#data_coverage", as: :settings_data_coverage
+      get "settings/data/archives", to: "project_settings#data_archives", as: :settings_data_archives
+      get "settings/data/periods/:kind", to: "project_retention_policies#edit", as: :settings_data_period
       get "settings/notifications", to: "project_settings#notifications", as: :settings_notifications
+      get "settings/notifications/:rule", to: "project_notification_preferences#edit", as: :settings_notifications_rule
       get "settings/limits", to: "project_settings#limits", as: :settings_limits
+      get "settings/limits/change", to: "project_rate_limits#edit", as: :settings_limits_change
       patch :correlation_setting, to: "project_links#update"
       get "insights/data", to: "project_insights#data", as: :insights_data
       get :insights, to: "project_insights#show"
@@ -150,7 +166,7 @@ Rails.application.routes.draw do
     resources :source_repositories, only: [ :create, :update, :destroy ], controller: "project_source_repositories", param: :uuid
     post "github/installations/:uuid/sync", to: "github/installations#sync", as: :github_installation_sync
     resources :github_installation_links, only: [ :create, :destroy ], controller: "github/project_installations", param: :uuid
-    resource :integration_setting, only: [ :update ], controller: "project_integration_settings", as: :integration_setting
+    resource :integration_setting, only: [ :update, :destroy ], controller: "project_integration_settings", as: :integration_setting
     post "integration_setting/import", to: "project_integration_settings#import", as: :integration_setting_import
     resources :android_mapping_files, only: [ :create, :destroy ], param: :uuid
     resources :apple_symbol_artifacts, only: [ :create, :destroy ], param: :uuid do
@@ -158,7 +174,7 @@ Rails.application.routes.draw do
     end
     resource :notification_preference, only: [ :update ], controller: "project_notification_preferences", as: :notification_preference
     resource :retention_policy, only: [ :update ], controller: "project_retention_policies", as: :retention_policy
-    resource :rate_limit, only: [ :update ], controller: "project_rate_limits", as: :rate_limit
+    resource :rate_limit, only: [ :update, :destroy ], controller: "project_rate_limits", as: :rate_limit
     resources :check_in_monitors, only: [ :update ], controller: "project_monitors", path: "monitors"
     resources :events, only: [ :index, :show ], controller: "project_events", param: :uuid do
       post :original_evidence, on: :member
