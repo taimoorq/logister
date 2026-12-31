@@ -1,8 +1,10 @@
 <%# locals: (title:, detail: nil, tone: :success, action: nil, focus: false, id: nil) %>
 <%# What happened, then what happens next. A refusal (danger) is an alert; the
-    rest are read out politely. With focus it takes keyboard focus on arrival. %>
+    rest are read out politely. With focus it takes keyboard focus on arrival.
+    Its id is new each time, so a save that lands on the same page draws a new
+    message instead of morphing the one that was there, which would keep it silent. %>
 <%= tag.div class: "st-banner st-banner-#{tone}",
-            id: id,
+            id: id || ("message_#{SecureRandom.hex(4)}" if focus),
             role: (tone == :danger ? "alert" : "status"),
             tabindex: (-1 if focus),
             data: ({ landing_target: "message" } if focus) do %>

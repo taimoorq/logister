@@ -122,6 +122,18 @@ RSpec.describe "Project settings in a browser", type: :system do
     end
   end
 
+  it "moves focus to each message when one save follows another on the same page" do
+    %w[sam lee].each { |name| create(:project_membership, project: project, user: create(:user, name: name.capitalize, email: "#{name}@example.com")) }
+    visit settings_people_project_path(project)
+
+    %w[sam lee].each do |name|
+      find("button[aria-label='Remove #{name}@example.com']").click
+      click_button "Remove #{name.capitalize}"
+      expect(page).to have_css(".st-banner-success:focus", text: "#{name}@example.com no longer has access")
+    end
+    expect(page).to have_css(".st-banner", count: 1)
+  end
+
   describe "the create a key task" do
     it "names the key, shows it once and does not come back to it" do
       visit settings_keys_project_path(project)
