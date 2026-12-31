@@ -178,6 +178,17 @@ RSpec.describe SettingsUiHelper, type: :helper do
     end
   end
 
+  describe "the side navigation" do
+    it "puts a dot on a page that needs a look, and says so" do
+      calm = html(helper.settings_nav_link(SettingsNavigation.item(:email, "Email", "/email", icon: :mail), current: false))
+      marked = html(helper.settings_nav_link(SettingsNavigation.item(:jobs, "Background jobs", "/jobs", icon: :setup, attention: true), current: false))
+
+      expect(calm.at_css(".st-nav-attention")).to be_nil
+      expect(marked.at_css(".st-nav-attention").text).to eq(", needs a look")
+      expect(marked.at_css(".st-nav-label").text).to eq("Background jobs")
+    end
+  end
+
   describe "drafts" do
     it "wires a form as a draft" do
       data = helper.settings_draft_data

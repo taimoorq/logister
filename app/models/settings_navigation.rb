@@ -5,15 +5,20 @@
 # settings frame reads it to draw the navigation, the breadcrumb and the phone's
 # back link, so an area only says which pages it has and which one is open.
 class SettingsNavigation
-  Item = Data.define(:key, :label, :path, :icon)
+  # attention marks a page that needs a look; the side navigation puts a dot on it.
+  Item = Data.define(:key, :label, :path, :icon, :attention) do
+    def initialize(attention: false, **attributes)
+      super
+    end
+  end
   Group = Data.define(:label, :items)
 
   OVERVIEW_KEY = :overview
 
   attr_reader :label, :aria_label, :overview, :groups, :current_key
 
-  def self.item(key, label, path, icon: nil)
-    Item.new(key: key.to_sym, label: label, path: path, icon: icon)
+  def self.item(key, label, path, icon: nil, attention: false)
+    Item.new(key: key.to_sym, label: label, path: path, icon: icon, attention: attention)
   end
 
   def self.group(label, *items)

@@ -54,7 +54,8 @@ module SettingsUiHelper
     link_to item.path, class: "st-nav-link", aria: { current: ("page" if current) } do
       safe_join([
         (tag.span(app_icon(item.icon, css: "h-4 w-4"), class: "st-nav-icon") if item.icon),
-        tag.span(item.label, class: "st-nav-label")
+        tag.span(item.label, class: "st-nav-label"),
+        (tag.span(tag.span(", needs a look", class: "sr-only"), class: "st-nav-attention") if item.attention)
       ].compact)
     end
   end
