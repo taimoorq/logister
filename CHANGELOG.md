@@ -2,6 +2,43 @@
 
 All notable changes to Logister will be documented in this file.
 
+## v4.3.0 - 2026-12-31
+
+Settings have moved. Project, instance and account settings each open on an overview or a single page, and every setting shows its current value. The old addresses redirect.
+
+### Added
+
+- Instance settings have an overview and a page each for the instance itself, background jobs, users, sign-up, email, the analytics store, archive storage, rate limits, the GitHub App, the public site and self-monitoring. The overview says how your Logister stands and names at most one next step. Services set up through environment variables are shown as they are, no longer as pending.
+- A new installation is set up in two steps: its public address, then Redis and a worker. Email, storage and the other services can wait and have no "Skip for now" any more.
+- Setting up email, S3 archive storage and the GitHub App are short tasks that check what you typed before saving it. Moving dashboards to ClickHouse is a five-step guide with a review before the switch.
+- If a test email fails after you saved new email settings, **Put previous settings back** returns to the ones you had before.
+- Project settings have an overview and a page each for general details, people, API keys, source code, the app store or Cloudflare Pages connection, linked projects, storage and retention, your own notifications and rate limits. API keys moved there from Setup.
+- **My account** holds your name, email, password and command line sessions on one page. It replaces the profile and security pages.
+
+### Changed
+
+- Deleting a user keeps their API keys in projects that someone else owns. The keys pass to each project's owner and keep working, and the data sent with them stays. Before, both were deleted.
+- Deleting a project asks you to type its slug. Deleting a user who owns projects asks for a typed phrase too. Removing, disconnecting and signing out show what stops and what stays before you confirm.
+- Shortening a retention period first shows about how many rows the next cleanup removes and whether they are archived.
+- Disconnecting a GitHub account can remove its repositories from the project in the same step, and an app store connection can be disconnected instead of only turned off.
+- A project's own rate limit shows who set it and when, for changes made from this release on.
+
+### Fixed
+
+- Instance settings open on an installation that nobody has claimed yet when its self-monitoring key was revoked or its monitored project was archived. Every page answered with an error, including the one where you could correct it, and the first administrator could not be created with the setup token.
+- Page titles and descriptions no longer show codes such as `&amp;` in place of an ampersand.
+- A command line session can be signed out after its owner left the project it was limited to.
+
+### Upgrade Notes
+
+- This release runs two migrations, `20261230120000` and `20261230180000`. Each creates one new, empty table and changes no existing one. Run them before the new version serves requests, for example with `bin/release` from the new image.
+- `/admin/installation` and its sections redirect permanently to the new pages, and so do `/profile` and `/users/edit`. Links to `?section=` in project settings, such as those in emails already sent, still open the right page. Browsers remember permanent redirects, so if you go back to an earlier version, clear the browser's cache for your Logister address.
+- A settings or profile page that was open during the upgrade may fail to save. Reload it first.
+- Some settings are read when a process starts: the public address, email, Redis, ClickHouse, Turnstile, rate limits and self-monitoring. Logister says so after you save one of them. Restart the web and worker processes then, so that all of them use the new value.
+- Send yourself a test email from **Instance settings → Email** after upgrading, and check that both messages arrive. The checks for mail, GitHub, S3 and ClickHouse were tested against stand-in responses, not the real services. If you use the other three, open their pages and run the check there as well.
+- When you delete a user, their keys in other people's projects stay active. Revoke a key under **Project settings → API keys** if the person may still have a copy.
+- No configuration change is required. The API contract version advances to 4.3.0 with the same endpoints and response shapes, so SDKs, `logister-cli` 1.4.0 and `logister-mcp` 0.1.0 remain compatible and no add-on release is required.
+
 ## v4.2.1 - 2026-12-29
 
 ### Changed
