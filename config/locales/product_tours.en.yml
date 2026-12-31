@@ -155,7 +155,7 @@ en:
         email_notifications:
           order: 1
           title: "Email notifications"
-          tour: "Choose the reason you want email, then tune only that notification path."
+          tour: "Each switch is one reason to email you. The rows below set your summary, quiet hours and limits."
         access:
           order: 2
           title: "Project access"

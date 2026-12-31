@@ -1,0 +1,12 @@
+<%# locals: (preference:, name:, label:, placeholder:, help:, suggestions:) %>
+<% id = "rule_#{name}" %>
+<div class="st-field st-field-narrow">
+  <%= label_tag id, label, class: "st-label" %>
+  <%= text_field_tag "project_notification_preference[#{name}]", notification_filter_value(preference, name), id: id, class: "st-input",
+                     placeholder: placeholder, list: ("#{id}_known" if suggestions.any?), autocomplete: "off", autocapitalize: "off", spellcheck: false,
+                     aria: { describedby: "#{id}_help" } %>
+  <% if suggestions.any? %>
+    <datalist id="<%= "#{id}_known" %>"><%= options_for_select(suggestions) %></datalist>
+  <% end %>
+  <span class="st-help" id="<%= "#{id}_help" %>"><%= help %></span>
+</div>

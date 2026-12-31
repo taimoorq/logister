@@ -64,6 +64,8 @@ Used when one action should update several DOM regions:
 | `autosave` | Settings switches and list choices | Submit the change at once, show "Saved" in the row, and put the control back if the save fails. |
 | `landing` | Settings frame, task steps, finish screen | Move keyboard focus to the step's heading, or to the message when something was refused. |
 | `email-change` | My account | Show the current password field only while the email differs from the saved one. |
+| `repository_picker` | Connect GitHub, pick repositories | Filter the list by name and keep the button's count in step with what is ticked. |
+| `retention_cost` | Change how long data is kept | Load what the picked period costs into its frame before it can be saved. |
 
 - All JS behavior that isn’t “just a link/form” lives in a Stimulus controller; no inline scripts in the layout (except optional third-party snippets).
 - Controllers are in `app/javascript/controllers/` and are loaded via importmap.

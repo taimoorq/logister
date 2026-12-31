@@ -3,6 +3,14 @@
 require "rails_helper"
 
 RSpec.describe "Project notification preferences", type: :request do
+  def document
+    Nokogiri::HTML.parse(response.body)
+  end
+
+  def group(title)
+    document.css(".st-group").find { |node| node.at_css(".st-group-title")&.text == title }
+  end
+
   describe "PATCH /projects/:uuid/notification_preference" do
     it "updates the current user's project email settings" do
       sign_in users(:one)
@@ -67,123 +75,6 @@ RSpec.describe "Project notification preferences", type: :request do
       expect(preference.time_zone).to eq("Eastern Time (US & Canada)")
     end
 
-
-    it "shows and saves mobile health signals only for mobile projects" do
-      android_project = create(:project, :android)
-      sign_in android_project.user
-
-      get settings_notifications_project_path(android_project, notification_path: "health")
-      expect(response.body).to include("Mobile collection and artifact health", "Receipt gaps are evidence of silence")
-
-      patch project_notification_preference_path(android_project, notification_path: "health"), params: {
-        notification_path: "health",
-        project_notification_preference: { mobile_health_notifications_enabled: "1" }
-      }
-
-      expect(ProjectNotificationPreference.find_by!(project: android_project, user: android_project.user).mobile_health_notifications_enabled).to be true
-    end
-
-    it "returns to the current notification path after saving" do
-      sign_in users(:one)
-
-      patch project_notification_preference_path(projects(:one), notification_path: "health"), params: {
-        notification_path: "health",
-        project_notification_preference: {
-          project_spike_enabled: "1",
-          project_spike_threshold_count: "125",
-          project_spike_window_minutes: "10"
-        }
-      }
-
-      expect(response).to redirect_to(settings_notifications_project_path(projects(:one), notification_path: "health"))
-      preference = ProjectNotificationPreference.find_by!(project: projects(:one), user: users(:one))
-      expect(preference.project_spike_enabled).to be true
-      expect(preference.project_spike_threshold_count).to eq(125)
-      expect(preference.project_spike_window_minutes).to eq(10)
-    end
-
-    it "renders notification purpose paths before individual controls" do
-      sign_in users(:one)
-
-      get settings_notifications_project_path(projects(:one))
-
-      expect(response).to have_http_status(:success)
-      expect(response.body).to include("Start with the reason you want email")
-      expect(response.body).to include("Error triage alerts")
-      expect(response.body).to include("Project health alerts")
-      expect(response.body).to include("Team workflow routing")
-      expect(response.body).to include("Digest summaries")
-      expect(response.body).to include("Delivery limits")
-      expect(response.body).to include("Operational notices")
-      expect(response.body).not_to include("New error groups")
-      expect(response.body).not_to include("Project-wide error spike")
-      expect(response.body).not_to include("Hourly immediate email limit")
-    end
-
-    it "renders focused notification controls for the selected purpose" do
-      sign_in users(:one)
-
-      get settings_notifications_project_path(projects(:one), notification_path: "errors")
-
-      expect(response.body).to include("New error groups")
-      expect(response.body).to include("Reopened error groups")
-      expect(response.body).to include("Lifetime count milestones")
-      expect(response.body).to include("Single-error volume threshold")
-      expect(response.body).to include("Minimum events for one error group.")
-      expect(response.body).not_to include("Project-wide error spike")
-      expect(response.body).not_to include("Digest frequency")
-      expect(response.body).not_to include("Error milestones")
-      expect(response.body).not_to include("Project spikes")
-      expect(response.body).not_to include("Spike count")
-    end
-
-    it "keeps option labels unique within each notification path" do
-      sign_in users(:one)
-
-      labels_by_path = {
-        "errors" => [
-          "New error groups",
-          "Reopened error groups",
-          "Lifetime count milestones",
-          "Single-error volume threshold"
-        ],
-        "health" => [
-          "Project-wide error spike",
-          "Project p95 latency",
-          "Check-in monitors"
-        ],
-        "workflow" => [
-          "Workflow emails",
-          "Environment match",
-          "Severity match",
-          "Status match"
-        ],
-        "reports" => [
-          "Digest frequency",
-          "Digest send hour",
-          "Email schedule time zone"
-        ],
-        "delivery" => [
-          "Hourly immediate email limit",
-          "Email schedule time zone",
-          "Pause immediate email during quiet hours"
-        ],
-        "operations" => [
-          "Deployment summary emails",
-          "Intake and quota warnings",
-          "Retention and archive failures"
-        ]
-      }
-
-      labels_by_path.each do |path, labels|
-        get settings_notifications_project_path(projects(:one), notification_path: path)
-
-        labels.each do |label|
-          expect(response.body.scan(label).size).to eq(1), "#{label.inspect} should appear once on #{path}"
-        end
-      end
-    end
-
     it "does not load GitHub integration state for the notifications tab" do
       sign_in users(:one)
 
@@ -193,43 +84,201 @@ RSpec.describe "Project notification preferences", type: :request do
 
       expect(response).to have_http_status(:success)
     end
+  end
 
-    it "persists and explains typed mobile evidence filters" do
-      project = create(:project, :ios, user: users(:one))
-      sign_in users(:one)
+  describe "My notifications" do
+    let(:owner) { users(:one) }
+    let(:project) { create(:project, :ruby, user: owner, name: "Harbor API") }
+    let(:preference) { ProjectNotificationPreference.for(user: owner, project: project) }
 
-      get settings_notifications_project_path(project, notification_path: "workflow")
+    before { sign_in owner }
 
-      expect(response.body).to include("Mobile evidence match", "Delayed evidence", "reporting-period diagnostics never count as real-time spikes")
+    it "says in one sentence where email goes and what about" do
+      preference.unsubscribe_from_project_email!
+      preference.update!(first_occurrence_enabled: true, regression_enabled: true, workflow_mode: "assigned_to_me", digest_frequency: "weekly", digest_send_hour: 9,
+                         quiet_hours_enabled: true, quiet_hours_start: 22, quiet_hours_end: 7)
 
-      patch project_notification_preference_path(project, notification_path: "workflow"), params: {
-        notification_path: "workflow",
+      get settings_notifications_project_path(project)
+
+      expect(document.at_css("h1").text).to eq("My notifications")
+      expect(document.at_css("#notification_sentence").text).to eq(
+        "Email goes to #{owner.email}. You hear at once about new and reopened errors and issues assigned to you, get a summary on Mondays at 09:00, and nothing at once between 22:00 and 07:00."
+      )
+    end
+
+    it "does not promise email that a limit of zero or switched off alerts would stop" do
+      preference.unsubscribe_from_project_email!
+      get settings_notifications_project_path(project)
+      expect(document.at_css("#notification_sentence").text).to include("Every email about Harbor API is off for you.")
+
+      preference.update!(first_occurrence_enabled: true, digest_frequency: "daily", digest_send_hour: 8, immediate_email_limit_per_hour: 0)
+      get settings_notifications_project_path(project)
+      expect(document.at_css("#notification_sentence").text).to eq("Email goes to #{owner.email}. You get a summary every day at 08:00.")
+    end
+
+    it "groups every switch by what happened, and opens the rest from its row" do
+      get settings_notifications_project_path(project)
+
+      expect(document.css(".st-group-title").map(&:text)).to eq([ "Errors", "Project health", "Assigned work", "Which issues", "Summary and quiet time", "Project operations" ])
+      switches = document.css("input[role='switch']").map { |field| field["name"][/\[(.+)\]/, 1] }
+      expect(switches).to eq(%w[
+        first_occurrence_enabled regression_enabled milestone_alerts_enabled frequent_error_enabled project_spike_enabled performance_alerts_enabled
+        monitor_alerts_enabled quiet_hours_enabled release_notifications_enabled usage_notifications_enabled retention_notifications_enabled
+      ])
+      links = document.css("a").map { |link| link["href"] }
+      ProjectNotificationsHelper::RULES.each { |rule| expect(links).to include(settings_notifications_rule_project_path(project, rule.key)), rule.key }
+      expect(group("Project operations").text).to include("Everyone else on Harbor API chooses their own.")
+    end
+
+    it "keeps every field someone can set reachable, on some page" do
+      ios = create(:project, :ios, user: owner)
+      paths = [ settings_notifications_project_path(ios), *ProjectNotificationsHelper::RULES.map { |rule| settings_notifications_rule_project_path(ios, rule.key) } ]
+      fields = paths.flat_map do |path|
+        get path
+        document.css("[name^='project_notification_preference[']").map { |field| field["name"][/\[(.+)\]/, 1] }
+      end
+
+      settable = ProjectNotificationPreference.column_names - %w[id uuid project_id user_id created_at updated_at last_digest_sent_at send_empty_digest]
+      expect(settable - fields.uniq).to be_empty
+    end
+
+    it "saves a switch at once, in its row and in the sentence" do
+      preference.unsubscribe_from_project_email!
+
+      patch project_notification_preference_path(project), params: { project_notification_preference: { regression_enabled: "1" } }, as: :turbo_stream
+
+      expect(preference.reload.regression_enabled).to be true
+      expect(response.body).to include('target="reopened_error_status"', 'target="notification_sentence"', "You hear at once about reopened errors.")
+    end
+
+    it "saves the list choice at once, and goes back to the page without Turbo" do
+      patch project_notification_preference_path(project), params: { project_notification_preference: { workflow_mode: "all_project" } }
+
+      expect(response).to redirect_to(settings_notifications_project_path(project))
+      expect(preference.reload.workflow_mode).to eq("all_project")
+    end
+
+    it "refuses mobile signals on a project that is not a mobile app, in the row" do
+      patch project_notification_preference_path(project), params: { project_notification_preference: { mobile_health_notifications_enabled: "1" } }, as: :turbo_stream
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include("mobile_health_status", "Not saved.", "available only for Android and iOS projects")
+      expect(preference.reload.mobile_health_notifications_enabled).to be false
+    end
+
+    it "shows and saves mobile signals on a mobile project" do
+      android = create(:project, :android, user: owner)
+
+      get settings_notifications_project_path(android)
+      expect(group("Project health").text).to include("Mobile data", "Data stops arriving, or a build’s mapping or symbols are missing")
+
+      patch project_notification_preference_path(android), params: { project_notification_preference: { mobile_health_notifications_enabled: "1" } }
+      expect(ProjectNotificationPreference.for(user: owner, project: android).mobile_health_notifications_enabled).to be true
+    end
+
+    it "opens each rule with its saved values as a draft" do
+      ProjectNotificationsHelper::RULES.each do |rule|
+        get settings_notifications_rule_project_path(project, rule.key)
+
+        expect(response).to have_http_status(:ok), rule.key
+        expect(document.at_css("h1").text).to eq(rule.title)
+        form = document.at_css("form#notification_rule")
+        expect(form["data-controller"]).to eq("draft")
+        expect(form.css("[name^='project_notification_preference[']").map { |field| field["name"][/\[(.+)\]/, 1].to_sym }).to eq(rule.fields)
+        expect(form.at_css("[role='switch']")).to be_nil
+      end
+    end
+
+    it "saves a rule, then shows it in the row it came from" do
+      patch project_notification_preference_path(project), params: { rule: "noisy-error", project_notification_preference: { frequent_error_threshold_count: "50", frequent_error_window_minutes: "30" } }
+
+      expect(response).to redirect_to(settings_notifications_project_path(project))
+      follow_redirect!
+      expect(document.at_css(".st-banner").text.squish).to include("Noisy error is saved", "50 events or more in 30 minutes.")
+      expect(document.at_css("#noisy_error").text.squish).to include("50 events or more in 30 minutes · Change")
+    end
+
+    it "says when a saved rule counts only once its switch is on" do
+      preference.update!(project_spike_enabled: false)
+
+      patch project_notification_preference_path(project), params: { rule: "error-spike", project_notification_preference: { project_spike_threshold_count: "250", project_spike_window_minutes: "15" } }
+
+      expect(flash[:settings_banner]["detail"]).to eq("250 errors or more across the project in 15 minutes. Error spike is off, so this counts once you turn it on.")
+    end
+
+    it "keeps what was typed when a rule is refused, for each kind of rule" do
+      {
+        "noisy-error" => { frequent_error_threshold_count: "0" },
+        "error-spike" => { project_spike_window_minutes: "0" },
+        "slow-requests" => { performance_p95_threshold_ms: "2000000" },
+        "limit" => { immediate_email_limit_per_hour: "1001" },
+        "quiet-hours" => { quiet_hours_start: "24" },
+        "summary" => { time_zone: "Mars/Olympus" }
+      }.each do |rule, values|
+        patch project_notification_preference_path(project), params: { rule: rule, project_notification_preference: values }
+
+        expect(response).to have_http_status(:unprocessable_content), rule
+        expect(document.at_css(".st-banner[role='alert']").text.squish).to include("Your changes weren’t saved", "Fix that, then save again.")
+      end
+      expect(document.at_css("form#notification_rule")["data-draft-dirty-value"]).to eq("true")
+    end
+
+    it "changes only the fields of the rule it is about" do
+      patch project_notification_preference_path(project), params: { rule: "limit", project_notification_preference: { immediate_email_limit_per_hour: "3", first_occurrence_enabled: "0", mobile_build_filter: "9" } }
+
+      expect(preference.reload).to have_attributes(immediate_email_limit_per_hour: 3, first_occurrence_enabled: true, mobile_build_filter: "all")
+    end
+
+    it "matches everything where a field is left empty, and names what it matches" do
+      create(:ingest_event, project: project, context: { environment: "prod-eu" })
+      get settings_notifications_rule_project_path(project, "matches")
+      expect(document.css("datalist#rule_environment_filter_known option").map { |option| option["value"] }).to include("prod-eu")
+      expect(document.at_css("#rule_severity_filter")["value"]).to be_nil
+
+      patch project_notification_preference_path(project), params: { rule: "matches", project_notification_preference: { environment_filter: "production", severity_filter: "", status_filter: "all" } }
+
+      expect(preference.reload).to have_attributes(environment_filter: "production", severity_filter: "all", status_filter: "all")
+      get settings_notifications_project_path(project)
+      expect(group("Which issues").text.squish).to include("Only when it matches", "production")
+    end
+
+    it "adds the mobile details and late events on mobile projects only" do
+      ios = create(:project, :ios, user: owner)
+      get settings_notifications_rule_project_path(project, "matches")
+      expect(document.text).not_to include("Mobile evidence")
+      get settings_notifications_rule_project_path(ios, "matches")
+      expect(document.text).to include("Mobile evidence", "Late events never count towards a spike.")
+
+      patch project_notification_preference_path(ios), params: {
+        rule: "matches",
         project_notification_preference: {
-          mobile_source_filter: "metrickit",
-          mobile_diagnostic_kind_filter: "hang",
-          mobile_build_filter: "42",
-          mobile_channel_filter: "TestFlight",
-          mobile_artifact_state_filter: "artifact_matched",
-          late_arrival_policy: "exact_time_only"
+          mobile_source_filter: "metrickit", mobile_diagnostic_kind_filter: "hang", mobile_build_filter: "42",
+          mobile_channel_filter: "TestFlight", mobile_artifact_state_filter: "artifact_matched", late_arrival_policy: "exact_time_only"
         }
       }
 
-      preference = ProjectNotificationPreference.find_by!(project: project, user: users(:one))
-      expect(preference.attributes.slice(
-        "mobile_source_filter",
-        "mobile_diagnostic_kind_filter",
-        "mobile_build_filter",
-        "mobile_channel_filter",
-        "mobile_artifact_state_filter",
-        "late_arrival_policy"
-      )).to eq(
-        "mobile_source_filter" => "metrickit",
-        "mobile_diagnostic_kind_filter" => "hang",
-        "mobile_build_filter" => "42",
-        "mobile_channel_filter" => "TestFlight",
-        "mobile_artifact_state_filter" => "artifact_matched",
-        "late_arrival_policy" => "exact_time_only"
+      expect(ProjectNotificationPreference.for(user: owner, project: ios)).to have_attributes(
+        mobile_source_filter: "metrickit", mobile_diagnostic_kind_filter: "hang", mobile_build_filter: "42",
+        mobile_channel_filter: "TestFlight", mobile_artifact_state_filter: "artifact_matched", late_arrival_policy: "exact_time_only"
       )
+      get settings_notifications_project_path(ios)
+      expect(group("Which issues").text.squish).to include("unresolved · 5 mobile details · no late events")
+    end
+
+    it "is every member's own page, and not found for an unknown rule or an outsider" do
+      create(:project_membership, project: project, user: users(:two))
+      sign_in users(:two)
+      get settings_notifications_rule_project_path(project, "limit")
+      expect(response).to have_http_status(:ok)
+      patch project_notification_preference_path(project), params: { rule: "limit", project_notification_preference: { immediate_email_limit_per_hour: "2" } }
+      expect(ProjectNotificationPreference.for(user: users(:two), project: project).immediate_email_limit_per_hour).to eq(2)
+      expect(preference.reload.immediate_email_limit_per_hour).not_to eq(2)
+
+      get settings_notifications_rule_project_path(project, "everything")
+      expect(response).to have_http_status(:not_found)
+      sign_in create(:user)
+      get settings_notifications_rule_project_path(project, "limit")
+      expect(response).to have_http_status(:not_found)
     end
   end
 

@@ -1,0 +1,4 @@
+<%= project_settings_page(:data, title: "Coverage", lead: "How far each kind of data is archived, measured at the last nightly cleanup.",
+                          crumbs: project_settings_crumbs(:data, "Coverage")) do %>
+  <%= render "projects/archive_center_coverage", project: @project, archive_overview: @archive_overview %>
+<% end %>

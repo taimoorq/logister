@@ -63,7 +63,7 @@ class ProjectConnectionForm
     true
   rescue ActiveRecord::RecordInvalid => error
     message = if error.record.errors.of_kind?(:target_project_id, :taken)
-      "These projects are already linked. Disconnect the existing link before changing its environments."
+      "These projects are already linked. To match other environments, unlink them first."
     else
       error.record.errors.full_messages.to_sentence
     end
@@ -93,8 +93,8 @@ class ProjectConnectionForm
   def validate_environments
     %i[source target].each do |side|
       next if environment_for(side).to_s.match?(/\A[A-Za-z0-9._-]{1,100}\z/)
-      name = side == :source ? "app" : "backend"
-      errors.add(:base, "Choose the #{name} environment, or enter its exact name using letters, numbers, dots, underscores or hyphens.")
+      name = public_send(side)&.name || (side == :source ? "the app" : "the backend")
+      errors.add(:base, "Choose an environment for #{name}, or type its exact name with letters, numbers, dots, underscores and hyphens.")
     end
   end
 

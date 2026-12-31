@@ -1,0 +1,50 @@
+<% content_for :title, "#{@task_frame.title} · #{@project.name}" %>
+<% current = @retention_policy.public_send("#{@kind.attribute}_was") %>
+<% picked = @estimate ? @estimate.days : current %>
+<% button = ->(days) { "Keep #{@kind.plural} #{retention_period_words(days)}" } %>
+
+<%= settings_task_step(title: @kind.question, lead: @kind.lead,
+      aside: [
+        [ "Open issues are safe", "An unresolved error is never removed, whatever you choose here." ],
+        [ "Changed your mind later?", "Lengthening again keeps new data longer. It doesn’t bring back what was already removed." ]
+      ]) do %>
+  <% if @period_error %>
+    <%= settings_banner("Nothing was saved", @period_error, tone: :danger, focus: true) %>
+  <% elsif @cost_unseen %>
+    <%= settings_banner("Not saved yet", "Check below what this removes. If that’s right, save again.", tone: :warning, focus: true) %>
+  <% end %>
+
+  <%= form_with url: project_retention_policy_path(@project), method: :patch, class: "st-form",
+                data: settings_draft_data(dirty: picked != current).merge(controller: "draft retention-cost", retention_cost_url_value: settings_data_period_project_path(@project, @kind.key)) do %>
+    <%= hidden_field_tag :kind, @kind.key, id: nil %>
+    <fieldset class="st-options">
+      <legend class="sr-only"><%= @kind.question %></legend>
+      <% retention_period_options(@kind, current).each do |days| %>
+        <label class="st-option">
+          <%= radio_button_tag "project_retention_policy[#{@kind.attribute}]", days.to_s, days == picked, id: "period_#{days || 'forever'}", required: true,
+                               data: { action: "retention-cost#pick", button: button.(days) } %>
+          <span class="st-option-text">
+            <strong><%= retention_days_words(days) %></strong>
+            <% if days == current %><span>How long they are kept now</span><% end %>
+          </span>
+        </label>
+      <% end %>
+    </fieldset>
+
+    <%= turbo_frame_tag "retention_cost", class: "settings-cost", data: { retention_cost_target: "frame" }, role: "status" do %>
+      <% if @estimate %>
+        <% title, detail = retention_cost_words(@kind, @estimate) %>
+        <%= hidden_field_tag :cost_shown_for, @estimate.days, id: nil %>
+        <%= settings_banner(title, detail, tone: @estimate.shorter? && @estimate.count.positive? ? :warning : :info) %>
+        <% if @estimate.shorter? %>
+          <p class="st-help">The next cleanup starts <%= local_time_tag(@estimate.next_cleanup_at, format: :long) %>.</p>
+        <% end %>
+      <% end %>
+    <% end %>
+
+    <%= settings_leave_dialog(title: "Leave without saving?", text: "#{@kind.title} are still kept #{retention_period_words(current)}.", confirm: "Leave", cancel: "Stay here") %>
+    <%= settings_task_footer(cancel: [ "Cancel", settings_data_project_path(@project) ]) do %>
+      <%= tag.button button.(picked), type: "submit", class: "st-btn st-btn-primary", data: { retention_cost_target: "submit" } %>
+    <% end %>
+  <% end %>
+<% end %>

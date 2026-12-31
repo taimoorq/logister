@@ -1,0 +1,67 @@
+<% preference = @notification_preference %>
+<% form_id = "notification_rule" %>
+<% invalid = preference.errors.any? %>
+<% prefix = "project_notification_preference" %>
+<% field_id = ->(name) { "rule_#{name}" } %>
+<% number = ->(name, label, unit, max, min: 1) do
+     render("project_notification_preferences/number_field", preference: preference, name: name, label: label, help: unit, min: min, max: max)
+   end %>
+
+<%= project_settings_page(:notifications, title: @rule.title, lead: @rule.lead, crumbs: project_settings_crumbs(:notifications, @rule.title)) do %>
+  <% if invalid %>
+    <%= settings_banner("Your changes weren’t saved", "#{preference.errors.full_messages.to_sentence}. Fix that, then save again.", tone: :danger, focus: true) %>
+  <% end %>
+
+  <%= form_with url: project_notification_preference_path(@project), method: :patch, id: form_id, class: "st-card",
+                data: settings_draft_data(dirty: invalid) do %>
+    <%= hidden_field_tag :rule, @rule.key, id: nil %>
+
+    <% case @rule.key %>
+    <% when "noisy-error" %>
+      <%= number.(:frequent_error_threshold_count, "Events of one error", "How many times the same error has to happen.", ProjectNotificationPreference::MAX_THRESHOLD) %>
+      <%= number.(:frequent_error_window_minutes, "Within how many minutes", "Counted back from the latest one.", ProjectNotificationPreference::MAX_THRESHOLD) %>
+    <% when "error-spike" %>
+      <%= number.(:project_spike_threshold_count, "Errors in the project", "Every error counts, whichever issue it belongs to.", ProjectNotificationPreference::MAX_THRESHOLD) %>
+      <%= number.(:project_spike_window_minutes, "Within how many minutes", "Counted back from the latest one.", ProjectNotificationPreference::MAX_THRESHOLD) %>
+    <% when "slow-requests" %>
+      <%= number.(:performance_p95_threshold_ms, "Milliseconds", "Compared with the 95th percentile of request times.", ProjectNotificationPreference::MAX_THRESHOLD) %>
+    <% when "limit" %>
+      <%= number.(:immediate_email_limit_per_hour, "Emails an hour, for each kind of alert", "Up to 1,000. With 0, nothing is sent at once.", 1_000, min: 0) %>
+    <% when "summary" %>
+      <div class="st-field st-field-narrow">
+        <%= label_tag field_id.(:digest_frequency), "How often", class: "st-label" %>
+        <%= select_tag "#{prefix}[digest_frequency]", options_for_select(ProjectNotificationsHelper::DIGEST_OPTIONS, preference.digest_frequency), id: field_id.(:digest_frequency), class: "st-input st-select" %>
+      </div>
+      <%= render "project_notification_preferences/hour_field", preference: preference, name: :digest_send_hour, label: "Sent at" %>
+      <%= render "project_notification_preferences/time_zone_field", preference: preference, help: "Your quiet hours use it too." %>
+    <% when "quiet-hours" %>
+      <%= render "project_notification_preferences/hour_field", preference: preference, name: :quiet_hours_start, label: "From" %>
+      <%= render "project_notification_preferences/hour_field", preference: preference, name: :quiet_hours_end, label: "Until" %>
+      <%= render "project_notification_preferences/time_zone_field", preference: preference, help: "Your summary email uses it too." %>
+    <% when "matches" %>
+      <%= render "project_notification_preferences/match_field", preference: preference, name: :environment_filter, label: "Environment", placeholder: "Any environment",
+                 help: "One environment name, such as production.", suggestions: @known_environments %>
+      <%= render "project_notification_preferences/match_field", preference: preference, name: :severity_filter, label: "Severity", placeholder: "Any severity",
+                 help: "One severity, exactly as events name it, such as error. It doesn’t include more severe ones.", suggestions: %w[fatal error warning info debug] %>
+      <div class="st-field st-field-narrow">
+        <%= label_tag field_id.(:status_filter), "Status", class: "st-label" %>
+        <%= select_tag "#{prefix}[status_filter]", options_for_select(ProjectNotificationsHelper::STATUS_OPTIONS, preference.status_filter), id: field_id.(:status_filter), class: "st-input st-select" %>
+      </div>
+      <% if mobile_project?(@project) %>
+        <h2 class="st-group-title">Mobile evidence</h2>
+        <% ProjectNotificationsHelper::MOBILE_FILTERS.each do |name, (label, placeholder, help)| %>
+          <%= render "project_notification_preferences/match_field", preference: preference, name: name, label: label, placeholder: placeholder, help: help, suggestions: [] %>
+        <% end %>
+        <div class="st-field st-field-narrow">
+          <%= label_tag field_id.(:late_arrival_policy), "When an event arrives long after it happened", class: "st-label" %>
+          <%= select_tag "#{prefix}[late_arrival_policy]", options_for_select(ProjectNotificationsHelper::LATE_OPTIONS, preference.late_arrival_policy), id: field_id.(:late_arrival_policy), class: "st-input st-select",
+                         aria: { describedby: "rule_late_arrival_policy_help" } %>
+          <span class="st-help" id="rule_late_arrival_policy_help">For example from a phone that was offline for a day, or a report without an exact time. Late events never count towards a spike.</span>
+        </div>
+      <% end %>
+    <% end %>
+
+    <%= settings_leave_dialog %>
+    <%= settings_draft_bar(discard_path: settings_notifications_rule_project_path(@project, @rule.key), dirty: invalid) %>
+  <% end %>
+<% end %>

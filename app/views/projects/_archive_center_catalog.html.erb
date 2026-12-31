@@ -14,10 +14,10 @@
   [ "failed", "Failed" ]
 ] %>
 
-<section class="mt-5" aria-labelledby="archive-catalog-heading">
+<section aria-labelledby="archive-catalog-heading">
   <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
     <div>
-      <h3 id="archive-catalog-heading" class="text-sm font-semibold text-slate-900">Archive catalog</h3>
+      <h2 id="archive-catalog-heading" class="text-sm font-semibold text-slate-900">Archive catalog</h2>
       <p class="mt-1 text-xs text-slate-500">Latest recorded exports, object keys, sizes, and failures.</p>
     </div>
     <p class="text-xs text-slate-500">Last policy archive: <%= retention_timestamp(archive_overview.policy.last_archive_run_at) %></p>
@@ -27,7 +27,7 @@
     <% scope_filters.each do |scope, label| %>
       <% active = archive_catalog_scope.to_s == scope.to_s %>
       <%= link_to label,
-                  settings_data_project_path(project, archive_path: "catalog", archive_scope: scope, archive_status: archive_catalog_status, anchor: "archive-center"),
+                  settings_data_archives_project_path(project, archive_scope: scope, archive_status: archive_catalog_status),
                   class: "settings-filter-pill",
                   aria: { current: ("page" if active) } %>
     <% end %>
@@ -37,7 +37,7 @@
     <% status_filters.each do |status, label| %>
       <% active = archive_catalog_status.to_s == status.to_s %>
       <%= link_to label,
-                  settings_data_project_path(project, archive_path: "catalog", archive_scope: archive_catalog_scope, archive_status: status, anchor: "archive-center"),
+                  settings_data_archives_project_path(project, archive_scope: archive_catalog_scope, archive_status: status),
                   class: "settings-filter-pill",
                   aria: { current: ("page" if active) } %>
     <% end %>
@@ -49,12 +49,12 @@
         <thead class="bg-slate-50">
           <tr>
             <th scope="col" class="px-3 py-2 text-left text-xs font-semibold text-slate-500 uppercase">Scope</th>
+            <th scope="col" class="px-3 py-2 text-left text-xs font-semibold text-slate-500 uppercase">Status</th>
             <th scope="col" class="px-3 py-2 text-left text-xs font-semibold text-slate-500 uppercase">Range</th>
             <th scope="col" class="px-3 py-2 text-left text-xs font-semibold text-slate-500 uppercase">Exported</th>
             <th scope="col" class="px-3 py-2 text-right text-xs font-semibold text-slate-500 uppercase">Rows</th>
             <th scope="col" class="px-3 py-2 text-left text-xs font-semibold text-slate-500 uppercase">Objects</th>
             <th scope="col" class="px-3 py-2 text-right text-xs font-semibold text-slate-500 uppercase">Bytes</th>
-            <th scope="col" class="px-3 py-2 text-left text-xs font-semibold text-slate-500 uppercase">Status</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-200 bg-white">
@@ -62,6 +62,15 @@
             <% object_page = archive_object_catalog.fetch(archive.id) %>
             <tr>
               <td class="px-3 py-2 text-slate-900"><%= retention_archive_scope_label(archive.scope) %></td>
+              <td class="px-3 py-2 text-slate-600">
+                <% status_tone = archive.completed? ? :success : (archive.failed? ? :danger : :info) %>
+                <span class="inline-flex rounded-full border px-2 py-1 text-xs font-semibold <%= archive_status_badge_class(status_tone) %>">
+                  <%= archive.status.humanize %>
+                </span>
+                <% if archive.failed? && archive.error_message.present? %>
+                  <p class="mt-1 max-w-80 text-xs text-red-700"><%= archive.error_message %></p>
+                <% end %>
+              </td>
               <td class="px-3 py-2 text-slate-600">
                 <span class="block"><%= archive.after_at.present? ? retention_timestamp(archive.after_at) : "Start" %></span>
                 <span class="block text-xs text-slate-500">to <%= retention_timestamp(archive.before_at) %></span>
@@ -97,27 +106,23 @@
                         <nav class="flex items-center gap-2 pt-1" aria-label="Object key pages for archive <%= archive.id %>">
                           <% if object_page.previous_page %>
                             <%= link_to "Previous",
-                                        settings_data_project_path(
+                                        settings_data_archives_project_path(
                                           project,
-                                          archive_path: "catalog",
                                           archive_scope: archive_catalog_scope,
                                           archive_status: archive_catalog_status,
                                           archive_object_archive_id: archive.id,
-                                          archive_object_page: object_page.previous_page,
-                                          anchor: "archive-center"
+                                          archive_object_page: object_page.previous_page
                                         ),
                                         class: "text-xs font-semibold text-blue-700 hover:text-blue-800" %>
                           <% end %>
                           <% if object_page.next_page %>
                             <%= link_to "Next",
-                                        settings_data_project_path(
+                                        settings_data_archives_project_path(
                                           project,
-                                          archive_path: "catalog",
                                           archive_scope: archive_catalog_scope,
                                           archive_status: archive_catalog_status,
                                           archive_object_archive_id: archive.id,
-                                          archive_object_page: object_page.next_page,
-                                          anchor: "archive-center"
+                                          archive_object_page: object_page.next_page
                                         ),
                                         class: "text-xs font-semibold text-blue-700 hover:text-blue-800" %>
                           <% end %>
@@ -130,15 +135,6 @@
                 <% end %>
               </td>
               <td class="px-3 py-2 text-right text-slate-600"><%= number_to_human_size(archive.bytes) %></td>
-              <td class="px-3 py-2 text-slate-600">
-                <% status_tone = archive.completed? ? :success : (archive.failed? ? :danger : :info) %>
-                <span class="inline-flex rounded-full border px-2 py-1 text-xs font-semibold <%= archive_status_badge_class(status_tone) %>">
-                  <%= archive.status.humanize %>
-                </span>
-                <% if archive.failed? && archive.error_message.present? %>
-                  <p class="mt-1 max-w-80 text-xs text-red-700"><%= archive.error_message %></p>
-                <% end %>
-              </td>
             </tr>
           <% end %>
         </tbody>

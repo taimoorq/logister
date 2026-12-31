@@ -1,0 +1,7 @@
+<%# An instance admin goes straight to the GitHub App page; anyone else gets a
+    link to send to one. %>
+<% if settings_navigation.instance_admin? %>
+  <%= link_to "Open GitHub App settings", admin_installation_section_path("github"), class: "st-btn st-btn-primary" %>
+<% else %>
+  <%= settings_copy_button(admin_installation_section_url("github"), label: "Copy a link for your admin", css: "st-btn st-btn-secondary") %>
+<% end %>

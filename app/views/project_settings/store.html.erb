@@ -1,8 +1,87 @@
-<%= project_settings_page(:store, title: settings_navigation.page(:store).title) do %>
+<% store = @store_connection %>
+<% setting = store.setting %>
+<% change_path = settings_store_connect_project_path(@project) %>
+<% live = !@project.archived? %>
+<% import = if store.importable? && live
+     button_to(store.provider == "google_play" ? "Import now" : "Sync now",
+               project_integration_setting_import_path(@project, provider: store.provider), method: :post,
+               class: "st-btn st-btn-primary", form: { data: { turbo_submits_with: "Starting…" } })
+   end %>
+<% imported = store.reporting %>
+
+<%= project_settings_page(:store, title: store.title, lead: store_connection_sentence(store), badge: store_connection_pill(store), action: import) do %>
   <% if @project.archived? %>
     <%= settings_banner("#{@project.name} is archived, so imports are paused",
                         "Restore the project before you change this connection or import reports. What was imported stays available.",
                         tone: :info) %>
+  <% elsif store.state == :failing %>
+    <%= settings_banner("The last import from #{store.title} failed", "#{store.last_error} What was imported before is still here.", tone: :danger) do %>
+      <%= link_to "Check the connection", change_path, class: "st-btn st-btn-sm st-btn-secondary" %>
+    <% end %>
+  <% elsif store.state == :incomplete %>
+    <%= settings_banner("The connection is missing something", "Fill in every field so imports can start.", tone: :warning) do %>
+      <%= link_to "Finish the connection", change_path, class: "st-btn st-btn-sm st-btn-secondary" %>
+    <% end %>
   <% end %>
-  <%= render "projects/#{ { 'android' => 'google_play', 'ios' => 'app_store', 'cloudflare_pages' => 'cloudflare_pages' }.fetch(@project.integration_kind) }_panel" %>
+
+  <% if !store.saved? && live %>
+    <%= settings_next_step(title: "Connect #{store.title}",
+                           text: store.importer? ? "You need the app’s identifiers and the name of the server variable that holds the key. An admin of this Logister sets that variable." : "Save the account and project it runs in, so the importer can use them once it exists.") do %>
+      <%= link_to "Connect #{store.title}", change_path, class: "st-btn st-btn-primary" %>
+    <% end %>
+  <% end %>
+
+  <% if store.saved? %>
+    <%= settings_group("Connection", action: (link_to("Change", change_path, class: "st-btn st-btn-sm st-btn-quiet", aria: { label: "Change the connection" }) if live),
+                       note: store_key_help(store)) do %>
+      <% store.fields.each do |field| %>
+        <% value = setting.public_send(field.name).presence %>
+        <%= settings_row(field.label, value: value || "Not set", mono: value.present?) %>
+      <% end %>
+      <% if store.tracks? %>
+        <%= settings_row("Release tracks", sub: "Which tracks reports may cover", value: store.tracks.map(&:humanize).to_sentence.presence || "None picked") %>
+      <% end %>
+    <% end %>
+
+    <%= settings_group(store.importer? ? "Imports" : "Use") do %>
+      <%= settings_row(store.importer? ? "Import reports" : "Use for imports", id: "store_enabled",
+                       sub: store.importer? ? "Every 15 minutes while it is on" : "Nothing is imported until the importer runs") do %>
+        <%= settings_switch(url: project_integration_setting_path(@project), name: "project_integration_setting[enabled]",
+                            checked: setting.enabled_was, row: "store_enabled", disabled: !live) %>
+      <% end %>
+      <%= settings_row("Last import", value: setting.last_imported_at ? local_time_tag(setting.last_imported_at, format: :long) : "Never") %>
+    <% end %>
+  <% end %>
+
+  <% if imported.present? && store.provider == "app_store_connect" %>
+    <%= settings_group("What was imported", note: "#{imported["freshness_note"]} These values are kept apart from the events your app sends.") do %>
+      <%= settings_row("App", value: imported.dig("app", "name").presence || imported.dig("app", "bundle_id")) %>
+      <%= settings_row("Report", value: imported["metrics"].present? ? "Available" : "No metrics yet") %>
+    <% end %>
+  <% elsif imported.present? && store.provider == "google_play" %>
+    <% window = imported.fetch("window", {}) %>
+    <% tracks = Array(imported.dig("release_filter_options", "tracks")) %>
+    <%= settings_group("What was imported",
+                       note: "Google Play reports by its own days and its own users, so these are kept apart from the events your app sends.") do %>
+      <%= settings_row("Period", sub: window["time_zone"], value: [ window["start"], window["end"] ].compact.join(" to ").presence || "Not reported") %>
+      <%= settings_row("Crash rates", value: counted(Array(imported.dig("crash_rates", "rows")).size, "row")) %>
+      <%= settings_row("ANR rates", value: counted(Array(imported.dig("anr_rates", "rows")).size, "row")) %>
+      <%= settings_row("Anomalies", value: number_with_delimiter(Array(imported.dig("anomalies", "anomalies")).size)) %>
+      <%= settings_row("Tracks and releases", value: "#{counted(tracks.size, 'track')} · #{counted(tracks.sum { |track| Array(track["servingReleases"]).size }, 'release')}") %>
+      <%= settings_row("Open the Play Console", href: "https://play.google.com/console") %>
+    <% end %>
+  <% end %>
+
+  <% if store.saved? && live %>
+    <% title = "Disconnect #{store.title} from #{@project.name}?" %>
+    <%= settings_group("Disconnect") do %>
+      <%= settings_row("Disconnect #{store.title}", danger: true,
+                       sub: store.importer? ? "Imports stop, and the details saved here are deleted" : "The details saved here are deleted") do %>
+        <%= button_to "Disconnect…", project_integration_setting_path(@project), method: :delete,
+                      class: "st-btn st-btn-sm st-btn-danger-quiet", form: { data: settings_confirm_data("disconnect_store", title) } %>
+        <%= settings_dialog(id: "disconnect_store", title: title, confirm: "Disconnect #{store.title}", cancel: "Keep it connected",
+                            facts: store_disconnect_facts(@project, store)) %>
+      <% end %>
+    <% end %>
+  <% end %>
 <% end %>

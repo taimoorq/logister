@@ -1,0 +1,18 @@
+<%= project_settings_page(:source, title: "What Logister can read",
+                          lead: "These are the permissions GitHub reports for the Logister app. You change them on GitHub, not here.",
+                          crumbs: project_settings_crumbs(:source, "What Logister can read")) do %>
+  <% if @source_connection.accounts.empty? %>
+    <%= settings_group { settings_row("No GitHub account is connected", sub: "Logister can’t read any code for #{@project.name}.") } %>
+  <% end %>
+  <% @source_connection.accounts.each do |account| %>
+    <%= settings_group(account.account_login) do %>
+      <%= settings_row("Repositories", sub: (account.installation.repository_selection == "all" ? "Every repository, including new ones" : "Only the ones picked on GitHub"),
+                       value: counted(account.visible_count, "repository")) %>
+      <% rows = github_permission_rows(account.permissions) %>
+      <% rows.each do |title, detail, level| %>
+        <%= settings_row(title, sub: detail, value: level) %>
+      <% end %>
+      <%= settings_row("Permissions", sub: "GitHub hasn’t reported them for this account yet.", value: "Not known yet") if rows.empty? %>
+    <% end %>
+  <% end %>
+<% end %>

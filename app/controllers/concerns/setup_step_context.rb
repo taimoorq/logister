@@ -12,11 +12,11 @@ module SetupStepContext
     api_key: :keys,
     teammates: :people,
     alerts: :notifications,
-    source_repo: :source,
-    mapping: :source,
-    symbols: :source,
-    google_play: :store,
-    app_store: :store
+    source_repo: :integration_forms,
+    mapping: :integration_forms,
+    symbols: :integration_forms,
+    google_play: :integration_forms,
+    app_store: :integration_forms
   }.freeze
 
   # Steps whose evidence is worth showing as the actual thing that arrived.

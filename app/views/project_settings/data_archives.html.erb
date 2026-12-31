@@ -1,0 +1,11 @@
+<%= project_settings_page(:data, title: "Archive runs", lead: "The latest 50 exports, with their files, sizes and errors.",
+                          crumbs: project_settings_crumbs(:data, "Archive runs"),
+                          action: link_to("Search archived data", archives_project_path(@project), class: "st-btn st-btn-secondary")) do %>
+  <%= render "projects/archive_center_catalog",
+             project: @project,
+             archive_overview: @archive_overview,
+             archive_catalog: @archive_catalog,
+             archive_object_catalog: @archive_object_catalog,
+             archive_catalog_scope: @archive_catalog_scope,
+             archive_catalog_status: @archive_catalog_status %>
+<% end %>

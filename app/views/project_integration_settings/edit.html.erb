@@ -1,0 +1,61 @@
+<% store = @store_connection %>
+<% setting = store.setting %>
+<% content_for :title, "#{@task_frame.title} · #{@project.name}" %>
+<% invalid = setting.errors.any? %>
+<% prefix = "project_integration_setting" %>
+<% enabled = setting.persisted? || invalid ? setting.enabled? : true %>
+<% aside = if store.importer?
+     [ [ "Where the key goes", "Only an admin of this Logister can set a variable on the server. Agree on its name with them." ],
+       [ "Your own events", "Imported reports are kept apart from what your app sends, because the stores count different people." ] ]
+   else
+     [ [ "Data today", "The importer doesn’t run yet. Send Cloudflare Pages metrics and deployments over HTTP for now." ] ]
+   end %>
+
+<%= settings_task_step(title: store.saved? ? "Change the #{store.title} connection" : "Connect #{store.title}",
+                       lead: ProjectStoreHelper::STORE_PURPOSES.fetch(store.provider), aside: aside) do %>
+  <% if invalid %>
+    <%= settings_banner(store.saved? ? "Your changes weren’t saved" : "#{store.title} wasn’t connected",
+                        "#{store_errors(store).to_sentence}. Fix that, then try again.", tone: :danger, focus: true) %>
+  <% end %>
+
+  <%= form_with url: project_integration_setting_path(@project), method: :patch, class: "st-form", data: settings_draft_data(dirty: invalid) do %>
+    <% store.fields.each do |field| %>
+      <% id = "store_#{field.name}" %>
+      <% help = field.name == :credential_reference ? store_key_help(store) : field.help %>
+      <div class="st-field st-field-narrow">
+        <%= label_tag id, field.optional ? "#{field.label} (optional)" : field.label, class: "st-label" %>
+        <%= text_field_tag "#{prefix}[#{field.name}]", setting.public_send(field.name), id: id, class: "st-input",
+                           placeholder: field.placeholder, autocomplete: "off", autocapitalize: "off", spellcheck: false,
+                           aria: { describedby: ("#{id}_help" if help), invalid: (true if setting.errors[field.name].any?) } %>
+        <% if help %><span class="st-help" id="<%= "#{id}_help" %>"><%= help %></span><% end %>
+      </div>
+    <% end %>
+
+    <% if store.tracks? %>
+      <fieldset class="st-options">
+        <legend class="st-label">Which release tracks may reports cover?</legend>
+        <%= hidden_field_tag "#{prefix}[metadata][track_allowlist][]", "", id: nil %>
+        <% ProjectStoreConnection::TRACKS.each do |track| %>
+          <label class="st-option">
+            <%= check_box_tag "#{prefix}[metadata][track_allowlist][]", track, store.tracks.include?(track), id: "store_track_#{track}" %>
+            <span class="st-option-text"><strong><%= track.humanize %></strong></span>
+          </label>
+        <% end %>
+      </fieldset>
+    <% end %>
+
+    <div class="st-options">
+      <label class="st-option">
+        <%= hidden_field_tag "#{prefix}[enabled]", "0", id: nil %>
+        <%= check_box_tag "#{prefix}[enabled]", "1", enabled, id: "store_start_importing" %>
+        <span class="st-option-text">
+          <strong><%= store.importer? ? "Import reports" : "Use for imports" %></strong>
+          <span><%= store.importer? ? "Leave it off to save what you have and finish later." : "Marks the project as ready for when the importer runs." %></span>
+        </span>
+      </label>
+    </div>
+
+    <%= settings_leave_dialog(title: "Leave without saving?", text: "What you typed here has not been saved.", confirm: "Leave", cancel: "Stay here") %>
+    <%= settings_task_footer(primary: store.saved? ? "Save connection" : "Connect #{store.title}", cancel: [ "Cancel", settings_store_project_path(@project) ]) %>
+  <% end %>
+<% end %>

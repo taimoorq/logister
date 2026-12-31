@@ -21,8 +21,8 @@ RSpec.describe "GitHub installations", type: :request do
       post project_github_installation_sync_path(project, installation)
 
       expect(Github::InstallationSync).to have_received(:resync).with(installation: installation)
-      expect(response).to redirect_to(settings_source_project_path(project, anchor: "source-repositories"))
-      expect(flash[:notice]).to include("Found 2 repositories")
+      expect(response).to redirect_to(settings_source_project_path(project))
+      expect(flash[:settings_banner]).to eq("title" => "acme is synced", "detail" => "2 repositories are visible to Logister.")
       expect(project.source_repositories).to be_empty
     end
 
@@ -37,7 +37,7 @@ RSpec.describe "GitHub installations", type: :request do
 
       post project_github_installation_sync_path(project, installation)
 
-      expect(response).to redirect_to(settings_source_project_path(project, anchor: "source-repositories"))
+      expect(response).to redirect_to(settings_source_project_path(project))
       expect(Github::InstallationSync).to have_received(:resync).with(installation: installation)
     end
 
@@ -62,8 +62,8 @@ RSpec.describe "GitHub installations", type: :request do
 
       post project_github_installation_sync_path(project, installation)
 
-      expect(response).to redirect_to(settings_source_project_path(project, anchor: "source-repositories"))
-      expect(flash[:alert]).to eq("GitHub repositories could not be synced.")
+      expect(response).to redirect_to(settings_source_project_path(project))
+      expect(flash[:alert]).to eq("GitHub didn’t answer, so acme was not synced. Nothing here changed. Try again in a minute.")
     end
   end
 
@@ -83,7 +83,8 @@ RSpec.describe "GitHub installations", type: :request do
       expect(project.github_installations.reload).to include(installation)
     end
 
-    it "exposes active synced repositories after an existing installation is linked" do
+    it "offers its repositories after an existing installation is linked" do
+      allow(Logister::GithubAppConfig).to receive(:configured?).and_return(true)
       project = create(:project, user: users(:one))
       installation = create(:github_installation, installed_by: users(:one), account_login: "acme")
       create(:github_repository, github_installation: installation, full_name: "acme/private-api")
@@ -94,9 +95,9 @@ RSpec.describe "GitHub installations", type: :request do
       }
       follow_redirect!
 
-      expect(response.body).to include("Linked installations")
+      expect(response.body).to include("acme is connected, but no repository is")
+      get settings_source_connect_repositories_project_path(project, account: installation.uuid)
       expect(response.body).to include("acme/private-api")
-      expect(response.body).to include("Connect")
     end
 
     it "allows one installation to be linked to multiple projects" do
@@ -141,6 +142,54 @@ RSpec.describe "GitHub installations", type: :request do
 
       expect(response).to have_http_status(:not_found)
       expect(project.github_installations.reload).to be_empty
+    end
+  end
+
+  describe "DELETE /projects/:project_uuid/github_installation_links/:uuid" do
+    let(:project) { create(:project, user: users(:one), name: "Harbor API") }
+    let(:installation) { create(:github_installation, installed_by: users(:one), account_login: "acme") }
+    let!(:link) { create(:project_github_installation, project: project, github_installation: installation, linked_by: users(:one)) }
+
+    def connect_repository
+      github_repository = create(:github_repository, github_installation: installation, full_name: "acme/api")
+      create(:project_source_repository, project: project, github_installation: installation, github_repository: github_repository, full_name: "acme/api")
+    end
+
+    it "disconnects the account and its repositories from this project only" do
+      connect_repository
+      other = create(:project_source_repository, project: project, github_installation: nil, full_name: "acme/by-name")
+      elsewhere = create(:project_github_installation, project: create(:project, user: users(:one)), github_installation: installation)
+      sign_in users(:one)
+
+      delete project_github_installation_link_path(project, link), params: { with_repositories: "1" }
+
+      expect(response).to redirect_to(settings_source_project_path(project))
+      expect(flash[:settings_banner]).to include("title" => "acme is disconnected from Harbor API")
+      expect(project.source_repositories.reload).to contain_exactly(other)
+      expect(project.project_github_installations.reload).to be_empty
+      expect(elsewhere.reload).to be_persisted
+      expect(installation.reload).to be_available
+    end
+
+    it "changes nothing while repositories are connected and the request does not include them" do
+      connect_repository
+      sign_in users(:one)
+
+      expect { delete project_github_installation_link_path(project, link) }
+        .not_to change { [ ProjectGithubInstallation.count, ProjectSourceRepository.count ] }
+
+      expect(response).to redirect_to(settings_source_project_path(project))
+      expect(flash[:alert]).to include("acme is still connected", "Remove its repositories")
+    end
+
+    it "is not found for a member" do
+      create(:project_membership, project: project, user: users(:two))
+      sign_in users(:two)
+
+      delete project_github_installation_link_path(project, link), params: { with_repositories: "1" }
+
+      expect(response).to have_http_status(:not_found)
+      expect(link.reload).to be_persisted
     end
   end
 end

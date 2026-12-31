@@ -247,8 +247,15 @@ RSpec.describe "Project setup paths", type: :request do
       get step_path("extend", "linked_projects")
 
       link = document.at_css(".wz-panel a.btn-primary")
-      expect(link.text).to eq("Open project links")
-      expect(link["href"]).to eq(settings_links_project_path(project, setup_return: "extend/linked_projects"))
+      expect(link.text).to eq("Link a project")
+      expect(link["href"]).to eq(settings_links_new_project_path(project, setup_return: "extend/linked_projects"))
+    end
+
+    it "leaves the link task back to the setup step it came from" do
+      get settings_links_new_project_path(project, setup_return: "extend/linked_projects")
+
+      expect(document.at_css(".st-task-exit")["href"]).to eq(step_path("extend", "linked_projects"))
+      expect(document.at_css(".st-task-exit").text.squish).to eq("Exit to Setup")
     end
 
     it "shows a way back on the page it opens, only for a step the project really has" do
@@ -426,7 +433,7 @@ RSpec.describe "Project setup paths", type: :request do
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(document.at_css("header.wz-bar")).to be_nil
-      expect(document.at_css("nav[aria-label='Project sections']")).to be_present
+      expect(document.at_css("h1").text).to eq("Add a repository by name")
     end
 
     it "returns a linked project to the step" do
