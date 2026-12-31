@@ -44,6 +44,15 @@ class ApiKey < ApplicationRecord
       .find_by(token_digest: digest(token))
   end
 
+  # Makes each project's owner the holder of the keys +user+ has in projects
+  # they do not own, in one UPDATE. The keys keep working.
+  def self.hand_over_to_project_owners(user)
+    where(user_id: user.id)
+      .joins(:project)
+      .where.not(projects: { user_id: user.id })
+      .update_all([ "user_id = projects.user_id, updated_at = ?", Time.current ])
+  end
+
   def self.digest(token)
     Digest::SHA256.hexdigest(token.to_s)
   end

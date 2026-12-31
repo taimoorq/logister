@@ -5,6 +5,9 @@ class User < ApplicationRecord
          :recoverable, :rememberable, :validatable, :confirmable,
          :lockable, :timeoutable
 
+  # Declared before the associations so it runs before their dependent: :destroy.
+  before_destroy :hand_over_api_keys_in_shared_projects
+
   has_many :projects, dependent: :destroy
   has_many :api_keys, dependent: :destroy
   has_many :cli_access_tokens, dependent: :destroy
@@ -54,6 +57,15 @@ class User < ApplicationRecord
   end
 
   private
+
+  # A key belongs to the project it reports to, not to whoever created it.
+  # Without this, deleting an account would delete its keys in other people's
+  # projects, and the telemetry those keys delivered. The reset matters: a list
+  # of keys loaded earlier would still be destroyed.
+  def hand_over_api_keys_in_shared_projects
+    ApiKey.hand_over_to_project_owners(self)
+    api_keys.reset
+  end
 
   def ensure_uuid
     self.uuid ||= SecureRandom.uuid

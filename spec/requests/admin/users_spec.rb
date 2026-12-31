@@ -143,6 +143,21 @@ RSpec.describe "Admin::Users", type: :request do
       expect(response).to redirect_to(admin_users_path)
     end
 
+    it "keeps the keys and events the user added to someone else's project" do
+      sign_in users(:one)
+      target = create(:user)
+      project = projects(:one)
+      key = create(:api_key, project: project, user: target)
+      event = create(:ingest_event, project: project, api_key: key)
+
+      delete admin_user_path(target)
+
+      expect(response).to redirect_to(admin_users_path)
+      expect(User.exists?(target.id)).to be(false)
+      expect(key.reload).to have_attributes(user: project.user, active?: true)
+      expect(IngestEvent.where(id: event.id)).to exist
+    end
+
     it "refuses to delete the user who claimed the installation" do
       sign_in users(:one)
       target = create(:user)
