@@ -52,6 +52,18 @@ RSpec.describe Logister::SelfMonitoringConnector, type: :model do
     expect(first.status.project).to eq(project)
   end
 
+  it "connects the same project again with a new key after its key was revoked" do
+    described_class.call(project: project, actor: admin, installation: installation)
+    revoked_key = installation.reload.self_monitoring_api_key
+    revoked_key.revoke!
+
+    result = described_class.call(project: project, actor: admin, installation: installation.reload)
+
+    expect(result.status).to be_connected
+    expect(result.created_api_key).to be(true)
+    expect(installation.reload.self_monitoring_api_key).not_to eq(revoked_key)
+  end
+
   it "keeps environment-managed credentials authoritative and reports a mismatch" do
     original_api_key = ENV["LOGISTER_API_KEY"]
     original_endpoint = ENV["LOGISTER_ENDPOINT"]
