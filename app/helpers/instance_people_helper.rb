@@ -54,15 +54,6 @@ module InstancePeopleHelper
     summary.deletes_projects_first? ? project_deletion_facts(summary) : account_deletion_facts(summary)
   end
 
-  # Keys the person made in other people's projects go with the account, and so
-  # does everything those keys delivered.
-  def deletion_keys_words(summary)
-    count = summary.api_keys_in_shared_projects_count
-    return if count.zero?
-
-    "#{number_with_delimiter(count)} API #{'key'.pluralize(count)} they created in other people’s projects, and every event sent with #{count == 1 ? 'it' : 'them'}"
-  end
-
   # "38 issues and about 12,000 events and traces"
   def owned_data_words(summary)
     rows = summary.owned_events_and_traces
@@ -73,26 +64,32 @@ module InstancePeopleHelper
 
   def account_deletion_facts(summary)
     first_name = person_first_name(summary.user)
-    keys = deletion_keys_words(summary)
     shared = summary.shared_projects.map { |row| row.project.name }
     issues = summary.open_assigned_issues_count
 
-    deleted = [ "#{first_name}’s sign-in, their notification choices and their command line sessions" ]
-    deleted << keys if keys
     changes = []
     changes << "#{first_name} loses access to #{shared.to_sentence(last_word_connector: ' and ')}." if shared.any?
     changes << "Their #{pluralize(number_with_delimiter(issues), 'open issue')} #{issues == 1 ? 'goes' : 'go'} back to unassigned." if issues.positive?
+    changes << handed_over_keys_words(summary) if summary.active_api_keys_in_shared_projects_count.positive?
 
     [
-      [ :deleted, "#{deleted.join('. Also ')}." ],
+      [ :deleted, "#{first_name}’s sign-in, their notification choices and their command line sessions." ],
       ([ :changes, changes.join(" ") ] if changes.any?),
-      [ :stays, account_deletion_stays(shared, keys) ]
+      [ :stays, account_deletion_stays(shared) ]
     ].compact
   end
 
-  def account_deletion_stays(shared, keys)
-    return "Everything in projects other people own." if shared.empty? && keys.nil?
-    return "Those projects, and what other keys sent to them." if keys
+  # A key goes on accepting events after the account is gone, also from someone
+  # who kept a copy of it, so the owner is the one to replace it.
+  def handed_over_keys_words(summary)
+    count = summary.active_api_keys_in_shared_projects_count
+    return "1 API key passes to its project’s owner and keeps working, so the owner may want to replace it." if count == 1
+
+    "#{number_with_delimiter(count)} API keys pass to the owners of their projects and keep working, so the owners may want to replace them."
+  end
+
+  def account_deletion_stays(shared)
+    return "Everything in projects other people own." if shared.empty?
 
     "#{shared.to_sentence(last_word_connector: ' and ')} and everything in #{shared.one? ? 'it' : 'them'}."
   end

@@ -167,15 +167,20 @@ RSpec.describe "Instance users", type: :request do
       expect(banner).to include("The account sam@example.com was deleted")
     end
 
-    it "counts the API keys in other people's projects that go too, with the events they delivered" do
+    it "says that working API keys in other people's projects pass to the owners" do
       create(:project_membership, user: sam, project: projects(:one), role: "viewer")
-      create_list(:api_key, 2, user: sam, project: projects(:one))
-
+      create(:api_key, :revoked, user: sam, project: projects(:one))
       get admin_user_path(sam)
+      expect(dialog.text).not_to include("API key")
 
-      expect(dialog.text.squish).to include("Also 2 API keys they created in other people’s projects, and every event sent with them.",
-                                            "Those projects, and what other keys sent to them.")
-      expect(dialog.text.squish).not_to include("and everything in it")
+      create(:api_key, user: sam, project: projects(:one))
+      get admin_user_path(sam)
+      expect(dialog.text.squish).to include("Changes Sam loses access to #{projects(:one).name}. 1 API key passes to its project’s owner and keeps working, so the owner may want to replace it.",
+                                            "Stays #{projects(:one).name} and everything in it.")
+
+      create(:api_key, user: sam, project: projects(:one))
+      get admin_user_path(sam)
+      expect(dialog.text.squish).to include("2 API keys pass to the owners of their projects and keep working, so the owners may want to replace them.")
     end
 
     it "keeps the keys and events the person added to someone else's project" do

@@ -36,9 +36,5 @@
                       confirm: phrase ? phrase.upcase_first : "Delete account",
                       cancel: "Keep account",
                       facts: deletion_facts(summary),
-                      phrase: phrase) do %>
-    <% if phrase && (keys = deletion_keys_words(summary)) %>
-      <p class="st-dialog-text">Deleting the account afterwards also deletes <%= keys %>.</p>
-    <% end %>
-  <% end %>
+                      phrase: phrase) %>
 <% end %>
