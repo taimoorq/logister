@@ -105,11 +105,12 @@ export default class extends Controller {
     this.submitting = true
   }
 
-  // A refused save, or an answer that did not lead to another page (the result
-  // of a check, written into this one), leaves the draft as it was.
+  // A refused save, or an answer written into this page instead of leading to
+  // another one (a Turbo Stream with the result of a check), leaves the draft as
+  // it was.
   submitted(event) {
     const { success, fetchResponse } = event.detail
-    if (!success || !(fetchResponse && fetchResponse.redirected)) this.submitting = false
+    if (!success || !(fetchResponse && fetchResponse.isHTML)) this.submitting = false
   }
 
   leaving(event) {

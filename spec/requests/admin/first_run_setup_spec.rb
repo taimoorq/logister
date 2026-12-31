@@ -25,7 +25,7 @@ RSpec.describe "First-run setup", type: :request do
   end
 
   it "keeps administrators here until it is finished, and lets them open the settings" do
-    [ dashboard_path, projects_path, profile_path, admin_users_path ].each do |path|
+    [ dashboard_path, projects_path, account_path, admin_users_path ].each do |path|
       get path
       expect(response).to redirect_to("/admin/setup"), path
       expect(flash[:alert]).to eq("Finish the required installation checks before continuing.")
