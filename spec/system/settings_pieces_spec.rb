@@ -314,7 +314,6 @@ RSpec.describe "Settings pieces in a browser", type: :system do
       expect(page).to have_css("h1.st-task-title:focus", text: "production-worker is ready")
     end
 
-    # Turbo keeps a message that is still there, so nothing new appears.
     it "goes back to the message when the same step is refused again" do
       visit dev_settings_kit_task_path("name")
       2.times do

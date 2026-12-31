@@ -15,8 +15,9 @@ export default class extends Controller {
     document.removeEventListener("turbo:render", this.landAgain)
   }
 
-  // The same refusal twice: a morph keeps the message that is already there, so
-  // it never connects again and focus would stay on the button.
+  // The same refusal twice: a morph keeps a message whose id is the same, such
+  // as the error under a field, so it never connects again and focus would stay
+  // on the button.
   landAgain = () => {
     if (this.hasMessageTarget) this.land(this.messageTarget)
   }
