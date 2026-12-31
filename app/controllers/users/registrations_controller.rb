@@ -1,7 +1,7 @@
 class Users::RegistrationsController < Devise::RegistrationsController
   include DeviseRateLimitGuard
   include DeviseTurnstileGuard
-  layout :registration_layout
+  layout "auth"
 
   prepend_before_action :validate_cloudflare_turnstile, only: :create
   rate_limit_devise_create to: 5, within: 1.minute, by: :devise_rate_limit_ip, name: "ip-short"
@@ -42,13 +42,8 @@ class Users::RegistrationsController < Devise::RegistrationsController
     render :new, status: :unprocessable_content
   end
 
-  def registration_layout
-    %w[new create].include?(action_name) ? "auth" : "application"
-  end
-
   def configure_permitted_parameters
     devise_parameter_sanitizer.permit(:sign_up, keys: [ :name ])
-    devise_parameter_sanitizer.permit(:account_update, keys: [ :name ])
   end
 
   def turnstile_failed

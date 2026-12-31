@@ -1,0 +1,7 @@
+<%# locals: (text:, what:) %>
+<div data-controller="copy" data-copy-text-value="<%= text %>">
+  <button type="button" class="st-btn st-btn-secondary st-btn-sm" data-action="copy#copy">
+    <%= app_icon(:clipboard, css: "h-4 w-4") %>
+    <span><span data-copy-target="buttonLabel" aria-live="polite">Copy</span><span class="sr-only"> <%= what %></span></span>
+  </button>
+</div>

@@ -59,8 +59,11 @@ class CliAccessToken < ApplicationRecord
     revoked_at.blank? && expires_at.present? && expires_at.future?
   end
 
+  # Skips validations: a session limited to a project its owner has since left no
+  # longer passes them, and that session above all has to be revocable.
   def revoke!
-    update!(revoked_at: Time.current)
+    now = Time.current
+    update_columns(revoked_at: now, updated_at: now)
   end
 
   def touch_last_used!

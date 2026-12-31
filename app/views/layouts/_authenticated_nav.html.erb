@@ -135,8 +135,8 @@
               <%= app_icon(:chevron_down, css: "w-4 h-4 shrink-0") %>
             </summary>
             <div class="md:absolute md:right-0 mt-1 md:mt-2 w-full md:w-56 rounded-lg border border-slate-200 bg-white shadow-sm overflow-hidden z-10">
-              <%= link_to profile_path, class: "nav-link block px-3 py-2.5 text-sm font-medium #{current_page?(profile_path) ? 'bg-blue-50 text-blue-700' : 'text-slate-700 hover:bg-slate-50'}" do %>
-                <span class="inline-flex items-center gap-2"><%= app_icon(:account, css: "w-4 h-4") %><span>Account</span></span>
+              <%= link_to account_path, class: "nav-link block px-3 py-2.5 text-sm font-medium #{request.path == account_path ? 'bg-blue-50 text-blue-700' : 'text-slate-700 hover:bg-slate-50'}" do %>
+                <span class="inline-flex items-center gap-2"><%= app_icon(:account, css: "w-4 h-4") %><span>My account</span></span>
               <% end %>
               <% if admin_user? %>
                 <%= link_to admin_installation_path, class: "nav-link block px-3 py-2.5 text-sm font-medium #{request.path.start_with?('/admin') ? 'bg-blue-50 text-blue-700' : 'text-slate-700 hover:bg-slate-50'}" do %>

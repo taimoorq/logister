@@ -42,10 +42,11 @@ module SettingsUiHelper
 
   # A settings page: the side navigation on a wide screen, then the page's
   # heading and content. On a phone the navigation is not drawn (the overview's
-  # rows are the navigation) and every other page gets a link back to it.
-  def settings_frame(navigation:, title:, lead: nil, badge: nil, action: nil, crumbs: nil, &block)
+  # rows are the navigation) and every other page gets a link back to it. An area
+  # that is one page passes no navigation and gets a single centred column.
+  def settings_frame(title:, navigation: nil, lead: nil, badge: nil, action: nil, crumbs: nil, &block)
     render layout: "shared/settings/frame",
-           locals: { navigation: navigation, title: title, lead: lead, badge: badge, action: action, crumbs: crumbs || navigation.crumbs },
+           locals: { navigation: navigation, title: title, lead: lead, badge: badge, action: action, crumbs: crumbs || navigation&.crumbs || [] },
            &block
   end
 
@@ -171,6 +172,16 @@ module SettingsUiHelper
     settings_dialog(id: id, title: title, confirm: confirm, cancel: cancel, data: { draft_target: "leaveDialog" }) do
       tag.p(text, class: "st-dialog-text")
     end
+  end
+
+  # What is wrong with one field, placed right under it. Say what was not saved
+  # and what to do. Point the field at it with aria-describedby and mark the
+  # field aria-invalid. focus: true moves keyboard focus here when the page
+  # appears; use it for the first error only. Renders nothing without a message.
+  def settings_field_error(id, message, focus: false)
+    return if message.blank?
+
+    tag.span(message, class: "st-field-error", id: id, role: "alert", tabindex: (-1 if focus), data: ({ landing_target: "message" } if focus))
   end
 
   # --- Dialog ----------------------------------------------------------------

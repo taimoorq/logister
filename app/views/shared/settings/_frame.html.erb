@@ -1,11 +1,12 @@
-<%# locals: (navigation:, title:, crumbs:, lead: nil, badge: nil, action: nil) %>
+<%# locals: (title:, crumbs:, navigation: nil, lead: nil, badge: nil, action: nil) %>
 <%# A settings page. On a wide screen the navigation sits beside it; on a phone
-    the overview's rows are the navigation and other pages link back to it. %>
+    the overview's rows are the navigation and other pages link back to it.
+    Without a navigation the page is one centred column. %>
 <% banner = flash[:settings_banner].presence %>
 <% back_label, back_path = crumbs.reverse.find { |_label, path| path.present? } %>
 
-<div class="st-frame" data-controller="landing">
-  <%= render "shared/settings/navigation", navigation: navigation %>
+<div class="<%= class_names("st-frame", "st-frame-single": navigation.nil?) %>" data-controller="landing">
+  <%= render "shared/settings/navigation", navigation: navigation if navigation %>
 
   <div class="st-main">
     <% if back_path %>

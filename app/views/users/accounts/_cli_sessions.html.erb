@@ -1,0 +1,86 @@
+<%# locals: (cli_sessions:, banner: nil) %>
+<%# Signing a session out replaces this whole part, with a banner that says what
+    happened; focus goes to the banner, and local-time redraws the dates. %>
+<% command = tag.code("logister auth login") %>
+<% count = cli_sessions.active_count %>
+<% sign_in_again = safe_join([ "It must run ", command, " to sign in again." ]) %>
+<% note = safe_join([
+     ("Showing the #{AccountCliSessions::ACTIVE_LIMIT} most recent of #{count}. “Sign out all sessions” covers every one. " if cli_sessions.active_truncated?),
+     (safe_join([ "Run ", command, " in a terminal to add one. " ]) if count.positive?),
+     "Tokens are never shown here."
+   ].compact) %>
+
+<% sign_out_all = capture do %>
+  <%= button_to "Sign out all sessions", account_cli_sessions_path, method: :delete,
+                class: "st-btn st-btn-quiet st-btn-sm account-group-action",
+                form: { data: settings_confirm_data("sign_out_all_sessions", "Sign out all command line sessions?") } %>
+  <%= settings_dialog(id: "sign_out_all_sessions",
+                      title: "Sign out all command line sessions?",
+                      confirm: "Sign out #{pluralize(count, 'session')}",
+                      cancel: "Keep them signed in",
+                      facts: {
+                        stops: safe_join([
+                          "#{pluralize(count, 'terminal')} #{count == 1 ? 'loses' : 'lose'} access to Logister at once. ",
+                          "Each must run ", command, " to sign in again."
+                        ]),
+                        stays: "You stay signed in here. API keys keep sending data."
+                      }) %>
+<% end if count.positive? %>
+
+<div class="account-cli-sessions" id="account-cli-sessions" data-controller="local-time">
+  <%= settings_banner(*banner, focus: true) if banner %>
+
+  <%= settings_group("Command line sessions", id: "cli-sessions", action: sign_out_all, note: note) do %>
+    <% if count.zero? %>
+      <%= settings_row("No command line session is signed in",
+                       sub: safe_join([ "Run ", command, " in a terminal, then approve the request in your browser to create one." ])) do %>
+        <%= render "users/accounts/copy_button", text: "logister auth login", what: "command" %>
+      <% end %>
+    <% end %>
+
+    <% cli_sessions.active.each do |cli_session| %>
+      <% dialog_id = "sign_out_session_#{cli_session.uuid}" %>
+      <%= settings_row(cli_session.name,
+                       sub: safe_join([ cli_session_summary(cli_session, cli_sessions), tag.br, cli_session_abilities(cli_session) ]),
+                       icon: :key,
+                       data: { cli_session_state: "active" }) do %>
+        <%= button_to account_cli_session_path(cli_session.uuid), method: :delete,
+                      class: "st-btn st-btn-sm st-btn-danger-quiet",
+                      form: { data: settings_confirm_data(dialog_id, "Sign out #{cli_session.name}?") } do %>
+          <span>Sign out<span class="sr-only"> <%= cli_session.name %></span></span>
+        <% end %>
+        <%= settings_dialog(id: dialog_id,
+                            title: "Sign out #{cli_session.name}?",
+                            confirm: "Sign out session",
+                            cancel: "Keep it signed in",
+                            facts: {
+                              stops: safe_join([ "That terminal loses access to Logister at once. ", sign_in_again ]),
+                              stays: count == 1 ? "You stay signed in here." : "You stay signed in here, and so #{count == 2 ? 'does your other session' : "do your #{count - 1} other sessions"}."
+                            }) %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <% if cli_sessions.ended.any? %>
+    <details class="account-ended" id="ended-cli-sessions">
+      <summary class="st-row">
+        <span class="st-row-text">
+          <span class="st-row-title">Recently ended sessions</span>
+          <span class="st-row-sub">Signed out or expired in the last 30 days</span>
+        </span>
+        <span class="st-row-value"><%= cli_sessions.ended_count %></span>
+        <%= settings_glyph(:chevron, css: "st-row-chevron") %>
+      </summary>
+      <ul class="account-ended-rows" role="list">
+        <% cli_sessions.ended.each do |cli_session| %>
+          <%= settings_row(cli_session.name,
+                           sub: ended_cli_session_summary(cli_session),
+                           data: { cli_session_state: cli_session.revoked_at ? "revoked" : "expired" }) %>
+        <% end %>
+      </ul>
+      <% if cli_sessions.ended_truncated? %>
+        <p class="account-ended-note">Showing the <%= AccountCliSessions::ENDED_LIMIT %> that ended last.</p>
+      <% end %>
+    </details>
+  <% end %>
+</div>

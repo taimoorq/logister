@@ -1,0 +1,18 @@
+<% content_for :title, "My account" %>
+
+<%= settings_frame(title: "My account", lead: tag.span(account_lead(current_user, @cli_sessions.active_count), id: "account-lead")) do %>
+  <%= render "profile", user: @user, refused: @refused.present? %>
+
+  <%= settings_group("Sign-in", id: "sign-in") do %>
+    <%= settings_row("Password", sub: "Asks for your current password first", value: "Change", href: account_password_path, icon: :lock) %>
+  <% end %>
+
+  <%= render "cli_sessions", cli_sessions: @cli_sessions %>
+
+  <%= settings_group("Elsewhere") do %>
+    <%= settings_row("Notifications", sub: "You choose these for each project, under its Settings › My notifications", href: projects_path, icon: :notifications) %>
+    <% if admin_user? %>
+      <%= settings_row("Instance settings", sub: "You are a Logister admin", href: admin_installation_path, icon: :admin) %>
+    <% end %>
+  <% end %>
+<% end %>
