@@ -174,6 +174,16 @@ module SettingsUiHelper
     end
   end
 
+  # What is wrong with one field, placed right under it. Say what was not saved
+  # and what to do. Point the field at it with aria-describedby and mark the
+  # field aria-invalid. focus: true moves keyboard focus here when the page
+  # appears; use it for the first error only. Renders nothing without a message.
+  def settings_field_error(id, message, focus: false)
+    return if message.blank?
+
+    tag.span(message, class: "st-field-error", id: id, role: "alert", tabindex: (-1 if focus), data: ({ landing_target: "message" } if focus))
+  end
+
   # --- Dialog ----------------------------------------------------------------
 
   # A removal's dialog. facts are [kind, sentence] pairs (or a hash) with kinds

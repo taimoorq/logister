@@ -6094,6 +6094,10 @@
     background-color: var(--app-surface);
     color: var(--app-text);
   }
+  .st-input[aria-invalid="true"],
+  .st-textarea[aria-invalid="true"] {
+    border-color: var(--app-danger-700);
+  }
   .st-select:focus-visible,
   .st-input:focus-visible,
   .st-textarea:focus-visible {
@@ -6140,6 +6144,11 @@
   .st-help {
     color: var(--app-muted);
     font-size: 0.8125rem;
+  }
+  .st-field-error {
+    color: var(--app-danger-700);
+    font-size: 0.8125rem;
+    font-weight: 600;
   }
   .st-card {
     display: flex;

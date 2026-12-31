@@ -72,11 +72,12 @@ The settings screens are built from shared pieces. The helpers are in `app/helpe
 
 | Piece | Helper | Notes |
 |-------|--------|-------|
-| Frame | `settings_frame(navigation:, title:)` with a `SettingsNavigation` | Side navigation from 768px up. On a phone the overview's rows are the navigation and other pages get a back link. |
+| Frame | `settings_frame(navigation:, title:)` with a `SettingsNavigation` | Side navigation from 768px up. On a phone the overview's rows are the navigation and other pages get a back link. An area that is one page leaves `navigation:` out and gets one centred column. |
 | Groups and rows | `settings_group`, `settings_row`, `settings_lock_tag` | A row shows its current value. `href:` makes it a link with a chevron; a block is its trailing control; `danger:` and `locked:` are the variants. A row is a link or holds a control, never both. |
 | Save at once | `settings_switch`, `settings_choice` | The row needs an `id`. The action answers with `render_settings_saved(row_id)` or `render_settings_not_saved(row_id, message)` from the `SettingsFeedback` concern. |
 | Unsaved changes | `settings_draft_data`, `settings_draft_bar`, `settings_leave_dialog` | For typed fields. Put the bar and the leave dialog inside the form. Pass `dirty: true` when a refused save re-renders the form. |
 | Removal dialog | `settings_dialog`, `settings_confirm_data` | Give the form `data: settings_confirm_data(dialog_id, message)`. The dialog holds no form, so it can sit inside one. |
+| Field error | `settings_field_error(id, message)` | Goes right under the field, which carries `aria-invalid` and `aria-describedby`. Give `focus: true` to the first one only. |
 | Banner | `settings_banner`, `flash_settings_banner` | One sentence of what changed, then what happens next. The frame shows the flash version once. |
 | Task | `layout "task"` with `@task_frame` (a `TaskFrame`), `settings_task_step`, `settings_task_footer`, `settings_finish` | Full width, no settings navigation. One named primary button per step; Back names the step it returns to. |
 

@@ -8,6 +8,22 @@ RSpec.describe SettingsUiHelper, type: :helper do
     Nokogiri::HTML5.fragment(markup.to_s)
   end
 
+  describe "#settings_field_error" do
+    it "is an alert under its field that can take keyboard focus" do
+      error = html(helper.settings_field_error("name_error", "Type a name. Nothing was saved.", focus: true)).at_css("span.st-field-error#name_error")
+
+      expect(error.text).to eq("Type a name. Nothing was saved.")
+      expect(error["role"]).to eq("alert")
+      expect(error["tabindex"]).to eq("-1")
+      expect(error["data-landing-target"]).to eq("message")
+    end
+
+    it "leaves focus alone unless asked, and renders nothing without a message" do
+      expect(html(helper.settings_field_error("name_error", "Type a name.")).at_css("span")["data-landing-target"]).to be_nil
+      expect(helper.settings_field_error("name_error", nil)).to be_nil
+    end
+  end
+
   describe "#settings_frame" do
     it "draws one centred column, with no navigation or trail, for an area that is one page" do
       page = html(helper.settings_frame(title: "My account", lead: "You sign in as dana@example.com.") { helper.tag.p("Rows") })
