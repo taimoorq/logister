@@ -128,7 +128,7 @@ RSpec.describe "Move dashboards to ClickHouse", type: :request do
     before { move_to(:prepare) }
 
     it "creates the tables and checks them" do
-      expect(Logister::ClickhouseSchemaRepairer).to receive(:call).with(force_enabled: true)
+      expect(Logister::ClickhouseSchemaRepairer).to receive(:call).with(client: an_object_having_attributes(enabled?: true))
         .and_return({ loaded_statements: 8, repaired_columns: [], rebuilt_views: [], schema: { ready: true } })
       stub_checks(found(ready: true, complete: false))
 

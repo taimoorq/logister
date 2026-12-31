@@ -10,10 +10,8 @@ module Logister
       new(...).call
     end
 
-    # force_enabled prepares the tables of a ClickHouse that is connected but
-    # not in use yet, so they exist before the first event is copied.
-    def initialize(client: nil, schema_sql: nil, force_enabled: false)
-      @client = client || ClickhouseClient.new(config: migration_config, force_enabled: force_enabled)
+    def initialize(client: nil, schema_sql: nil)
+      @client = client || ClickhouseClient.new(config: migration_config)
       @owns_client = client.nil?
       @schema_sql = schema_sql || Rails.root.join("docs/clickhouse_schema.sql").read
     end
