@@ -9,7 +9,10 @@ class Installation < ApplicationRecord
   has_many :installation_steps, dependent: :destroy
 
   validates :singleton_key, presence: true, uniqueness: true
-  validate :self_monitoring_destination_is_valid
+  # Checked when it is chosen, not on every save: a key that is revoked later must
+  # not stop the installation from being claimed or completed.
+  validate :self_monitoring_destination_is_valid,
+           if: -> { self_monitoring_project_changed? || self_monitoring_api_key_changed? }
 
   def self.current
     find_or_create_by!(singleton_key: SINGLETON_KEY)
