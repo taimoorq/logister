@@ -1,0 +1,29 @@
+<%# locals: (primary: nil, back: nil, cancel: nil, hint: nil, form: nil, control: nil) %>
+<%# Back, then one button named for what it does. On a phone the buttons run the
+    full width with the named one first. %>
+<div class="st-task-footer">
+  <% if back %>
+    <% back_label, back_path = back %>
+    <%= link_to back_path, class: "st-btn st-btn-secondary st-task-back" do %>
+      <%= settings_glyph(:back) %>
+      <span><span class="st-task-back-prefix">Back to </span><%= back_label %></span>
+    <% end %>
+  <% end %>
+
+  <span class="st-task-footer-gap" aria-hidden="true"></span>
+
+  <% if hint.present? %>
+    <span class="st-task-hint"><%= hint %></span>
+  <% end %>
+
+  <% if cancel %>
+    <% cancel_label, cancel_path = cancel %>
+    <%= link_to cancel_label, cancel_path, class: "st-btn st-btn-quiet st-task-cancel" %>
+  <% end %>
+
+  <% if control.present? %>
+    <span class="st-task-primary"><%= control %></span>
+  <% elsif primary.present? %>
+    <span class="st-task-primary"><%= tag.button primary, type: "submit", class: "st-btn st-btn-primary", form: form %></span>
+  <% end %>
+</div>

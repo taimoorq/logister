@@ -1,0 +1,14 @@
+<%# locals: (url:, name:, checked:, row:, label: nil, method: :patch, on_value: "1", off_value: "0", disabled: false) %>
+<%# A switch that saves when it is flipped. The row's title names it unless label does. %>
+<%= form_with url: url, method: method, class: "st-autosave", data: settings_autosave_data(row) do %>
+  <%= hidden_field_tag name, off_value, id: nil %>
+  <%= check_box_tag name, on_value, checked,
+                    id: "#{row}_switch",
+                    class: "st-switch",
+                    role: "switch",
+                    disabled: disabled,
+                    aria: (label.present? ? { label: label } : { labelledby: "#{row}_title" }),
+                    data: { autosave_target: "control" } %>
+  <noscript><button type="submit" class="st-btn st-btn-secondary st-btn-sm">Save</button></noscript>
+  <template data-autosave-target="failure"><%= render "shared/settings/saved", message: "Not saved. Check your connection and try again.", tone: :failed %></template>
+<% end %>

@@ -1,0 +1,19 @@
+<%# locals: (title: nil, action: nil, note: nil, id: nil) %>
+<%= tag.section class: "st-group", id: id do %>
+  <% if title.present? || action.present? %>
+    <div class="st-group-header">
+      <% if title.present? %>
+        <h2 class="st-group-title"><%= title %></h2>
+      <% end %>
+      <%= action %>
+    </div>
+  <% end %>
+
+  <ul class="st-rows" role="list">
+    <%= yield %>
+  </ul>
+
+  <% if note.present? %>
+    <p class="st-group-note"><%= note %></p>
+  <% end %>
+<% end %>

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+  <%= render "layouts/head", theme: :authenticated %>
+
+  <%# A task takes the whole screen: no app navigation and no settings
+      navigation, so Exit, Back and the step's own button are the ways out. %>
+  <body class="st-task-body"
+        data-controller="local-time"
+        data-action="turbo:load@document->local-time#formatAll turbo:frame-load@document->local-time#formatAll">
+    <header class="st-task-bar">
+      <%= link_to @task_frame.exit_path, class: "st-task-exit" do %>
+        <%= settings_glyph(:close) %>
+        <span>Exit<span class="st-task-exit-to"> to <%= @task_frame.exit_to %></span></span>
+      <% end %>
+      <%= render "shared/settings/crumbs", crumbs: @task_frame.crumbs + [ [ @task_frame.title, nil ] ], css: "st-task-crumbs" %>
+      <%# Shown on a phone, where the breadcrumb is not. %>
+      <span class="st-task-bar-title"><%= @task_frame.title %></span>
+    </header>
+
+    <main class="st-task-page">
+      <% if notice %>
+        <%= settings_banner(notice, tone: :info) %>
+      <% end %>
+      <% if alert %>
+        <%= settings_banner(alert, tone: :danger) %>
+      <% end %>
+
+      <%= settings_stepper(@task_frame) if @task_frame.stepped? %>
+
+      <%= yield %>
+    </main>
+
+    <%= render "layouts/cookie_consent" %>
+  </body>
+</html>

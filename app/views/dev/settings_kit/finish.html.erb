@@ -1,0 +1,12 @@
+<%= settings_finish(title: "#{@key_name} is ready",
+                    lead: "The key can send data to Harbor API from now on.",
+                    changed: [
+                      "A key named #{@key_name} was created.",
+                      "It shows under API keys as Never used."
+                    ],
+                    next_steps: [
+                      "Logister marks the key as used the first time it sends data.",
+                      "The setup guide ticks off “First event” by itself."
+                    ],
+                    primary: [ "Back to Settings", dev_settings_kit_path ],
+                    secondary: [ "Create another key", dev_settings_kit_task_path("name") ]) %>

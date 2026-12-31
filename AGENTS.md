@@ -58,9 +58,33 @@ Used when one action should update several DOM regions:
 | `nav` | Layout nav | Mobile menu and project/account dropdown open/close, escape and outside-click close. |
 | `project_search` | Projects index | Client-side filter of project cards by name/slug. |
 | `dashboard_explorer` | Dashboard | Render ECharts, fetch scoped explorer data from Rails endpoints, and connect chart selections to server summaries. |
+| `dialog` | Settings removal dialogs | Open a `<dialog>` as a modal, lock the confirm button behind a typed phrase, and answer Turbo's confirm for forms that name a dialog. |
+| `draft` | Settings forms with typed fields | Show the Unsaved changes bar while fields differ from what is saved, and ask before the page is left. |
+| `autosave` | Settings switches and list choices | Submit the change at once, show "Saved" in the row, and put the control back if the save fails. |
+| `landing` | Settings frame, task steps, finish screen | Move keyboard focus to the step's heading, or to the message when something was refused. |
 
 - All JS behavior that isn’t “just a link/form” lives in a Stimulus controller; no inline scripts in the layout (except optional third-party snippets).
 - Controllers are in `app/javascript/controllers/` and are loaded via importmap.
+
+## Settings pieces
+
+The settings screens are built from shared pieces. The helpers are in `app/helpers/settings_ui_helper.rb`, the partials in `app/views/shared/settings/`, and the styles are the `st-` classes in `application.tailwind.css`. Use them for new settings work instead of page-specific markup.
+
+| Piece | Helper | Notes |
+|-------|--------|-------|
+| Frame | `settings_frame(navigation:, title:)` with a `SettingsNavigation` | Side navigation from 768px up. On a phone the overview's rows are the navigation and other pages get a back link. |
+| Groups and rows | `settings_group`, `settings_row`, `settings_lock_tag` | A row shows its current value. `href:` makes it a link with a chevron; a block is its trailing control; `danger:` and `locked:` are the variants. A row is a link or holds a control, never both. |
+| Save at once | `settings_switch`, `settings_choice` | The row needs an `id`. The action answers with `render_settings_saved(row_id)` or `render_settings_not_saved(row_id, message)` from the `SettingsFeedback` concern. |
+| Unsaved changes | `settings_draft_data`, `settings_draft_bar`, `settings_leave_dialog` | For typed fields. Put the bar and the leave dialog inside the form. Pass `dirty: true` when a refused save re-renders the form. |
+| Removal dialog | `settings_dialog`, `settings_confirm_data` | Give the form `data: settings_confirm_data(dialog_id, message)`. The dialog holds no form, so it can sit inside one. |
+| Banner | `settings_banner`, `flash_settings_banner` | One sentence of what changed, then what happens next. The frame shows the flash version once. |
+| Task | `layout "task"` with `@task_frame` (a `TaskFrame`), `settings_task_step`, `settings_task_footer`, `settings_finish` | Full width, no settings navigation. One named primary button per step; Back names the step it returns to. |
+
+- **A removal asks through a dialog, not `turbo_confirm` alone.** `turbo_confirm` stays on the form as the fallback: a form that names no dialog still gets the browser's own confirm. A link with `data-turbo-method` cannot name a dialog; use `button_to`.
+- **Typed fields are a draft; switches and list choices save at once.** Do not mix the two in one form.
+- **Focus is part of the piece.** The dialog takes focus when it opens and returns it to the opener when it closes. A task step opens on its heading. A refusal uses `settings_banner(..., tone: :danger, focus: true)`.
+- **The leave check cannot hold the browser's Back button.** It asks before a Turbo visit, a reload and a closed tab.
+- **See them at `/dev/settings-kit`.** The sample screens are routed in development and test only and use made-up data. `spec/system/settings_pieces_spec.rb` drives them.
 
 ## Where things live
 

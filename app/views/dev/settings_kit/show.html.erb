@@ -1,0 +1,30 @@
+<%= settings_frame(navigation: @navigation,
+                   title: "Settings",
+                   lead: "Harbor API is live and receiving data. 3 people have access, and events are kept for 30 days before they are archived.") do %>
+  <%= settings_banner("These are sample screens for the shared settings pieces",
+                      "The data is made up. Choices are kept for this browser session only.",
+                      tone: :info) %>
+
+  <%= settings_next_step(title: "Create your first key",
+                         text: "A service needs a key before it can send data. It takes about a minute.",
+                         kicker: "Next step · 1 of 2 recommended steps left") do %>
+    <%= link_to "Create a key", dev_settings_kit_task_path("name"), class: "st-btn st-btn-primary" %>
+  <% end %>
+
+  <%= settings_group("Project") do %>
+    <%= settings_row("General", value: "Harbor API · Ruby gem", href: dev_settings_kit_page_path, icon: :settings) %>
+    <%= settings_row("People", value: "3 people", href: dev_settings_kit_page_path(anchor: "saves-at-once"), icon: :team) %>
+    <%= settings_row("API keys", value: "3 active · used 2 minutes ago", href: dev_settings_kit_task_path("name"), icon: :key) %>
+  <% end %>
+
+  <%= settings_group("Connected to") do %>
+    <%= settings_row("Source code", href: dev_settings_kit_page_path, icon: :source_code) do %>
+      <%= settings_pill("Not connected", tone: :warning) %>
+    <% end %>
+    <%= settings_row("Linked projects", value: "2 apps send requests here", href: dev_settings_kit_page_path, icon: :integrations) %>
+  <% end %>
+
+  <%= settings_group("Logister admins", note: "Only people who administer this Logister see this group.") do %>
+    <%= settings_row("Rate limits", value: "Instance default · 1,200 a minute", href: dev_settings_kit_page_path, icon: :admin) %>
+  <% end %>
+<% end %>

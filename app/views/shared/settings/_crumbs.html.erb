@@ -1,0 +1,16 @@
+<%# locals: (crumbs:, css: nil) %>
+<%# crumbs are [label, path] pairs. The last one is the open page and has no link. %>
+<nav class="<%= class_names("st-crumbs", css) %>" aria-label="Breadcrumb">
+  <ol>
+    <% crumbs.each_with_index do |(label, path), index| %>
+      <% last = index == crumbs.size - 1 %>
+      <li>
+        <% if last || path.blank? %>
+          <span <%= tag.attributes(aria: { current: ("page" if last) }) %>><%= label %></span>
+        <% else %>
+          <%= link_to label, path %>
+        <% end %>
+      </li>
+    <% end %>
+  </ol>
+</nav>

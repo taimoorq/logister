@@ -1,0 +1,12 @@
+<%# locals: (url:, name:, options:, selected:, row:, label: nil, method: :patch, disabled: false) %>
+<%# A list choice that saves when it changes. The row's title names it unless label does. %>
+<%= form_with url: url, method: method, class: "st-autosave", data: settings_autosave_data(row) do %>
+  <%= select_tag name, options_for_select(options, selected),
+                 id: "#{row}_choice",
+                 class: "st-select",
+                 disabled: disabled,
+                 aria: (label.present? ? { label: label } : { labelledby: "#{row}_title" }),
+                 data: { autosave_target: "control" } %>
+  <noscript><button type="submit" class="st-btn st-btn-secondary st-btn-sm">Save</button></noscript>
+  <template data-autosave-target="failure"><%= render "shared/settings/saved", message: "Not saved. Check your connection and try again.", tone: :failed %></template>
+<% end %>

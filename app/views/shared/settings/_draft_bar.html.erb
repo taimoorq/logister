@@ -1,0 +1,13 @@
+<%# locals: (discard_path:, dirty: false, save: "Save changes", summary: nil) %>
+<%# Sits inside the draft's form. Hidden until something is typed, or shown from
+    the start when a refused save re-rendered the form (dirty). %>
+<%= tag.div class: "st-draft-bar", hidden: !dirty, data: { draft_target: "bar" } do %>
+  <p class="st-draft-text">
+    <strong>Unsaved changes</strong>
+    <span class="st-draft-summary" data-draft-target="summary"><%= summary.presence || ("These changes are not saved yet." if dirty) %></span>
+  </p>
+  <%= link_to "Discard", discard_path, class: "st-draft-discard", data: { action: "draft#discard" } %>
+  <button type="submit" class="st-draft-save"><%= save %></button>
+<% end %>
+<span class="sr-only" role="status" data-draft-target="announcement"></span>
+<noscript><button type="submit" class="st-btn st-btn-primary"><%= save %></button></noscript>

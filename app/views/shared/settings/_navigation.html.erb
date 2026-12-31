@@ -1,0 +1,16 @@
+<%# locals: (navigation:) %>
+<nav class="st-nav" aria-label="<%= navigation.aria_label %>">
+  <ul class="st-nav-list" role="list">
+    <li><%= settings_nav_link(navigation.overview, current: navigation.overview?) %></li>
+  </ul>
+
+  <% navigation.groups.each_with_index do |group, index| %>
+    <% heading_id = "st-nav-group-#{index}" %>
+    <p class="st-nav-heading" id="<%= heading_id %>"><%= group.label %></p>
+    <ul class="st-nav-list" role="list" aria-labelledby="<%= heading_id %>">
+      <% group.items.each do |item| %>
+        <li><%= settings_nav_link(item, current: navigation.current?(item)) %></li>
+      <% end %>
+    </ul>
+  <% end %>
+</nav>

@@ -1,0 +1,38 @@
+<%# locals: (frame:) %>
+<%# The task's steps: numbered on a wide screen, a progress bar on a phone. %>
+<ol class="st-stepper">
+  <% frame.steps.each_with_index do |step, index| %>
+    <% state = frame.state_of(step) %>
+    <%= tag.li class: "st-step st-step-#{state}", aria: { current: ("step" if state == :current) } do %>
+      <span class="st-step-marker">
+        <% if state == :done %>
+          <%= settings_glyph(:check, size: 14, stroke: 2.6) %>
+        <% else %>
+          <%= index + 1 %>
+        <% end %>
+      </span>
+      <span class="st-step-label">
+        <% if state == :done %><span class="sr-only">Done: </span><% end %><%= step.label %>
+        <% if step.note.present? %>
+          <span class="st-step-note"><%= step.note %></span>
+        <% end %>
+      </span>
+    <% end %>
+  <% end %>
+</ol>
+
+<div class="st-progress">
+  <div class="st-progress-text">
+    <span><%= frame.progress_label %></span>
+    <span><%= frame.current_step&.label %></span>
+  </div>
+  <div class="st-progress-track"
+       role="progressbar"
+       aria-label="<%= frame.title %>"
+       aria-valuemin="0"
+       aria-valuemax="<%= frame.total %>"
+       aria-valuenow="<%= frame.position %>"
+       aria-valuetext="<%= frame.progress_label %>">
+    <div style="width: <%= frame.percent %>%;"></div>
+  </div>
+</div>

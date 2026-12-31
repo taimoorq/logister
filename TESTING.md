@@ -97,6 +97,7 @@ Both ClickHouse checks create uniquely named databases, load `docs/clickhouse_sc
 - **Test decisions and failure paths.** Prioritize tenant isolation, durable ingestion, idempotency, retries, redaction, retention/purge, notification delivery, and representative browser journeys. Association reflection and happy paths alone do not establish coverage; a line-coverage percentage also needs branch and failure-path review.
 - **Repeated examples that differ only by data are generated from a table** (`{ "python" => [...] }.each`), so each row stays a separate example with its own name.
 - **Browser specs cover only what needs a browser**: timers, focus, Stimulus lifecycle, and layout. Server-rendered content belongs in a request spec.
+- **Shared settings pieces are tested on their sample screens.** `/dev/settings-kit` is routed in development and test only. `spec/system/settings_pieces_spec.rb` covers focus, the leave check and phone layout there; `spec/helpers/settings_ui_helper_spec.rb` covers the markup. A page that uses a piece checks its own content, not the piece again.
 - **Browser console logs are reset before each example.** Selenium reuses the browser, so assertions about severe console errors must not inherit errors from a previous page.
 - **Test errors render like production.** `config.consider_all_requests_local` is `false` in `config/environments/test.rb`, so a 404 renders the static page and not the developer exception page. That cost about 70ms per 404 across the suite.
 

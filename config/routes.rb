@@ -208,6 +208,21 @@ Rails.application.routes.draw do
     end
   end
 
+  # Sample screens for the shared settings pieces, with made-up data. They are
+  # routed in development and test only, never in production.
+  if Rails.env.local?
+    namespace :dev do
+      get "settings-kit", to: "settings_kit#show", as: :settings_kit
+      get "settings-kit/page", to: "settings_kit#page", as: :settings_kit_page
+      patch "settings-kit/draft", to: "settings_kit#save_draft", as: :settings_kit_draft
+      patch "settings-kit/setting", to: "settings_kit#save_setting", as: :settings_kit_setting
+      delete "settings-kit/removal", to: "settings_kit#remove", as: :settings_kit_removal
+      get "settings-kit/task/:step", to: "settings_kit#task", as: :settings_kit_task
+      post "settings-kit/task/:step", to: "settings_kit#advance_task"
+      get "settings-kit/done", to: "settings_kit#finish", as: :settings_kit_finish
+    end
+  end
+
   # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.
   # Can be used by load balancers and uptime monitors to verify that the app is live.
   get "up" => "rails/health#show", as: :rails_health_check
