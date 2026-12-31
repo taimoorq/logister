@@ -116,6 +116,16 @@ class InstanceSettingsOverview
     end
   end
 
+  # "4.2.1", or nil when the build carries no version.
+  def running_version
+    version
+  end
+
+  # The newer release, when the daily check found one.
+  def available_update
+    @release_update.call
+  end
+
   def analytics_move
     @analytics_move ||= InstanceConfiguration::AnalyticsMove.new(mode: value("clickhouse.mode"), check: @checks["clickhouse"])
   end
@@ -367,7 +377,7 @@ class InstanceSettingsOverview
 
   def failed_check_reason(page)
     check = page.check
-    "The last #{page.key == :email ? 'test' : 'check'} failed on #{date_words(check.checked_at)}. #{check.summary}".strip
+    "The last #{page.key == :email ? 'test' : 'check'} failed #{InstanceConfiguration::Wording.when_words(check.checked_at)}. #{check.summary}".strip
   end
 
   def not_checked_step
@@ -454,9 +464,5 @@ class InstanceSettingsOverview
 
   def delimited(number)
     ActiveSupport::NumberHelper.number_to_delimited(number)
-  end
-
-  def date_words(time)
-    time.strftime(time.year == Time.current.year ? "%-d %B" : "%-d %B %Y")
   end
 end

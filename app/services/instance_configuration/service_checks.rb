@@ -23,8 +23,15 @@ module InstanceConfiguration
     # Details of a check worth keeping beside its summary. None is a secret.
     FACT_KEYS = {
       "background_jobs" => %w[sidekiq_processes],
-      "clickhouse" => %w[healthy ready ready_for_reads]
+      "email" => %w[test_email],
+      "clickhouse" => %w[healthy ready ready_for_reads postgres_events clickhouse_events coverage_gap_count]
     }.freeze
+
+    # ClickHouse is connected and its tables prepared before anything uses it.
+    # Its mode says only what it is used for, so a check made while it was off
+    # still vouches for the same connection once it is on, also when it is the
+    # deploy's environment that turns it on.
+    CONNECTION_OVERRIDES = { "clickhouse" => { "clickhouse.mode" => "dual_write" } }.freeze
 
     Check = Data.define(:service, :passed, :summary, :checked_at, :checked_by, :destination_host, :facts, :current) do
       def passed?
@@ -66,6 +73,18 @@ module InstanceConfiguration
         latest_by_service[Registry.section!(service).key]
       end
 
+      # True when the latest check of ClickHouse ran against these settings and
+      # found the whole history copied, so dashboards may read from it. overrides
+      # are typed values that are not saved yet.
+      def ready_for_reads?(overrides: {})
+        row = InstanceSettingChange.where(key: history_key("clickhouse"), action: [ PASSED, FAILED ])
+          .order(created_at: :desc, id: :desc).first
+        return false unless row && row.details["facts"].to_h["ready_for_reads"] == true
+
+        fingerprint = connection_fingerprint("clickhouse", overrides: InstanceConfiguration.candidate_overrides("clickhouse", overrides))
+        row.details["settings_digest"] == settings_digest("clickhouse", fingerprint)
+      end
+
       # { "email" => Check, ... } for every service that has been checked.
       def latest_by_service
         rows = InstanceSettingChange
@@ -80,6 +99,11 @@ module InstanceConfiguration
           section = row.key.delete_prefix("section.")
           [ section, build_check(section, row, verified_steps[section]) ]
         end
+      end
+
+      # The fingerprint a check is recorded and recognised by.
+      def connection_fingerprint(section, overrides: {})
+        InstanceConfiguration.fingerprint(section, overrides: overrides, assume: CONNECTION_OVERRIDES.fetch(section.to_s, {}))
       end
 
       # Keyed with the application's secret, so the stored digest says nothing
@@ -110,7 +134,7 @@ module InstanceConfiguration
       end
 
       def current?(section, row, verified_step)
-        fingerprint = InstanceConfiguration.fingerprint(section)
+        fingerprint = connection_fingerprint(section)
         digest = row.details["settings_digest"]
         return digest == settings_digest(section, fingerprint) if digest.present?
 

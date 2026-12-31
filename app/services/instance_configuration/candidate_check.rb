@@ -11,7 +11,18 @@ module InstanceConfiguration
     CLICKHOUSE_PASSWORD_KEYS = %w[clickhouse.password clickhouse.migration_password].freeze
     DOMAIN_PATTERN = /\A(?=.{1,253}\z)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}\z/
 
-    attr_reader :errors
+    # One reason the values were refused. kind says which rule, keys are the
+    # settings it is about (the secret first, for the rules about secrets), and
+    # changed_keys are the ones whose change caused it. A screen that names its
+    # fields differently words the refusal from these; message is the wording
+    # that uses the registry's labels.
+    Problem = Data.define(:kind, :keys, :message, :changed_keys, :variable, :entries) do
+      def initialize(kind:, keys:, message:, changed_keys: [], variable: nil, entries: [])
+        super
+      end
+    end
+
+    attr_reader :problems
 
     def self.call(section, values:, clear_keys: [], operation: :save)
       new(section, values: values, clear_keys: clear_keys, operation: operation).tap(&:validate)
@@ -30,11 +41,15 @@ module InstanceConfiguration
       @values = values
       @clear_keys = Array(clear_keys) & @definitions.map(&:key)
       @operation = operation
-      @errors = []
+      @problems = []
     end
 
     def valid?
-      errors.empty?
+      problems.empty?
+    end
+
+    def errors
+      problems.map(&:message)
     end
 
     def validate
@@ -65,6 +80,10 @@ module InstanceConfiguration
 
     private
 
+    def refuse(kind, keys, message, **details)
+      problems << Problem.new(kind: kind, keys: keys, message: message, **details)
+    end
+
     def overrides
       @overrides ||= InstanceConfiguration.candidate_overrides(@section, @values).merge(
         @clear_keys.to_h { |key| [ key, Registry.definition!(key).default ] }
@@ -87,7 +106,7 @@ module InstanceConfiguration
         value = @values.fetch(definition.key).to_s.strip
         next if value.blank? || self.class.http_url?(value)
 
-        errors << "#{definition.label} must be an http:// or https:// URL with a host."
+        refuse(:not_a_web_address, [ definition.key ], "#{definition.label} must be an http:// or https:// URL with a host.")
       end
     end
 
@@ -100,10 +119,14 @@ module InstanceConfiguration
         next if secret_entry.source == :candidate || secret_entry.effective_value.blank?
 
         changed_labels = changed_keys.map { |key| Registry.definition!(key).label }.to_sentence
-        errors << if secret_entry.environment_override?
-          "#{secret.label} is set by #{secret_entry.active_environment_key}, so change #{changed_labels} in the environment too."
+        if secret_entry.environment_override?
+          refuse(:secret_in_environment, [ secret.key ],
+                 "#{secret.label} is set by #{secret_entry.active_environment_key}, so change #{changed_labels} in the environment too.",
+                 changed_keys: changed_keys, variable: secret_entry.active_environment_key)
         else
-          "Re-enter #{secret.label} to use it with the changed #{changed_labels}. Saved secrets are only sent to the destination they were saved with."
+          refuse(:secret_needed_again, [ secret.key ],
+                 "Re-enter #{secret.label} to use it with the changed #{changed_labels}. Saved secrets are only sent to the destination they were saved with.",
+                 changed_keys: changed_keys)
         end
       end
     end
@@ -120,7 +143,8 @@ module InstanceConfiguration
       uri = URI.parse(candidate_values["clickhouse.url"].to_s)
       return unless uri.scheme == "http" && !loopback_host?(uri.hostname)
 
-      errors << "Use an https:// ClickHouse endpoint when a password is configured. Plain http:// is only allowed for a loopback host such as 127.0.0.1."
+      refuse(:password_over_plain_http, [ "clickhouse.url" ],
+             "Use an https:// ClickHouse endpoint when a password is configured. Plain http:// is only allowed for a loopback host such as 127.0.0.1.")
     rescue URI::InvalidURIError
       nil
     end
@@ -134,10 +158,14 @@ module InstanceConfiguration
 
       domains = RegistrationPolicy.parse_domains(candidate_values["authentication.registration_allowed_domains"])
       invalid = domains.grep_v(DOMAIN_PATTERN)
-      errors << "Allowed sign-up domains contain invalid entries: #{invalid.first(5).join(', ')}." if invalid.any?
+      if invalid.any?
+        refuse(:not_email_domains, [ "authentication.registration_allowed_domains" ],
+               "Allowed sign-up domains contain invalid entries: #{invalid.first(5).join(', ')}.", entries: invalid.first(5))
+      end
       return unless candidate_values["authentication.registration_mode"] == "allowed_domains" && domains.empty?
 
-      errors << "Add at least one allowed sign-up domain, or choose another sign-up mode."
+      refuse(:no_email_domains, [ "authentication.registration_allowed_domains" ],
+             "Add at least one allowed sign-up domain, or choose another sign-up mode.")
     end
 
     def host_for(value)

@@ -12,6 +12,7 @@ module InstanceConfiguration
   # Values are kept as the ciphertext instance_settings held, secrets included.
   class PreviousEmailSettings
     SCOPE = "email"
+    SIGN_IN_KEYS = %w[email.smtp_username email.smtp_password].freeze
     EXECUTION_KEY = :logister_keeping_previous_email_settings
 
     # reason is nil when restored, else :nothing_to_restore or
@@ -53,6 +54,16 @@ module InstanceConfiguration
       # True when there are kept values that a restore could put back.
       def available?
         InstanceSettingPreviousValue.exists?(scope: SCOPE)
+      end
+
+      # True when going back would leave email able to sign in. What is kept
+      # after the very first setup is "nothing saved", and that is no way out of
+      # a failed test.
+      def usable?
+        kept = InstanceSettingPreviousValue.where(scope: SCOPE).pluck(:key, :encrypted_value).to_h
+        return false if kept.empty?
+
+        SIGN_IN_KEYS.all? { |key| kept.key?(key) ? readable(kept[key]).present? : InstanceConfiguration.value(key).present? }
       end
 
       # Puts the kept values back, records each setting it changed in the

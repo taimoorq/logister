@@ -1177,6 +1177,40 @@ ALTER SEQUENCE public.instance_setting_changes_id_seq OWNED BY public.instance_s
 
 
 --
+-- Name: instance_setting_drafts; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.instance_setting_drafts (
+    id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    task character varying NOT NULL,
+    key character varying NOT NULL,
+    encrypted_value text NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: instance_setting_drafts_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.instance_setting_drafts_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: instance_setting_drafts_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.instance_setting_drafts_id_seq OWNED BY public.instance_setting_drafts.id;
+
+
+--
 -- Name: instance_setting_previous_values; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -2792,6 +2826,13 @@ ALTER TABLE ONLY public.instance_setting_changes ALTER COLUMN id SET DEFAULT nex
 
 
 --
+-- Name: instance_setting_drafts id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.instance_setting_drafts ALTER COLUMN id SET DEFAULT nextval('public.instance_setting_drafts_id_seq'::regclass);
+
+
+--
 -- Name: instance_setting_previous_values id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -3302,6 +3343,14 @@ ALTER TABLE ONLY public.installations
 
 ALTER TABLE ONLY public.instance_setting_changes
     ADD CONSTRAINT instance_setting_changes_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: instance_setting_drafts instance_setting_drafts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.instance_setting_drafts
+    ADD CONSTRAINT instance_setting_drafts_pkey PRIMARY KEY (id);
 
 
 --
@@ -5791,6 +5840,20 @@ CREATE INDEX index_instance_setting_changes_on_actor_id ON public.instance_setti
 --
 
 CREATE INDEX index_instance_setting_changes_on_key_and_created_at ON public.instance_setting_changes USING btree (key, created_at);
+
+
+--
+-- Name: index_instance_setting_drafts_on_updated_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_instance_setting_drafts_on_updated_at ON public.instance_setting_drafts USING btree (updated_at);
+
+
+--
+-- Name: index_instance_setting_drafts_on_user_id_and_task_and_key; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_instance_setting_drafts_on_user_id_and_task_and_key ON public.instance_setting_drafts USING btree (user_id, task, key);
 
 
 --
@@ -13787,12 +13850,21 @@ ALTER TABLE ONLY public.user_notification_dismissals
 
 
 --
+-- Name: instance_setting_drafts fk_rails_ffc76f626a; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.instance_setting_drafts
+    ADD CONSTRAINT fk_rails_ffc76f626a FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
 -- PostgreSQL database dump complete
 --
 
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261230180000'),
 ('20261230120000'),
 ('20261218020000'),
 ('20261023200000'),

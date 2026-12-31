@@ -68,8 +68,9 @@ module InstanceConfiguration
     entries_for(section, overrides: overrides).to_h { |entry| [ entry.key, entry.effective_value ] }
   end
 
-  def fingerprint(section, overrides: {})
-    values = values_for(section, overrides: overrides)
+  # assume holds values that count even where the environment says otherwise.
+  def fingerprint(section, overrides: {}, assume: {})
+    values = values_for(section, overrides: overrides).merge(assume)
     if section.to_s.tr("-", "_") == "clickhouse"
       values["clickhouse.mode"] = values["clickhouse.mode"] == "disabled" ? "disabled" : "enabled_connection"
     end
