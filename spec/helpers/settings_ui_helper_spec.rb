@@ -197,6 +197,8 @@ RSpec.describe SettingsUiHelper, type: :helper do
       expect(data[:action]).to include("input->draft#changed", "turbo:before-visit@document->draft#leaving", "beforeunload@window->draft#unloading")
       expect(data[:draft_dirty_value]).to be(false)
       expect(helper.settings_draft_data(dirty: true)[:draft_dirty_value]).to be(true)
+      expect(data).not_to have_key(:draft_within_value)
+      expect(helper.settings_draft_data(dirty: true, within: "/task")[:draft_within_value]).to eq("/task")
     end
 
     it "keeps the bar out of sight until something changes" do

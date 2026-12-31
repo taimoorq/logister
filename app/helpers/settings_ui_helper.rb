@@ -146,7 +146,9 @@ module SettingsUiHelper
   # Data attributes for a form whose typed fields are a draft: it shows the
   # Unsaved changes bar and asks before the page is left. Pass dirty: true when
   # a refused save has re-rendered the form, so the draft still counts as unsaved.
-  def settings_draft_data(dirty: false)
+  # A task that keeps what its earlier steps typed passes dirty: true with its own
+  # address as within: moving between its steps then asks nothing, leaving it does.
+  def settings_draft_data(dirty: false, within: nil)
     {
       controller: "draft",
       action: [
@@ -157,8 +159,9 @@ module SettingsUiHelper
         "turbo:before-visit@document->draft#leaving",
         "beforeunload@window->draft#unloading"
       ].join(" "),
-      draft_dirty_value: dirty
-    }
+      draft_dirty_value: dirty,
+      draft_within_value: within
+    }.compact
   end
 
   # The bar itself, placed inside the draft's form. discard_path is the page's
