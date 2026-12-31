@@ -189,12 +189,12 @@ RSpec.describe ProjectSetupPlan do
       user_action = plan_for(project).item(:alerts).action
       expect(user_action.kind).to eq(:ask)
       expect(user_action.path).to be_nil
-      expect(user_action.copy_path).to eq("/admin/installation/email")
+      expect(user_action.copy_path).to eq("/admin/email")
 
       admin = create(:user, application_admin: true)
       admin_action = plan_for(project, viewer: admin).item(:alerts).action
       expect(admin_action.kind).to eq(:admin)
-      expect(admin_action.path).to eq("/admin/installation/email")
+      expect(admin_action.path).to eq("/admin/email")
     end
 
     it "does not offer or count steps that are waiting on an instance setting" do

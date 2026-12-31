@@ -73,21 +73,55 @@ Rails.application.routes.draw do
         as: :cookie_banner_proxy
 
   namespace :admin do
-    resource :installation, only: :show, controller: "installation" do
-      post :complete
-    end
-    get "installation/:section", to: "installation/settings#show", as: :installation_section
-    patch "installation/:section", to: "installation/settings#update"
-    match "installation/:section/test", to: "installation/settings#test", via: [ :post, :patch ], as: :test_installation_section
-    post "installation/:section/repair", to: "installation/settings#repair", as: :repair_installation_section
-    post "installation/:section/skip", to: "installation/settings#skip", as: :skip_installation_section
-    patch "installation/self-monitoring/project", to: "installation/self_monitoring#update", as: :installation_self_monitoring
+    root to: "overview#show"
+
+    # First-run setup, which a new installation finishes before anything else.
+    get "setup", to: "first_run_setups#start", as: :first_run_setup
+    get "setup/:step", to: "first_run_setups#show", as: :first_run_setup_step, constraints: { step: /address|jobs|done/ }
+    patch "setup/:step", to: "first_run_setups#update", constraints: { step: /address|jobs/ }
+
+    # Tasks. The address without a step starts one afresh.
+    get "email/setup", to: "email_setups#start", as: :email_setup
+    get "email/setup/:step", to: "email_setups#show", as: :email_setup_step, constraints: { step: /server|sign-in|test|done/ }
+    patch "email/setup/:step", to: "email_setups#update", constraints: { step: /server|sign-in|test/ }
+    get "email/test", to: "email_tests#show", as: :email_test
+    post "email/test", to: "email_tests#create"
+    post "email/restore", to: "email_restores#create", as: :email_restore
+
+    get "archive-storage/setup", to: "archive_storage_setups#start", as: :archive_storage_setup
+    get "archive-storage/setup/:step", to: "archive_storage_setups#show", as: :archive_storage_setup_step, constraints: { step: /bucket|access|done/ }
+    patch "archive-storage/setup/:step", to: "archive_storage_setups#update", constraints: { step: /bucket|access/ }
+
+    get "github/setup", to: "github_setups#start", as: :github_setup
+    get "github/setup/:step", to: "github_setups#show", as: :github_setup_step, constraints: { step: /app|keys|done/ }
+    patch "github/setup/:step", to: "github_setups#update", constraints: { step: /app|keys/ }
+
+    get "analytics/move", to: "analytics_moves#start", as: :analytics_move
+    get "analytics/move/:step", to: "analytics_moves#show", as: :analytics_move_step, constraints: { step: /connect|prepare|copy|history|switch|done/ }
+    patch "analytics/move/:step", to: "analytics_moves#update", constraints: { step: /connect|prepare|copy|history|switch/ }
+    delete "analytics/clickhouse", to: "analytics_moves#destroy", as: :analytics_clickhouse
+    post "analytics/tables", to: "analytics_tables#create", as: :analytics_tables
+
+    # Opens the settings of the project chosen on the API rate limits page.
+    get "rate-limits/project", to: "project_rate_limits#show", as: :project_rate_limit
+
+    patch "monitoring/project", to: "self_monitoring_projects#update", as: :self_monitoring_project
+
+    # Addresses from before the settings had their own pages.
+    get "installation", to: "former_addresses#index", as: :installation
+    get "installation/:section", to: "former_addresses#show", as: :installation_section
 
     resources :users, only: [ :index, :show, :destroy ], param: :uuid do
       member do
         patch :confirm
         post :resend_confirmation
       end
+    end
+
+    constraints page: /instance|jobs|sign-up|email|analytics|archive-storage|rate-limits|github|site|monitoring/ do
+      get ":page", to: "settings_pages#show", as: :settings_page
+      patch ":page", to: "settings_pages#update"
+      patch ":page/setting", to: "immediate_changes#update", as: :immediate_change
     end
   end
 

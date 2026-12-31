@@ -1,0 +1,36 @@
+<%# locals: (settings:, form:) %>
+<% key = "authentication.registration_mode" %>
+<% entry = settings.entry(key) %>
+<% row = instance_row_id(key) %>
+
+<% if InstanceConfiguration::ImmediateChange.possible?(entry) %>
+  <section class="st-group" id="<%= row %>">
+    <div class="st-group-header"><h2 class="st-group-title" id="<%= row %>_title">Who can create an account</h2></div>
+    <%= form_with url: admin_immediate_change_path(settings.slug, key: key), method: :patch, class: "block", data: settings_autosave_data(row) do %>
+      <div class="flex flex-col gap-2" role="radiogroup" aria-labelledby="<%= row %>_title">
+        <% texts = {
+          "open" => "The sign-up page is open.",
+          "allowed_domains" => "For example, everyone at your company.",
+          "closed" => "The sign-up page is closed. People who already have an account can still sign in."
+        } %>
+        <% InstanceConfiguration::Wording.options(entry.definition).each do |label, value| %>
+          <%= render "admin/settings_pages/radio_card", name: "value", value: value, checked: entry.effective_value == value,
+                     title: label, text: texts.fetch(value), id: "#{row}_#{value}", data: { autosave_target: "control" } %>
+        <% end %>
+      </div>
+      <noscript><button type="submit" class="st-btn st-btn-secondary st-btn-sm mt-2">Save</button></noscript>
+      <template data-autosave-target="failure"><%= render "shared/settings/saved", message: "Not saved. Check your connection and try again.", tone: :failed %></template>
+    <% end %>
+    <p class="st-group-note"><span class="st-saved" id="<%= settings_status_id(row) %>" role="status"></span></p>
+  </section>
+<% else %>
+  <%= settings_group("Who can create an account") do %>
+    <%= instance_setting_row(settings, form, key) %>
+  <% end %>
+<% end %>
+
+<%= render "admin/settings_pages/groups", settings: settings, form: form %>
+
+<%= settings_group("Related") do %>
+  <%= settings_row("API rate limits", sub: "How much data each project may send", href: instance_page_path(:rate_limits)) %>
+<% end %>

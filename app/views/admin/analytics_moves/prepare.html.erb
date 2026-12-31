@@ -1,0 +1,24 @@
+<% content_for :title, "Move dashboards to ClickHouse: Prepare tables" %>
+<% ready = check_facts["ready"] == true && !@failed %>
+<%= settings_task_step(title: ready ? "The tables are ready" : "Create the tables in ClickHouse",
+                       lead: ready ? "They match what this version of Logister needs." : "Logister creates what is missing in the database #{InstanceConfiguration.value("clickhouse.database")} and leaves the rest alone.",
+                       aside: [ [ "A separate account", "If the account may not change tables, add one that can under Advanced on the Analytics store page." ] ]) do %>
+  <% if @failed %>
+    <%= settings_banner("The tables aren’t ready",
+                        "Check that ClickHouse is running and that the account may create tables, then try again. The connection is still saved, and dashboards didn’t change.",
+                        tone: :danger, focus: true) %>
+  <% end %>
+  <% if ready %>
+    <%= render "admin/settings_task/checklist", items: [ [ :done, "ClickHouse answered" ], [ :done, "The tables match" ] ] %>
+    <%= settings_task_footer(back: [ "Connect", admin_analytics_move_step_path("connect") ]) do %>
+      <%= link_to "Continue to Copy new events", admin_analytics_move_step_path("copy"), class: "st-btn st-btn-primary" %>
+    <% end %>
+  <% else %>
+    <%= render "admin/settings_task/checklist", items: [ [ :waiting, "Create the tables that are missing" ], [ :waiting, "Correct columns from an older version" ], [ :waiting, "Check that everything matches" ] ] %>
+    <%= form_with url: admin_analytics_move_step_path("prepare"), method: :patch do %>
+      <%= settings_task_footer(back: [ "Connect", admin_analytics_move_step_path("connect") ], hint: "No event is deleted.") do %>
+        <button type="submit" class="st-btn st-btn-primary" data-turbo-submits-with="Creating the tables…">Create the tables</button>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>

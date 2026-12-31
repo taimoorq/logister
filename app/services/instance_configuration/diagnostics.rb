@@ -39,11 +39,20 @@ module InstanceConfiguration
       Result.new(
         success: false,
         summary: "The #{@section.label} check failed.",
-        details: { "error_class" => error.class.name }
+        details: { "error_class" => error.class.name, "smtp_status" => smtp_status(error) }.compact
       )
     end
 
     private
+
+    # The mail server's three digit answer (535 for a refused sign-in), without
+    # its text, which can repeat the account name.
+    def smtp_status(error)
+      return unless error.is_a?(Net::SMTPError)
+
+      status = error.respond_to?(:response) && error.response.respond_to?(:status) ? error.response.status.to_s : error.message.to_s[/\A\d{3}/]
+      status if status.to_s.match?(/\A\d{3}\z/)
+    end
 
     def test_general
       public_uri = parse_http_uri(fetch("general.public_url"), required: true)
@@ -125,7 +134,9 @@ module InstanceConfiguration
 
     def test_clickhouse
       mode = fetch("clickhouse.mode")
-      client = Logister::ClickhouseClient.new(config: clickhouse_config)
+      # Forced on so that a check never registers the address as a store that
+      # holds data: these values may be typed and never saved.
+      client = Logister::ClickhouseClient.new(config: clickhouse_config, force_enabled: true)
       breaker = client.circuit_breaker_status
       if mode == "disabled"
         return Result.new(

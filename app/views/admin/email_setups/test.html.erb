@@ -1,0 +1,51 @@
+<% content_for :title, "Set up email: Check and test" %>
+<% saved = @send_failure.present? %>
+<% unchanged = ProjectSetupPrerequisites.email_configured? ? "email keeps sending with the settings you had" : "email is still off" %>
+<%= settings_task_step(title: "Check the settings and send a test",
+                       lead: "Logister checks the server and the sign-in before saving anything. Then it saves the settings and sends one email directly and one through the job queue.",
+                       aside: [
+                         [ "If no test arrives", "Look in spam, then check that the sender address is verified with your provider." ],
+                         [ "Saving without a test", "The settings are saved as they are, and Email shows as Not checked until a test passes." ]
+                       ]) do %>
+  <% if @check_failure %>
+    <%= settings_banner(@check_failure.title, "#{@check_failure.reason} Nothing was saved, so #{unchanged}.", tone: :danger, focus: true) do %>
+      <%= link_to(@check_failure.step == :sign_in ? "Back to Sign-in" : "Back to Server",
+                  admin_email_setup_step_path(@check_failure.step.to_s.dasherize), class: "st-btn st-btn-sm st-btn-secondary") %>
+    <% end %>
+  <% elsif @save_problems %>
+    <%= settings_banner("Nothing was saved", @save_problems.map { |key, words| "#{InstanceConfiguration::Wording.title(key)}: #{words}" }.join(" "), tone: :danger, focus: true) do %>
+      <%= link_to "Back to Sign-in", admin_email_setup_step_path("sign-in"), class: "st-btn st-btn-sm st-btn-secondary" %>
+    <% end %>
+  <% elsif saved %>
+    <%= render "admin/email_setups/send_failure", failure: @send_failure %>
+  <% end %>
+
+  <% checklist = [
+    "Connect to #{server_in_draft}",
+    "Sign in as #{candidate_username}",
+    ("Save the new settings" unless draft.empty?),
+    "Send one email directly from #{sender_in_draft}",
+    "Put one email in the job queue"
+  ].compact %>
+  <%= form_with url: admin_email_setup_step_path("test"), method: :patch, class: "st-form",
+                data: settings_draft_data(dirty: !draft.empty?, within: admin_email_setup_path) do %>
+    <div class="st-field st-field-narrow">
+      <label class="st-label" for="recipient">Send the test to</label>
+      <%= email_field_tag :recipient, recipient, id: "recipient", class: "st-input", autocomplete: "email", data: { draft_ignore: true },
+                          aria: { invalid: (true if @errors[:recipient]), describedby: ("recipient_error" if @errors[:recipient]) } %>
+      <%= settings_field_error("recipient_error", @errors[:recipient], focus: true) %>
+    </div>
+
+    <%= render "admin/settings_task/checklist", items: checklist.map { |words| [ :waiting, words ] } %>
+
+    <%= settings_leave_dialog(text: "What you typed in this task has not been saved.") %>
+    <%= settings_task_footer(back: [ "Sign-in", admin_email_setup_step_path("sign-in") ]) do %>
+      <span class="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row sm:items-center">
+        <% unless draft.empty? %>
+          <button type="submit" name="operation" value="save" formnovalidate class="st-btn st-btn-quiet">Save without testing</button>
+        <% end %>
+        <button type="submit" class="st-btn st-btn-primary" data-turbo-submits-with="Checking…"><%= draft.empty? ? "Check and send test" : "Check, save and send test" %></button>
+      </span>
+    <% end %>
+  <% end %>
+<% end %>

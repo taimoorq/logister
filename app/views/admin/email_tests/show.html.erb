@@ -1,0 +1,34 @@
+<% content_for :title, "Send a test email" %>
+<%= settings_task_step(title: "Send a test email",
+                       lead: "Logister checks the server and the sign-in, then sends one email directly and one through the job queue. No setting changes.",
+                       aside: [ [ "Why two emails?", "Alerts go through the job queue. If only the direct one arrives, the workers need a look." ] ]) do %>
+  <% if @check_failure %>
+    <%= settings_banner(@check_failure.title, "#{@check_failure.reason} No email was sent, and the saved settings didn’t change.", tone: :danger, focus: true) do %>
+      <%= link_to "Change email settings", admin_email_setup_path, class: "st-btn st-btn-sm st-btn-secondary" %>
+    <% end %>
+  <% elsif @send_failure == InstanceConfiguration::EmailTest::NOT_QUEUED %>
+    <%= settings_banner("The second test couldn’t be added to the job queue",
+                        "The first email was sent, so the settings work. Alerts go through the job queue, so check background jobs, then test again.",
+                        tone: :warning, focus: true) do %>
+      <%= link_to "Open Background jobs", instance_page_path(:jobs), class: "st-btn st-btn-sm st-btn-secondary" %>
+    <% end %>
+  <% elsif @send_failure %>
+    <%= settings_banner("The test email wasn’t sent",
+                        "The server took the sign-in but not the email. The saved settings didn’t change. Check that the sender address is verified with your provider.",
+                        tone: :danger, focus: true) do %>
+      <%= link_to "Change email settings", admin_email_setup_path, class: "st-btn st-btn-sm st-btn-secondary" %>
+    <% end %>
+  <% end %>
+
+  <%= form_with url: admin_email_test_path, method: :post, class: "st-form" do %>
+    <div class="st-field st-field-narrow">
+      <label class="st-label" for="recipient">Send the test to</label>
+      <%= email_field_tag :recipient, @recipient, id: "recipient", class: "st-input", autocomplete: "email",
+                          aria: { invalid: (true if @recipient_error), describedby: ("recipient_error" if @recipient_error) } %>
+      <%= settings_field_error("recipient_error", @recipient_error, focus: true) %>
+    </div>
+    <%= settings_task_footer(cancel: [ "Cancel", instance_page_path(:email) ]) do %>
+      <button type="submit" class="st-btn st-btn-primary" data-turbo-submits-with="Sending…">Send test</button>
+    <% end %>
+  <% end %>
+<% end %>

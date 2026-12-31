@@ -1,0 +1,40 @@
+<% content_for :title, "Set up email: Sign-in" %>
+<%= settings_task_step(title: "How does Logister sign in to #{server_in_draft}?",
+                       lead: "Use the SMTP username and password from your provider.",
+                       aside: [
+                         [ "With Amazon SES", "Create SMTP credentials in the SES console. They are not your AWS account’s name and password." ],
+                         [ "What happens to the password?", "Logister encrypts it. Nobody can read it here again, administrators included." ]
+                       ]) do %>
+  <% first = @errors.keys.first %>
+  <%= form_with url: admin_email_setup_step_path("sign-in"), method: :patch, class: "st-form",
+                data: settings_draft_data(dirty: !draft.empty? || @errors.any?, within: admin_email_setup_path) do %>
+    <%= render "admin/settings_task/field", key: "email.smtp_username", first_error: first == "email.smtp_username" %>
+    <%= render "admin/settings_task/field", key: "email.smtp_password", first_error: first == "email.smtp_password" %>
+
+    <% starttls = InstanceConfiguration.entry("email.starttls") %>
+    <div class="flex items-start justify-between gap-4 rounded-xl border border-[var(--app-border)] px-4 py-3">
+      <label class="flex flex-col gap-0.5" for="<%= instance_field_id("email.starttls") %>">
+        <span class="font-semibold">Require an encrypted connection</span>
+        <span class="text-sm text-[var(--app-muted)]">
+          <% if starttls.environment_override? %>
+            Your environment sets this with <code class="break-all"><%= starttls.active_environment_key %></code>. Change it there and restart.
+          <% else %>
+            Refuses to send if the server doesn’t offer STARTTLS. Turn it off only for a server on your own private network.
+          <% end %>
+        </span>
+      </label>
+      <% if starttls.environment_override? %>
+        <%= settings_lock_tag %>
+      <% else %>
+        <%= hidden_field_tag "settings[email.starttls]", "0", id: nil %>
+      <% end %>
+      <%= check_box_tag "settings[email.starttls]", "1",
+                        starttls.environment_override? ? starttls.effective_value : field_value("email.starttls") == "1",
+                        id: instance_field_id("email.starttls"), class: "st-switch", role: "switch", disabled: starttls.environment_override? %>
+    </div>
+
+    <%= settings_leave_dialog(text: "What you typed in this task has not been saved.") %>
+    <%= settings_task_footer(primary: "Continue to Check and test", back: [ "Server", admin_email_setup_step_path("server") ],
+                             hint: "Nothing is saved until the check passes.") %>
+  <% end %>
+<% end %>

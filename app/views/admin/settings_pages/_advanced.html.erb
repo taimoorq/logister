@@ -1,0 +1,23 @@
+<%# locals: (settings:, form:, extra_keys: []) %>
+<% keys = settings.advanced_keys + extra_keys %>
+<% if keys.any? %>
+  <section class="st-group">
+    <div class="st-rows">
+      <%= tag.details class: "group/advanced", open: (keys & form.errors.keys).any? do %>
+        <summary class="st-row st-row-link cursor-pointer list-none hover:bg-[var(--app-surface-subtle)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--app-focus)] [&::-webkit-details-marker]:hidden">
+          <span class="st-row-text">
+            <span class="st-row-title">Advanced</span>
+            <span class="st-row-sub"><%= settings.advanced_summary %></span>
+          </span>
+          <span class="st-row-value"><%= settings.advanced_value %></span>
+          <%= settings_glyph(:chevron, css: "st-row-chevron rotate-90 transition-transform group-open/advanced:-rotate-90") %>
+        </summary>
+        <ul class="m-0 list-none border-t border-[var(--app-border)] p-0" role="list">
+          <% keys.each do |key| %>
+            <%= instance_setting_row(settings, form, key) %>
+          <% end %>
+        </ul>
+      <% end %>
+    </div>
+  </section>
+<% end %>

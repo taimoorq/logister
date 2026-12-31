@@ -384,7 +384,8 @@ class ProjectSetupPlan
 
   def admin_action(prerequisite, action)
     section = prerequisite&.admin_section
-    admin_path = section ? Rails.application.routes.url_helpers.admin_installation_section_path(section) : nil
+    admin_page = section && InstanceConfiguration::Pages.for_section(section)
+    admin_path = Rails.application.routes.url_helpers.admin_settings_page_path(admin_page.slug) if admin_page
 
     if viewer && admin_user?(viewer) && admin_path
       ItemAction.new(label: "Open admin settings", path: admin_path, kind: :admin, note: nil, copy_path: nil)

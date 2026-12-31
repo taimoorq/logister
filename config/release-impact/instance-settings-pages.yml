@@ -1,0 +1,47 @@
+---
+schema_version: 1
+id: instance-settings-pages
+release_version: 4.2.1
+summary: Give every instance settings page its own address behind an overview, with
+  redirects from the old admin installation addresses.
+backend:
+  bump: minor
+  compatibility: compatible
+  activation: immediate
+contracts:
+- integration_discovery
+contract_sha256:
+  integration_discovery: 26b788a35598de74152a4cef1423234824357caf989d07543379f66cdf822fc8
+consumers:
+  logister-ruby:
+    bump: none
+    reason: Instance settings get new pages and addresses in the web app only; ingest
+      requests, responses and API keys are unchanged.
+  logister-js:
+    bump: none
+    reason: Instance settings get new pages and addresses in the web app only; ingest
+      requests, responses and API keys are unchanged.
+  logister-python:
+    bump: none
+    reason: Instance settings get new pages and addresses in the web app only; ingest
+      requests, responses and API keys are unchanged.
+  logister-dotnet:
+    bump: none
+    reason: Instance settings get new pages and addresses in the web app only; ingest
+      requests, responses and API keys are unchanged.
+  logister-android:
+    bump: none
+    reason: Instance settings get new pages and addresses in the web app only; ingest
+      requests, responses and API keys are unchanged.
+  logister-ios:
+    bump: none
+    reason: Instance settings get new pages and addresses in the web app only; ingest
+      requests, responses and API keys are unchanged.
+  logister-cli:
+    bump: none
+    reason: Instance settings get new pages and addresses in the web app only; CLI
+      endpoints and response shapes are unchanged.
+  logister-mcp:
+    bump: none
+    reason: The CLI endpoints it reads through the logister-cli library are unchanged;
+      only web settings pages moved.

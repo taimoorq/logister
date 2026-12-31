@@ -12,7 +12,7 @@
   <%= settings_group("Elsewhere") do %>
     <%= settings_row("Notifications", sub: "You choose these for each project, under its Settings › My notifications", href: projects_path, icon: :notifications) %>
     <% if admin_user? %>
-      <%= settings_row("Instance settings", sub: "You are a Logister admin", href: admin_installation_path, icon: :admin) %>
+      <%= settings_row("Instance settings", sub: "You are a Logister admin", href: admin_root_path, icon: :admin) %>
     <% end %>
   <% end %>
 <% end %>

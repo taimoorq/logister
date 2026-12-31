@@ -98,7 +98,7 @@ module Projects::Creation
 
     {
       notice: notice,
-      alert: "The project was created, but Logister could not connect it for self-monitoring. Open Admin → Installation → Observability to retry."
+      alert: "The project was created, but Logister could not connect it for self-monitoring. Open Instance settings, then Self-monitoring & updates, to try again."
     }
   end
 

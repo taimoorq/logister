@@ -1,0 +1,25 @@
+<% content_for :title, "Move dashboards to ClickHouse: Copy new events" %>
+<% started = move.started? %>
+<%= settings_task_step(title: started ? "New events are being copied" : "Copy new events to ClickHouse",
+                       lead: started ? "Every new event goes to PostgreSQL and to ClickHouse." : "From here on, every new event goes to both. Dashboards don’t change yet.",
+                       aside: [ [ "If ClickHouse goes down", "PostgreSQL still gets every event, and Logister retries the copies that failed." ] ]) do %>
+  <%= render "admin/analytics_moves/facts", facts: [
+    [ :changes, "Workers send a copy of each new event to ClickHouse." ],
+    [ :stays, "PostgreSQL gets every event as before, and dashboards read from it." ],
+    [ :needs, "A restart of the web and worker processes. Until then some of them don’t copy yet." ]
+  ] %>
+  <% if started %>
+    <%= settings_task_footer(back: [ "Prepare tables", admin_analytics_move_step_path("prepare") ]) do %>
+      <%= link_to "Continue to Check history", admin_analytics_move_step_path("history"), class: "st-btn st-btn-primary" %>
+    <% end %>
+  <% elsif mode_entry.environment_override? %>
+    <%= render "admin/analytics_moves/environment", mode: "dual_write" %>
+    <%= settings_task_footer(back: [ "Prepare tables", admin_analytics_move_step_path("prepare") ]) do %>
+      <%= link_to "Back to Analytics store", instance_page_path(:analytics), class: "st-btn st-btn-primary" %>
+    <% end %>
+  <% else %>
+    <%= form_with url: admin_analytics_move_step_path("copy"), method: :patch do %>
+      <%= settings_task_footer(back: [ "Prepare tables", admin_analytics_move_step_path("prepare") ], primary: "Start copying new events") %>
+    <% end %>
+  <% end %>
+<% end %>

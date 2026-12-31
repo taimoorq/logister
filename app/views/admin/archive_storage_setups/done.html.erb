@@ -1,0 +1,10 @@
+<% content_for :title, "Archives go to your bucket" %>
+<%= settings_finish(title: "Archives go to #{@bucket}",
+                    lead: "Logister wrote, read and deleted a test file there.",
+                    changed: [ "New archives are written to the bucket #{@bucket}.", "It is in use now. Nothing has to restart." ],
+                    next_steps: [
+                      "Each project’s own retention settings decide when its events are archived.",
+                      "Archives that already exist stay where they were written, so keep the old storage while you need them."
+                    ],
+                    primary: [ "Back to Instance settings", admin_root_path ],
+                    secondary: [ "Open Archive storage", instance_page_path(:archive_storage) ]) %>

@@ -1,75 +1,42 @@
-<%= render "admin/navigation" %>
-
-<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-  <div>
-    <h1 class="text-2xl font-bold text-slate-900 inline-flex items-center gap-2"><%= app_icon(:users, css: "w-6 h-6") %><span>User Management</span></h1>
-    <p class="text-slate-600 text-sm mt-1">Admin-only list of users signed up for Logister.</p>
-  </div>
-</div>
-
-<div class="rounded-xl bg-white border border-slate-200 shadow-sm p-4 mb-6">
-  <%= form_with url: admin_users_path, method: :get, local: true do |f| %>
-    <div class="flex flex-col sm:flex-row gap-3 sm:items-center">
-      <%= f.text_field :q,
-                       value: @query,
-                       placeholder: "Search by email or name",
-                       class: "form-input sm:max-w-md" %>
-      <div class="flex gap-2">
-        <%= f.button class: "btn-primary inline-flex items-center gap-2" do %>
-          <%= app_icon(:search) %><span>Search</span>
-        <% end %>
-        <% if @query.present? %>
-          <%= link_to admin_users_path, class: "btn-ghost inline-flex items-center gap-2" do %>
-            <%= app_icon(:x) %><span>Clear</span>
-          <% end %>
-        <% end %>
-      </div>
+<% content_for :title, "Users · Instance settings" %>
+<% people = pluralize(number_with_delimiter(@people_count), "person", plural: "people") %>
+<% waiting = @waiting_count %>
+<%= settings_frame(navigation: instance_navigation, title: "Users",
+                   lead: "#{people} #{@people_count == 1 ? 'has' : 'have'} an account on this Logister.#{" #{number_with_delimiter(waiting)} #{waiting == 1 ? 'hasn’t confirmed their' : 'haven’t confirmed their'} email yet." if waiting.positive?}") do %>
+  <%= form_with url: admin_users_path, method: :get, class: "st-field" do %>
+    <label class="st-label" for="q">Find a person</label>
+    <div class="flex flex-wrap gap-2">
+      <%= search_field_tag :q, @query, id: "q", class: "st-input min-w-0 flex-1", placeholder: "Search by email or name", autocomplete: "off" %>
+      <%= hidden_field_tag :waiting, "1", id: nil if @waiting_only %>
+      <button type="submit" class="st-btn st-btn-secondary">Search</button>
+      <% if @query.present? %><%= link_to "Clear", admin_users_path(waiting: (1 if @waiting_only)), class: "st-btn st-btn-quiet" %><% end %>
     </div>
   <% end %>
-</div>
 
-<div class="rounded-xl bg-white border border-slate-200 shadow-sm overflow-hidden">
-  <%= responsive_scroll_region do %>
-    <table class="inbox-table min-w-full">
-      <thead>
-        <tr>
-          <th><span class="inline-flex items-center gap-1.5"><%= app_icon(:mail, css: "w-3.5 h-3.5") %><span>Email</span></span></th>
-          <th><span class="inline-flex items-center gap-1.5"><%= app_icon(:account, css: "w-3.5 h-3.5") %><span>Name</span></span></th>
-          <th><span class="inline-flex items-center gap-1.5"><%= app_icon(:info, css: "w-3.5 h-3.5") %><span>Status</span></span></th>
-          <th><span class="inline-flex items-center gap-1.5"><%= app_icon(:calendar, css: "w-3.5 h-3.5") %><span>Created</span></span></th>
-          <th><span class="inline-flex items-center gap-1.5"><%= app_icon(:projects, css: "w-3.5 h-3.5") %><span>Projects</span></span></th>
-          <th><span class="inline-flex items-center gap-1.5"><%= app_icon(:key, css: "w-3.5 h-3.5") %><span>API keys</span></span></th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        <% @users.each do |user| %>
-          <tr class="inbox-row">
-            <td class="text-slate-900"><%= user.email %></td>
-            <td class="text-slate-600"><%= user.name.presence || "—" %></td>
-            <td>
-              <% if user.confirmed? %>
-                <span class="pill">Confirmed</span>
-              <% else %>
-                <span class="pill bg-amber-50 text-amber-800 border-amber-200">Pending</span>
-              <% end %>
-            </td>
-            <td class="text-slate-600"><%= local_time_tag(user.created_at, format: :date_only) %></td>
-            <td class="text-slate-600"><%= @projects_count.fetch(user.id, 0) %></td>
-            <td class="text-slate-600"><%= @api_keys_count.fetch(user.id, 0) %></td>
-            <td>
-              <%= link_to admin_user_path(user),
-                          class: "inline-link inline-flex items-center gap-1.5",
-                          aria: { label: "Manage user #{user.email}" } do %>
-                <%= app_icon(:settings, css: "w-4 h-4") %>
-                <span class="hidden sm:inline">Manage</span>
-              <% end %>
-            </td>
-          </tr>
-        <% end %>
-      </tbody>
-    </table>
+  <% title = @waiting_only ? "Awaiting confirmation" : (@query.present? ? "Matching “#{@query}”" : "Everyone") %>
+  <% filter = if @waiting_only
+       link_to("Show everyone", admin_users_path(q: @query.presence))
+     elsif waiting.positive?
+       link_to("Show who is awaiting confirmation", admin_users_path(q: @query.presence, waiting: 1))
+     end %>
+  <%= settings_group(title, action: filter) do %>
+    <% @users.each do |user| %>
+      <%= settings_row(user.email, sub: person_summary(user, projects: @projects_count.fetch(user.id, 0)), avatar: person_initials(user), href: admin_user_path(user)) do %>
+        <% if !user.confirmed? %><%= settings_pill("Awaiting confirmation", tone: :warning) %><% elsif logister_admin?(user) %><%= settings_pill("Logister admin") %><% end %>
+      <% end %>
+    <% end %>
+    <% if @users.empty? %>
+      <%= settings_row(@query.present? ? "Nobody matches" : "Nobody is awaiting confirmation",
+                       sub: @query.present? ? "Check the spelling, or search for part of the email address." : nil) %>
+    <% end %>
   <% end %>
-</div>
 
-<%= render "shared/cursor_pagination", page: @users_page, base_path: admin_users_path, params: { q: @query }, page_label: "users" %>
+  <% if @users_page.has_previous? || @users_page.has_next? %>
+    <%= render "shared/cursor_pagination", page: @users_page, base_path: admin_users_path,
+               params: { q: @query, waiting: ("1" if @waiting_only) }, page_label: "people" %>
+  <% end %>
+
+  <p class="m-0 px-1 text-[0.8125rem] text-[var(--app-muted)]">
+    People join from the sign-up page. To change who can join, open <%= link_to "Sign-up & protection", instance_page_path(:sign_up) %>.
+  </p>
+<% end %>

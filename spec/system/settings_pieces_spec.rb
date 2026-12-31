@@ -80,6 +80,24 @@ RSpec.describe "Settings pieces in a browser", type: :system do
       expect(severe_console_messages).to be_empty
     end
 
+    # The browser reports a close on its next frame, which a busy page draws late.
+    it "takes the second answer when it is asked again before the first close was reported" do
+      visit dev_settings_kit_page_path
+      page.execute_script(<<~JS)
+        const dialog = document.getElementById("kit_remove_sam")
+        const [keep, remove] = dialog.querySelectorAll(".st-dialog-actions button")
+        const opener = document.querySelector("form[data-confirm-dialog='kit_remove_sam'] button")
+        opener.click()
+        keep.click()
+        opener.click()
+        requestAnimationFrame(() => requestAnimationFrame(() => remove.click()))
+      JS
+
+      expect(page).to have_css(".st-banner-success", text: "Sam no longer has access to Harbor API")
+      expect(page).to have_no_css("dialog[open]")
+      expect(severe_console_messages).to be_empty
+    end
+
     it "keeps its confirm button locked until the phrase is typed" do
       visit dev_settings_kit_page_path
       click_button "Delete…"
@@ -294,6 +312,14 @@ RSpec.describe "Settings pieces in a browser", type: :system do
       click_button "Continue to review"
       click_button "Create key"
       expect(page).to have_css("h1.st-task-title:focus", text: "production-worker is ready")
+    end
+
+    it "goes back to the message when the same step is refused again" do
+      visit dev_settings_kit_task_path("name")
+      2.times do
+        find_button("Continue to review").send_keys(:enter)
+        expect(page).to have_css(".st-banner-danger:focus", text: "The key has no name yet")
+      end
     end
 
     it "asks before Exit leaves a step someone typed into" do

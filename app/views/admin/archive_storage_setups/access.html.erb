@@ -1,0 +1,20 @@
+<% content_for :title, "Set up S3 storage: Access key" %>
+<% first = @errors.keys.first %>
+<%= settings_task_step(title: "How does Logister open the bucket?",
+                       lead: "Logister writes, reads and deletes one small file with this key. When that works, it saves everything.",
+                       aside: [ [ "What the key may do", "Read, write and delete objects in this bucket. It needs nothing else." ] ]) do %>
+  <% if @check_words %>
+    <%= settings_banner("The bucket can’t be used yet", "#{@check_words.reason} Nothing was saved, so archives go where they went before.", tone: :danger, focus: true) do %>
+      <%= link_to "Back to Bucket", admin_archive_storage_setup_step_path("bucket"), class: "st-btn st-btn-sm st-btn-secondary" %>
+    <% end %>
+  <% end %>
+  <%= form_with url: admin_archive_storage_setup_step_path("access"), method: :patch, class: "st-form",
+                data: settings_draft_data(dirty: !draft.empty? || @errors.any?, within: admin_archive_storage_setup_path) do %>
+    <%= render "admin/settings_task/field", key: "archive_storage.access_key_id", first_error: first == "archive_storage.access_key_id" %>
+    <%= render "admin/settings_task/field", key: "archive_storage.secret_access_key", first_error: first == "archive_storage.secret_access_key" %>
+    <%= settings_leave_dialog(text: "What you typed in this task has not been saved.") %>
+    <%= settings_task_footer(back: [ "Bucket", admin_archive_storage_setup_step_path("bucket") ]) do %>
+      <button type="submit" class="st-btn st-btn-primary" data-turbo-submits-with="Checking…">Check and save</button>
+    <% end %>
+  <% end %>
+<% end %>

@@ -178,6 +178,17 @@ RSpec.describe SettingsUiHelper, type: :helper do
     end
   end
 
+  describe "the side navigation" do
+    it "puts a dot on a page that needs a look, and says so" do
+      calm = html(helper.settings_nav_link(SettingsNavigation.item(:email, "Email", "/email", icon: :mail), current: false))
+      marked = html(helper.settings_nav_link(SettingsNavigation.item(:jobs, "Background jobs", "/jobs", icon: :setup, attention: true), current: false))
+
+      expect(calm.at_css(".st-nav-attention")).to be_nil
+      expect(marked.at_css(".st-nav-attention").text).to eq(", needs a look")
+      expect(marked.at_css(".st-nav-label").text).to eq("Background jobs")
+    end
+  end
+
   describe "drafts" do
     it "wires a form as a draft" do
       data = helper.settings_draft_data
@@ -186,6 +197,8 @@ RSpec.describe SettingsUiHelper, type: :helper do
       expect(data[:action]).to include("input->draft#changed", "turbo:before-visit@document->draft#leaving", "beforeunload@window->draft#unloading")
       expect(data[:draft_dirty_value]).to be(false)
       expect(helper.settings_draft_data(dirty: true)[:draft_dirty_value]).to be(true)
+      expect(data).not_to have_key(:draft_within_value)
+      expect(helper.settings_draft_data(dirty: true, within: "/task")[:draft_within_value]).to eq("/task")
     end
 
     it "keeps the bar out of sight until something changes" do

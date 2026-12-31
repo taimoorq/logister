@@ -1,0 +1,9 @@
+<%# locals: (name:, value:, checked:, title:, text: nil, id:, data: {}, form: nil) %>
+<%# One of two or three choices, as a card that is pressed anywhere. %>
+<label class="flex cursor-pointer items-start gap-3 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] px-4 py-3.5 hover:bg-[var(--app-surface-subtle)] has-[:checked]:border-[var(--app-primary-600)] has-[:checked]:shadow-[inset_0_0_0_1px_var(--app-primary-600)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--app-focus)]" for="<%= id %>">
+  <%= radio_button_tag name, value, checked, id: id, class: "mt-1 h-4 w-4 flex-none accent-[var(--app-primary-600)]", form: form, data: data %>
+  <span class="flex min-w-0 flex-col gap-0.5">
+    <span class="font-semibold text-[var(--app-text)]"><%= title %></span>
+    <% if text.present? %><span class="text-sm text-[var(--app-muted)]"><%= text %></span><% end %>
+  </span>
+</label>

@@ -56,6 +56,9 @@ export default class extends Controller {
     // Set by the server when a refused save re-rendered the form: what the
     // fields show is then not what is saved, even before anything is typed.
     dirty: Boolean,
+    // A task's address when the server keeps what earlier steps typed (dirty):
+    // going to another of its steps loses nothing, so only leaving it is asked.
+    within: String,
     leaveMessage: { type: String, default: "Leave without saving? What you typed on this page has not been saved." }
   }
 
@@ -102,15 +105,20 @@ export default class extends Controller {
     this.submitting = true
   }
 
+  // A refused save, or an answer written into this page instead of leading to
+  // another one (a Turbo Stream with the result of a check), leaves the draft as
+  // it was.
   submitted(event) {
-    if (!event.detail.success) this.submitting = false
+    const { success, fetchResponse } = event.detail
+    if (!success || !(fetchResponse && fetchResponse.isHTML)) this.submitting = false
   }
 
   leaving(event) {
+    const url = event.detail.url
+    if (this.changedFields.length === 0 && this.staysWithin(url)) return
     if (!this.asks) return
 
     event.preventDefault()
-    const url = event.detail.url
 
     this.confirmLeave().then((leave) => {
       if (!leave) return
@@ -121,6 +129,7 @@ export default class extends Controller {
   }
 
   unloading(event) {
+    if (this.changedFields.length === 0 && this.withinValue) return
     if (!this.asks) return
 
     event.preventDefault()
@@ -133,6 +142,13 @@ export default class extends Controller {
     }
 
     return Promise.resolve(window.confirm(this.leaveMessageValue))
+  }
+
+  staysWithin(url) {
+    if (!this.withinValue) return false
+
+    const { origin, pathname } = new URL(url, window.location.href)
+    return origin === window.location.origin && (pathname === this.withinValue || pathname.startsWith(`${this.withinValue}/`))
   }
 
   announce(text) {

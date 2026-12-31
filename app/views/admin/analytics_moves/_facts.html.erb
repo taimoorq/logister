@@ -1,0 +1,10 @@
+<%# locals: (facts:) %>
+<%# What a step changes, what stays and what it needs, before it is done. %>
+<dl class="st-facts">
+  <% facts.each do |kind, sentence| %>
+    <div class="st-fact st-fact-<%= kind %>">
+      <dt><%= SettingsUiHelper::FACT_LABELS.fetch(kind) { kind.to_s.humanize } %></dt>
+      <dd><%= sentence %></dd>
+    </div>
+  <% end %>
+</dl>

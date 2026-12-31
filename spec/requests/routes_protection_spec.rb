@@ -62,6 +62,9 @@ RSpec.describe "Routes protection", type: :request do
         "sign out a command line session" => -> { delete account_cli_session_path(ZERO_UUID) },
         "sign out every command line session" => -> { delete account_cli_sessions_path },
         "admin users" => -> { get admin_users_path },
+        "instance settings" => -> { get admin_root_path },
+        "an instance settings page" => -> { get admin_settings_page_path("email") },
+        "an instance settings task" => -> { patch admin_email_setup_step_path("server") },
         "dismiss a notification" => -> { post dismiss_notification_path, params: { notification_key: "release_update:2.0.4" } }
       }
 

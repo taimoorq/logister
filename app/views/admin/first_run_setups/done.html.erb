@@ -1,0 +1,11 @@
+<% content_for :title, "This Logister is ready" %>
+<%= settings_finish(title: "This Logister is ready",
+                    lead: "Its address is set, and Redis and the workers answered.",
+                    changed: [ "Links in Logister start with #{InstanceConfiguration.value("general.public_url")}.", "Workers can send alerts and handle what your projects report." ],
+                    next_steps: [
+                      "Create a project to start receiving errors.",
+                      ("Set up email before you invite people. Without it, nobody gets a confirmation, an invitation or a password reset." if instance_overview.page(:email).state == :off),
+                      "Everything else waits under Instance settings."
+                    ].compact,
+                    primary: [ "Create a project", new_project_path ],
+                    secondary: instance_overview.page(:email).state == :off ? [ "Set up email", admin_email_setup_path ] : [ "Open Instance settings", admin_root_path ]) %>

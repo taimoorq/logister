@@ -48,13 +48,13 @@
   <div class="mt-5 flex flex-wrap items-center gap-3">
     <% if admin_user? && !status.connected? %>
       <%= button_to "Retry self-monitoring connection",
-                    admin_installation_self_monitoring_path,
+                    admin_self_monitoring_project_path,
                     method: :patch,
-                    params: { project_uuid: @project.uuid },
+                    params: { project_uuid: @project.uuid, answer: "page" },
                     class: "btn-primary" %>
     <% end %>
     <% if admin_user? %>
-      <%= link_to "Review observability settings", admin_installation_section_path("observability"), class: "btn-ghost" %>
+      <%= link_to "Open self-monitoring settings", admin_settings_page_path("monitoring"), class: "btn-ghost" %>
     <% end %>
     <%= link_to "Ruby integration docs", docs_site_url(:ruby_integration), target: "_blank", rel: "noopener noreferrer", class: "text-sm font-semibold text-blue-700 hover:text-blue-900" %>
   </div>

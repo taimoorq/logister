@@ -1,0 +1,40 @@
+<%# locals: (summary:, user:, first_name:) %>
+<%# Deleting the account, or why that can't be done and what to do about it. %>
+<% projects = summary.owned_projects.map(&:project) %>
+<% being_deleted = projects.any? && projects.all? { |project| project.purge_requested_at.present? } %>
+<% stuck = being_deleted && ProjectPurge.where(source_project_id: projects.map(&:id), status: ProjectPurge::STOPPED_STATUSES).exists? %>
+
+<%= settings_group("Delete") do %>
+  <% if summary.blocked_reason %>
+    <% why, *what_to_do = deletion_blocked_words(summary) %>
+    <%= settings_row("This account can’t be deleted", sub: safe_join([ why, *what_to_do ], " ")) %>
+  <% elsif being_deleted && !stuck %>
+    <%= settings_row("#{pluralize(projects.size, "project")} still being deleted",
+                     sub: "The account can be deleted once #{projects.one? ? "it is" : "they are"} gone. This can take a while with many events.") do %>
+      <%= link_to "Look again", admin_user_path(user), class: "st-btn st-btn-sm st-btn-secondary" %>
+    <% end %>
+  <% else %>
+    <% phrase = summary.confirmation_phrase %>
+    <% sub = if stuck
+         "Deleting their #{projects.one? ? "project" : "projects"} stopped before everything was gone. Start it again; what is gone stays gone."
+       elsif phrase
+         "#{first_name} owns #{pluralize(projects.size, "project")}. #{projects.one? ? "It is" : "They are"} deleted first, then the account."
+       else
+         "Removes #{first_name}’s sign-in#{" and their access to shared projects" if summary.shared_projects.any?}."
+       end %>
+    <%= settings_row("Delete this account", sub: sub, danger: true) do %>
+      <%= button_to admin_user_path(user), method: :delete, params: { confirmed: phrase }.compact, class: "st-btn st-btn-sm st-btn-danger-quiet",
+                    form: { data: settings_confirm_data("delete_user", "Delete #{user.email}? This can’t be undone.") } do %>Delete…<% end %>
+    <% end %>
+  <% end %>
+<% end %>
+
+<% if summary.deletable? && (!being_deleted || stuck) %>
+  <% phrase = summary.confirmation_phrase %>
+  <%= settings_dialog(id: "delete_user",
+                      title: "Delete #{user.email}?",
+                      confirm: phrase ? phrase.upcase_first : "Delete account",
+                      cancel: "Keep account",
+                      facts: deletion_facts(summary),
+                      phrase: phrase) %>
+<% end %>

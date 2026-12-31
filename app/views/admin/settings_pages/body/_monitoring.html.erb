@@ -1,0 +1,36 @@
+<%# locals: (settings:, form:) %>
+<% status = Logister::SelfMonitoringStatus.new %>
+<% projects = Project.active.where(integration_kind: "ruby").order(:name).to_a %>
+<% destination, updates = settings.groups %>
+
+<% if status.linked? && status.issues.any? %>
+  <%= settings_banner("The connection to #{status.project.name} isn’t complete",
+                      self_monitoring_problem_words(status), tone: :warning) %>
+<% end %>
+
+<%= settings_group(destination.title, note: "After choosing a different project, restart the worker processes.") do %>
+  <% if projects.any? %>
+    <%= settings_row("Send this Logister’s errors to", sub: "A Ruby project on this Logister", id: "self_monitoring_project") do %>
+      <%= settings_choice(url: admin_self_monitoring_project_path, name: "project_uuid", row: "self_monitoring_project",
+                          options: (status.linked? ? [] : [ [ "Choose a project", "" ] ]) + projects.map { |project| [ project.name, project.uuid ] },
+                          selected: status.linked? ? status.project.uuid : "") %>
+    <% end %>
+  <% else %>
+    <%= settings_row("Send this Logister’s errors to", sub: "There is no Ruby project yet. Create one, then choose it here.") do %>
+      <%= link_to "Create a project", new_project_path, class: "st-btn st-btn-sm st-btn-secondary" %>
+    <% end %>
+  <% end %>
+  <%= settings_row("What is sent", sub: "No metrics, traces, logs, check-ins or deployments", value: "Errors only") %>
+  <% destination.setting_keys.each do |key| %>
+    <%= instance_setting_row(settings, form, key) %>
+  <% end %>
+<% end %>
+
+<%= settings_group(updates.title) do %>
+  <%= instance_setting_row(settings, form, "observability.update_checks_enabled") %>
+  <% update = settings.overview.available_update if settings.value("observability.update_checks_enabled") %>
+  <%= settings_row("This version", sub: ("#{update.latest_version} is available" if update), value: settings.overview.running_version || "No version number") %>
+  <%= instance_setting_row(settings, form, "observability.release_repository") %>
+<% end %>
+
+<%= render "admin/settings_pages/advanced", settings: settings, form: form %>

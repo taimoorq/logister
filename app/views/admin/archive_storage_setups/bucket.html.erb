@@ -1,0 +1,20 @@
+<% content_for :title, "Set up S3 storage: Bucket" %>
+<% first = @errors.keys.first %>
+<%= settings_task_step(title: "Which bucket should archives go to?",
+                       lead: "Older events move there as files, so the database stays small.",
+                       aside: [
+                         [ "Use a private bucket", "Archives hold what your projects sent. Block public access in your storage’s console." ],
+                         [ "Archives you already have", "They stay where they were written. Only new ones go to the bucket." ]
+                       ]) do %>
+  <%= form_with url: admin_archive_storage_setup_step_path("bucket"), method: :patch, class: "st-form",
+                data: settings_draft_data(dirty: !draft.empty? || @errors.any?, within: admin_archive_storage_setup_path) do %>
+    <%= render "admin/settings_task/field", key: "archive_storage.bucket", first_error: first == "archive_storage.bucket" %>
+    <%= render "admin/settings_task/field", key: "archive_storage.region", first_error: first == "archive_storage.region" %>
+    <%= render "admin/settings_task/field", key: "archive_storage.endpoint", first_error: first == "archive_storage.endpoint",
+               help: "Leave this empty for Amazon S3. For other S3-compatible storage, type its address, starting with https://." %>
+    <%= render "admin/settings_task/field", key: "archive_storage.force_path_style",
+               choices: [ [ "No", "0" ], [ "Yes", "1" ] ], help: "Some S3-compatible storage, MinIO for example, needs Yes. Amazon S3 doesn’t." %>
+    <%= settings_leave_dialog(text: "What you typed in this task has not been saved.") %>
+    <%= settings_task_footer(primary: "Continue to Access key", cancel: [ "Cancel", instance_page_path(:archive_storage) ], hint: "Nothing is saved until the check passes.") %>
+  <% end %>
+<% end %>

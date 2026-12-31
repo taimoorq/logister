@@ -1,0 +1,11 @@
+<%# locals: (settings:) %>
+<% count = settings.locked_entries.size %>
+<% if count.positive? %>
+  <div class="flex items-start gap-3 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] px-4 py-3">
+    <span class="mt-0.5 text-[var(--app-muted)]"><%= settings_glyph(:lock, size: 18) %></span>
+    <p class="m-0 text-sm text-[var(--app-neutral-700)]">
+      <strong class="block text-[var(--app-text)]"><%= count %> of these <%= count == 1 ? "comes" : "come" %> from your deploy’s environment</strong>
+      You change <%= count == 1 ? "it" : "them" %> there. Opening the row shows the variable’s name and lets you save a value to fall back on if the variable is ever removed.
+    </p>
+  </div>
+<% end %>

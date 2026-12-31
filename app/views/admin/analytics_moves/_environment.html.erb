@@ -1,0 +1,14 @@
+<%# locals: (mode:) %>
+<%# The mode comes from the deploy's environment, so Logister can only say what to
+    set there. The older on/off variable has to be replaced by the newer one. %>
+<% variable = mode_entry.active_environment_key %>
+<% old_variable = variable == "LOGISTER_CLICKHOUSE_ENABLED" %>
+<%= settings_banner("Your deploy decides this one",
+                    old_variable ? "#{variable} is set in the environment, so Logister can’t change it for you. Remove it, set LOGISTER_CLICKHOUSE_MODE to #{mode} and restart." : "#{variable} is set in the environment, so Logister can’t change it for you. Set it to #{mode} and restart.",
+                    tone: :info) do %>
+  <span data-controller="copy" data-copy-text-value="LOGISTER_CLICKHOUSE_MODE=<%= mode %>">
+    <button type="button" class="st-btn st-btn-sm st-btn-secondary" data-action="copy#copy">
+      <%= app_icon(:clipboard, css: "h-4 w-4") %><span data-copy-target="buttonLabel">Copy the variable</span>
+    </button>
+  </span>
+<% end %>

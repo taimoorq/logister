@@ -1,0 +1,11 @@
+<%# locals: (settings:) %>
+<% all = params[:changes] == "all" %>
+<% changes = settings.changes(limit: all ? 100 : 3) %>
+<% see_all = link_to("See all", instance_page_path(settings.key, changes: "all", anchor: "recent-changes")) if !all && settings.changes_count > changes.size %>
+<% if changes.any? %>
+  <%= settings_group("Recent changes", id: "recent-changes", action: see_all, note: "Values and secrets are never recorded here.") do %>
+    <% changes.each do |change| %>
+      <%= settings_row(change.title, sub: safe_join([ person_name(change.actor), " · ", local_time_tag(change.at) ])) %>
+    <% end %>
+  <% end %>
+<% end %>

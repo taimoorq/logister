@@ -76,7 +76,7 @@ The settings screens are built from shared pieces. The helpers are in `app/helpe
 
 | Piece | Helper | Notes |
 |-------|--------|-------|
-| Frame | `settings_frame(navigation:, title:)` with a `SettingsNavigation` | Side navigation from 768px up. On a phone the overview's rows are the navigation and other pages get a back link. An area that is one page leaves `navigation:` out and gets one centred column. |
+| Frame | `settings_frame(navigation:, title:)` with a `SettingsNavigation` | Side navigation from 768px up; `SettingsNavigation.item(..., attention: true)` puts a dot on a page that needs a look. On a phone the overview's rows are the navigation and other pages get a back link. An area that is one page leaves `navigation:` out and gets one centred column. |
 | Groups and rows | `settings_group`, `settings_row`, `settings_lock_tag` | A row shows its current value. `href:` makes it a link with a chevron; a block is its trailing control; `danger:` and `locked:` are the variants. A row is a link or holds a control, never both. |
 | Save at once | `settings_switch`, `settings_choice` | The row needs an `id`. The action answers with `render_settings_saved(row_id)` or `render_settings_not_saved(row_id, message)` from the `SettingsFeedback` concern. |
 | Unsaved changes | `settings_draft_data`, `settings_draft_bar`, `settings_leave_dialog` | For typed fields. Put the bar and the leave dialog inside the form. Pass `dirty: true` when a refused save re-renders the form. |
