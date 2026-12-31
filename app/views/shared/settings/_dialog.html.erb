@@ -1,0 +1,51 @@
+<%# locals: (id:, title:, confirm:, cancel:, facts: [], phrase: nil, phrase_label: nil, tone: :danger, data: {}, body: nil) %>
+<%# A removal's dialog: what stops, what is deleted, what changes and what stays,
+    then two buttons. It holds no form of its own, so it can sit inside one. A
+    form opens it with settings_confirm_data and is submitted when it confirms. %>
+<% title_id = "#{id}_title" %>
+<% phrase_id = "#{id}_phrase" %>
+<% dialog_data = {
+  controller: "dialog",
+  action: "pointerdown->dialog#press click->dialog#backdrop close->dialog#closed turbo:before-cache@document->dialog#dismiss",
+  dialog_phrase_value: phrase.presence
+}.compact.merge(data) %>
+
+<%= tag.dialog id: id, class: "st-dialog", aria: { labelledby: title_id }, data: dialog_data do %>
+  <div class="st-dialog-panel">
+    <h2 class="st-dialog-title" id="<%= title_id %>"><%= title %></h2>
+
+    <% if facts.any? %>
+      <dl class="st-facts">
+        <% facts.each do |kind, sentence| %>
+          <div class="st-fact st-fact-<%= kind %>">
+            <dt><%= SettingsUiHelper::FACT_LABELS.fetch(kind.to_sym) %></dt>
+            <dd><%= sentence %></dd>
+          </div>
+        <% end %>
+      </dl>
+    <% end %>
+
+    <%= body %>
+
+    <% if phrase.present? %>
+      <div class="st-field">
+        <label class="st-label" for="<%= phrase_id %>"><%= phrase_label.presence || "Type #{phrase} to confirm" %></label>
+        <%# No name: the phrase unlocks the button and is never sent. %>
+        <input type="text" id="<%= phrase_id %>" class="st-input"
+               autocomplete="off" autocapitalize="off" spellcheck="false"
+               data-dialog-target="phrase"
+               data-action="input->dialog#check keydown.enter->dialog#confirmWhenReady">
+      </div>
+    <% end %>
+
+    <div class="st-dialog-actions">
+      <%= tag.button cancel, type: "button", class: "st-btn st-btn-secondary",
+                     autofocus: phrase.blank?,
+                     data: { action: "dialog#cancel", dialog_target: "cancel" } %>
+      <%= tag.button confirm, type: "button",
+                     class: class_names("st-btn", tone.to_sym == :danger ? "st-btn-danger" : "st-btn-primary"),
+                     disabled: phrase.present?,
+                     data: { action: "dialog#confirm", dialog_target: "confirm" } %>
+    </div>
+  </div>
+<% end %>

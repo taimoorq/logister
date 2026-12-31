@@ -1,0 +1,15 @@
+<%= settings_task_step(title: "Create #{@key_name}?",
+                       lead: "Check the name, then create the key. The next screen shows it once.",
+                       aside: [ [ "Changing your mind", "Back takes you to the name. Nothing is created until you press Create key." ] ]) do %>
+  <%= settings_group do %>
+    <%= settings_row("Key name", value: @key_name, mono: true) %>
+    <%= settings_row("Sends data to", value: "Harbor API") %>
+  <% end %>
+
+  <%= form_with url: dev_settings_kit_task_path("review"), method: :post do %>
+    <%= hidden_field_tag :name, @key_name, id: nil %>
+    <%= settings_task_footer(primary: "Create key",
+                             back: [ "Name it", dev_settings_kit_task_path("name", name: @key_name) ],
+                             hint: "The key is created when you press this.") %>
+  <% end %>
+<% end %>

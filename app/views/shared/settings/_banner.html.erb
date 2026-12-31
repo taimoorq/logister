@@ -1,0 +1,19 @@
+<%# locals: (title:, detail: nil, tone: :success, action: nil, focus: false, id: nil) %>
+<%# What happened, then what happens next. A refusal (danger) is an alert; the
+    rest are read out politely. With focus it takes keyboard focus on arrival. %>
+<%= tag.div class: "st-banner st-banner-#{tone}",
+            id: id,
+            role: (tone == :danger ? "alert" : "status"),
+            tabindex: (-1 if focus),
+            data: ({ landing_target: "message" } if focus) do %>
+  <span class="st-banner-icon"><%= settings_glyph(SettingsUiHelper::BANNER_GLYPHS.fetch(tone), size: 18) %></span>
+  <div class="st-banner-text">
+    <strong><%= title %></strong>
+    <% if detail.present? %>
+      <span><%= detail %></span>
+    <% end %>
+  </div>
+  <% if action.present? %>
+    <div class="st-banner-action"><%= action %></div>
+  <% end %>
+<% end %>

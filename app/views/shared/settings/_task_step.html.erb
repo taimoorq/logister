@@ -1,0 +1,23 @@
+<%# locals: (title:, lead: nil, aside: []) %>
+<%# One step of a task. Keyboard focus lands on its heading when the step opens,
+    or on the message when the step was refused. %>
+<div class="st-task-columns">
+  <section class="st-task-card" aria-labelledby="st-task-title" data-controller="landing">
+    <header>
+      <h1 class="st-task-title" id="st-task-title" tabindex="-1" data-landing-target="heading"><%= title %></h1>
+      <% if lead.present? %>
+        <p class="st-lead"><%= lead %></p>
+      <% end %>
+    </header>
+
+    <%= yield %>
+  </section>
+
+  <% if aside.any? %>
+    <aside class="st-task-aside">
+      <% aside.each do |note_title, note_text| %>
+        <p><strong><%= note_title %></strong><span><%= note_text %></span></p>
+      <% end %>
+    </aside>
+  <% end %>
+</div>

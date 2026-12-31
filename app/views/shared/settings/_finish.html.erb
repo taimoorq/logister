@@ -1,0 +1,38 @@
+<%# locals: (title:, primary:, lead: nil, changed: [], next_steps: [], secondary: nil) %>
+<%# The last screen of a task: what changed, and what happens next. %>
+<% primary_label, primary_path = primary %>
+<% secondary_label, secondary_path = secondary %>
+
+<div class="st-task-columns">
+  <section class="st-task-card st-finish" aria-labelledby="st-task-title" data-controller="landing">
+    <span class="st-finish-mark"><%= settings_glyph(:check, size: 26, stroke: 2.2) %></span>
+
+    <header>
+      <h1 class="st-task-title st-finish-title" id="st-task-title" tabindex="-1" data-landing-target="heading"><%= title %></h1>
+      <% if lead.present? %>
+        <p class="st-lead"><%= lead %></p>
+      <% end %>
+    </header>
+
+    <div class="st-finish-lists">
+      <% { "What changed" => changed, "What happens next" => next_steps }.each do |heading, sentences| %>
+        <% next if sentences.blank? %>
+        <section class="st-finish-list">
+          <h2><%= heading %></h2>
+          <ul role="list">
+            <% sentences.each do |sentence| %>
+              <li><%= sentence %></li>
+            <% end %>
+          </ul>
+        </section>
+      <% end %>
+    </div>
+
+    <div class="st-finish-actions">
+      <%= link_to primary_label, primary_path, class: "st-btn st-btn-primary" %>
+      <% if secondary_path.present? %>
+        <%= link_to secondary_label, secondary_path, class: "st-btn st-btn-secondary" %>
+      <% end %>
+    </div>
+  </section>
+</div>

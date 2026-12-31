@@ -1,0 +1,25 @@
+<%= settings_task_step(title: "Name this key",
+                       lead: "Use the name of the place it will live, so you know which one to revoke later.",
+                       aside: [
+                         [ "One key per place", "Give each service or environment its own key. If one leaks, you revoke only that one." ],
+                         [ "Mobile apps", "Don’t ship this key inside an app. Have your backend issue short-lived mobile tokens instead." ]
+                       ]) do %>
+  <% if @refused %>
+    <%= settings_banner("The key has no name yet",
+                        "Nothing was created. Type a name for the key, then continue.",
+                        tone: :danger, focus: true) %>
+  <% end %>
+
+  <%= form_with url: dev_settings_kit_task_path("name"), method: :post, class: "st-form", data: settings_draft_data do %>
+    <div class="st-field st-field-narrow">
+      <%= label_tag :name, "Key name", class: "st-label" %>
+      <%= text_field_tag :name, @key_name, class: "st-input", autocomplete: "off" %>
+      <span class="st-help">For example production, staging or ci.</span>
+    </div>
+
+    <%= settings_leave_dialog %>
+    <%= settings_task_footer(primary: "Continue to review",
+                             cancel: [ "Cancel", dev_settings_kit_path ],
+                             hint: "Nothing is created yet.") %>
+  <% end %>
+<% end %>

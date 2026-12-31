@@ -1,0 +1,75 @@
+<% removal_title = "Remove sam@example.com from Harbor API?" %>
+<% deletion_title = "Delete Harbor API?" %>
+
+<%= settings_frame(navigation: @navigation,
+                   title: "General",
+                   lead: "The name and description people see across Logister.",
+                   badge: settings_pill("Live", tone: :success)) do %>
+  <% if @refused %>
+    <%= settings_banner("The name was not saved",
+                        "Nothing changed. A project needs a name: type one, then save again.",
+                        tone: :danger, focus: true) %>
+  <% end %>
+
+  <%= form_with scope: :draft, url: dev_settings_kit_draft_path, method: :patch,
+                class: "st-form", data: settings_draft_data(dirty: @refused.present?) do |form| %>
+    <%= settings_draft_bar(discard_path: dev_settings_kit_page_path, dirty: @refused.present?) %>
+
+    <div class="st-card">
+      <div class="st-field">
+        <%= form.label :name, "Name", class: "st-label" %>
+        <%= form.text_field :name, value: @kit["name"], class: "st-input" %>
+      </div>
+      <div class="st-field">
+        <%= form.label :description, "Description", class: "st-label" %>
+        <%= form.text_area :description, value: @kit["description"], rows: 3, class: "st-textarea" %>
+        <span class="st-help">Shown on the project list and in alert emails.</span>
+      </div>
+    </div>
+
+    <%= settings_leave_dialog %>
+  <% end %>
+
+  <%= settings_group("About this project") do %>
+    <%= settings_row("Project type", sub: "Set when the project was created. To use a different integration, create a new project.", value: "Ruby gem") %>
+    <%= settings_row("Slug", value: "harbor-api", mono: true) %>
+    <%= settings_row("SMTP server", value: "email-smtp.us-east-1.amazonaws.com", mono: true, locked: true) %>
+  <% end %>
+
+  <%= settings_group("Saves at once", id: "saves-at-once", note: "Changing a switch or a role saves straight away.") do %>
+    <%= settings_row("Find related requests", sub: "Links an error to the requests around it.", id: "kit_related_requests") do %>
+      <%= settings_switch(url: dev_settings_kit_setting_path, name: "setting[related_requests]",
+                          checked: @kit["related_requests"] == "1", row: "kit_related_requests") %>
+    <% end %>
+
+    <%= settings_row("sam@example.com", sub: "4 open issues assigned", avatar: "SR", id: "kit_member_sam") do %>
+      <%= settings_choice(url: dev_settings_kit_setting_path, name: "setting[role]",
+                          options: Dev::SettingsKitController::ROLES, selected: @kit["role"],
+                          row: "kit_member_sam", label: "Role for sam@example.com") %>
+      <%= button_to "Remove", dev_settings_kit_removal_path, method: :delete,
+                    class: "st-btn st-btn-sm st-btn-danger-quiet",
+                    form: { data: settings_confirm_data("kit_remove_sam", removal_title) } %>
+      <%= settings_dialog(id: "kit_remove_sam", title: removal_title, confirm: "Remove Sam", cancel: "Keep Sam",
+                          facts: {
+                            stops: "Sam can no longer open Harbor API or get its alerts.",
+                            changes: "Their 4 open issues go back to unassigned.",
+                            stays: "Sam’s Logister account, their other projects, and everything they wrote here."
+                          }) %>
+    <% end %>
+  <% end %>
+
+  <%= settings_group("Archive or delete", note: "Only the owner sees this group.") do %>
+    <%= settings_row("Delete project", sub: "Stops accepting data at once, then permanently removes everything it holds.", danger: true) do %>
+      <%= button_to "Delete…", dev_settings_kit_removal_path, method: :delete, params: { what: "project" },
+                    class: "st-btn st-btn-sm st-btn-danger-quiet",
+                    form: { data: settings_confirm_data("kit_delete_project", deletion_title) } %>
+      <%= settings_dialog(id: "kit_delete_project", title: deletion_title, confirm: "Delete project", cancel: "Keep project",
+                          phrase: "harbor-api",
+                          facts: {
+                            stops: "Harbor API stops accepting data at once.",
+                            deleted: "38 issues, 12,480 events, 3 API keys and 2 links to other projects.",
+                            stays: "The people who had access, and their other projects."
+                          }) %>
+    <% end %>
+  <% end %>
+<% end %>

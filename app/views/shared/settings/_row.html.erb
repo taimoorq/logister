@@ -1,0 +1,46 @@
+<%# locals: (title:, sub: nil, value: nil, href: nil, icon: nil, avatar: nil, danger: false, locked: false, mono: false, id: nil, control: nil, data: {}) %>
+<%# The place "Saved" appears belongs to rows that hold a control, never to a row that is a link. %>
+<% status_id = settings_status_id(id) if id.present? && href.blank? %>
+<% row_class = class_names("st-row", "st-row-link": href.present?, "st-row-danger": danger) %>
+
+<% content = capture do %>
+  <% if icon.present? %>
+    <span class="st-row-lead st-row-icon"><%= app_icon(icon, css: "h-4 w-4") %></span>
+  <% elsif avatar.present? %>
+    <span class="st-row-lead st-row-avatar" aria-hidden="true"><%= avatar %></span>
+  <% end %>
+
+  <span class="st-row-text">
+    <%= tag.span title, class: "st-row-title", id: ("#{id}_title" if id.present?) %>
+    <% if sub.present? || status_id %>
+      <span class="st-row-sub">
+        <% if sub.present? %><span class="st-row-sub-text"><%= sub %></span><% end %>
+        <% if status_id %><span class="st-saved" id="<%= status_id %>" role="status"></span><% end %>
+      </span>
+    <% end %>
+  </span>
+
+  <% if value.present? %>
+    <span class="<%= class_names("st-row-value", "st-row-value-mono": mono) %>"><%= value %></span>
+  <% end %>
+
+  <% if control.present? || locked %>
+    <%# A control can be a form, which a span cannot hold; inside a link only a span is allowed. %>
+    <%= content_tag (href.present? ? :span : :div), class: "st-row-control" do %>
+      <%= control %>
+      <%= settings_lock_tag(locked == true ? "Environment" : locked) if locked %>
+    <% end %>
+  <% end %>
+
+  <% if href.present? %>
+    <%= settings_glyph(:chevron, css: "st-row-chevron") %>
+  <% end %>
+<% end %>
+
+<%= tag.li class: "st-row-item", id: id, data: data do %>
+  <% if href.present? %>
+    <%= link_to content, href, class: row_class %>
+  <% else %>
+    <%= tag.div content, class: row_class %>
+  <% end %>
+<% end %>

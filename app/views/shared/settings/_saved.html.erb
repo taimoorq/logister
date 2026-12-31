@@ -1,0 +1,8 @@
+<%# locals: (message: "Saved", tone: :saved) %>
+<%# What a row says after a switch or a list choice saved, or was refused. Turbo
+    drops it from the page it caches, so Back never shows a stale "Saved". %>
+<% failed = tone.to_sym == :failed %>
+<span class="st-saved-message <%= failed ? "st-saved-failed" : "st-saved-ok" %>" data-turbo-temporary>
+  <%= settings_glyph(failed ? :alert : :check, size: 14, stroke: 2.2) %>
+  <span><%= message %></span>
+</span>

@@ -1,0 +1,11 @@
+<%# locals: (title:, action:, text: nil, kicker: "Next step") %>
+<section class="st-next" aria-label="Next step">
+  <div class="st-next-text">
+    <p class="st-next-kicker"><%= kicker %></p>
+    <h2 class="st-next-title"><%= title %></h2>
+    <% if text.present? %>
+      <p class="st-next-detail"><%= text %></p>
+    <% end %>
+  </div>
+  <div class="st-next-action"><%= action %></div>
+</section>
