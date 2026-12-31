@@ -91,17 +91,23 @@ class UserDeletionSummary
     @cli_sessions_count ||= user.cli_access_tokens.active.count
   end
 
-  # API keys the person created, in any project.
+  # API keys the person holds, in any project. An owner's can include keys
+  # handed to them when someone else's account was deleted.
   def api_keys_count
     api_key_counts.fetch(:all)
   end
 
-  # API keys the person created in projects someone else owns. Deleting the
-  # account deletes these keys too (User#api_keys is dependent: :destroy), and
-  # with each key the events it delivered, so a dialog cannot promise that a
-  # shared project keeps everything while this is above zero.
+  # API keys the person holds in projects someone else owns, revoked ones
+  # included. Deleting the account hands each key to its project's owner
+  # (ApiKey.hand_over_to_project_owners), so no key and no event is lost.
   def api_keys_in_shared_projects_count
     api_key_counts.fetch(:shared)
+  end
+
+  # Changes: the ones among them that still accept events, and go on doing so
+  # under the project's owner.
+  def active_api_keys_in_shared_projects_count
+    api_key_counts.fetch(:active_shared)
   end
 
   # True when confirming deletes the owned projects and leaves the account for
@@ -172,9 +178,9 @@ class UserDeletionSummary
   end
 
   def api_key_counts
-    @api_key_counts ||= {
-      all: user.api_keys.count,
-      shared: user.api_keys.where.not(project_id: owned_project_ids).count
-    }
+    @api_key_counts ||= begin
+      shared = user.api_keys.where.not(project_id: owned_project_ids)
+      { all: user.api_keys.count, shared: shared.count, active_shared: shared.active.count }
+    end
   end
 end

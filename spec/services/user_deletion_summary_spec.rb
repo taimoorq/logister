@@ -39,6 +39,7 @@ RSpec.describe UserDeletionSummary do
         cli_sessions_count: 0,
         api_keys_count: 0,
         api_keys_in_shared_projects_count: 0,
+        active_api_keys_in_shared_projects_count: 0,
         deletes_projects_first?: false,
         blocked_reason: nil,
         deletable?: true,
@@ -78,12 +79,12 @@ RSpec.describe UserDeletionSummary do
       expect(summary.cli_sessions_count).to eq(2)
     end
 
-    it "counts API keys created in projects someone else owns" do
+    it "counts API keys held in projects someone else owns, and which of them still work" do
       create(:api_key, project: shared, user: user)
       create(:api_key, :revoked, project: shared, user: user)
       create(:api_key, project: shared, user: other_owner)
 
-      expect(summary).to have_attributes(api_keys_count: 2, api_keys_in_shared_projects_count: 2)
+      expect(summary).to have_attributes(api_keys_count: 2, api_keys_in_shared_projects_count: 2, active_api_keys_in_shared_projects_count: 1)
     end
   end
 
@@ -121,7 +122,7 @@ RSpec.describe UserDeletionSummary do
     it "keeps keys in the owned projects out of the shared-project count" do
       create(:api_key, project: shared, user: user)
 
-      expect(summary).to have_attributes(api_keys_count: 4, api_keys_in_shared_projects_count: 1)
+      expect(summary).to have_attributes(api_keys_count: 4, api_keys_in_shared_projects_count: 1, active_api_keys_in_shared_projects_count: 1)
     end
 
     it "estimates events and traces past the count limit instead of counting every row" do
@@ -153,6 +154,7 @@ RSpec.describe UserDeletionSummary do
       subject.cli_sessions_count
       subject.api_keys_count
       subject.api_keys_in_shared_projects_count
+      subject.active_api_keys_in_shared_projects_count
       subject.blocked_reason
       subject.confirmation_phrase
     end
