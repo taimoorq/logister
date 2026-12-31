@@ -1,0 +1,17 @@
+<%# locals: (items:) %>
+<%# What the button will do, or what was found: [state, words] pairs where state
+    is :done, :failed or :waiting. %>
+<ul class="m-0 flex list-none flex-col gap-2.5 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-4 py-3.5" role="list">
+  <% items.each do |state, words| %>
+    <li class="flex items-start gap-3 text-sm <%= "text-[var(--app-muted)]" if state == :waiting %>">
+      <% case state %>
+      <% when :done %>
+        <span class="mt-0.5 flex-none text-[var(--app-success-700)]"><%= settings_glyph(:check, size: 16, stroke: 2.4) %></span><span><span class="sr-only">Done: </span><%= words %></span>
+      <% when :failed %>
+        <span class="mt-0.5 flex-none text-[var(--app-danger-700)]"><%= settings_glyph(:close, size: 16, stroke: 2.4) %></span><span class="font-semibold"><span class="sr-only">Failed: </span><%= words %></span>
+      <% else %>
+        <span class="mt-0.5 h-4 w-4 flex-none rounded-full border-[1.5px] border-[var(--app-control-border)]" aria-hidden="true"></span><span><%= words %></span>
+      <% end %>
+    </li>
+  <% end %>
+</ul>

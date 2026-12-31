@@ -1,0 +1,42 @@
+<% content_for :title, "Set up email: Server" %>
+<%= settings_task_step(title: "Where should Logister send email?",
+                       lead: "Email carries sign-up confirmations, password resets, invitations and alerts.",
+                       aside: [
+                         [ "Where do I find these?", "In the SES console under SMTP settings. Your provider’s help page lists the same three values." ],
+                         [ "Why is a field locked?", "A setting your deploy’s environment controls can’t be changed here. The variable’s name is under the field." ]
+                       ]) do %>
+  <%= form_with url: admin_email_setup_step_path("server"), method: :patch, class: "st-form group/provider",
+                data: settings_draft_data(dirty: !draft.empty? || @errors.any?, within: admin_email_setup_path) do %>
+    <% unless provider_locked? %>
+      <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
+        <legend class="st-label mb-1.5 p-0">Send through</legend>
+        <%= render "admin/settings_pages/radio_card", name: "provider", value: "ses", id: "provider-ses", checked: provider == "ses",
+                   title: "Amazon SES", text: "Pick a region and Logister works out the server address.", data: { draft_label: "the provider" } %>
+        <%= render "admin/settings_pages/radio_card", name: "provider", value: "smtp", id: "provider-smtp", checked: provider == "smtp",
+                   title: "Another SMTP server", text: "Type the server’s address and port yourself.", data: { draft_label: "the provider" } %>
+      </fieldset>
+    <% end %>
+
+    <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_8rem]">
+      <% first = @errors.keys.first %>
+      <% if provider_locked? %>
+        <%= render "admin/settings_task/field", key: "email.smtp_address", css: "" %>
+      <% else %>
+        <div class="hidden group-has-[#provider-ses:checked]/provider:block">
+          <%= render "admin/settings_task/field", key: "email.ses_region", css: "", first_error: first == "email.ses_region",
+                     choices: ses_region_options(field_value("email.ses_region")), help: "The SES region your sender address is verified in." %>
+        </div>
+        <div class="hidden group-has-[#provider-smtp:checked]/provider:block">
+          <%= render "admin/settings_task/field", key: "email.smtp_address", css: "", first_error: first == "email.smtp_address" %>
+        </div>
+      <% end %>
+      <%= render "admin/settings_task/field", key: "email.smtp_port", css: "", first_error: first == "email.smtp_port" %>
+    </div>
+
+    <%= render "admin/settings_task/field", key: "general.email_from", first_error: first == "general.email_from",
+               help: "Shown as the From address. It has to be verified with your provider." %>
+
+    <%= settings_leave_dialog(text: "What you typed in this task has not been saved.") %>
+    <%= settings_task_footer(primary: "Continue to Sign-in", cancel: [ "Cancel", instance_page_path(:email) ], hint: "Nothing is saved until the check passes.") %>
+  <% end %>
+<% end %>

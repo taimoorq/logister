@@ -1,117 +1,73 @@
-<%= render "admin/navigation" %>
+<% content_for :title, "#{@user.email} · Users" %>
+<% first_name = person_first_name(@user) %>
+<% confirmed = @user.confirmed? %>
+<% email_off = instance_overview.page(:email).state == :off %>
+<% lead = safe_join([ "Signed up on ", local_time_tag(@user.created_at, format: :date_only),
+                      confirmed ? ". #{first_name} can sign in." : ". #{first_name} can’t sign in until the email address is confirmed." ]) %>
 
-<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-  <div>
-    <h1 class="text-2xl font-bold text-slate-900 inline-flex items-center gap-2"><%= app_icon(:account, css: "w-6 h-6") %><span>User: <%= @user.email %></span></h1>
-    <p class="text-slate-600 text-sm mt-1">Manage confirmation, deletion, and inspect ownership/activity.</p>
-  </div>
-  <%= link_to admin_users_path, class: "btn-ghost shrink-0 inline-flex items-center gap-2", aria: { label: "Back to users" } do %>
-    <%= app_icon(:arrow_left) %><span class="hidden sm:inline">Back to users</span>
-  <% end %>
-</div>
-
-<div class="rounded-xl bg-white border border-slate-200 shadow-sm p-6 mb-6">
-  <p class="kicker mb-3 inline-flex items-center gap-1.5"><%= app_icon(:account, css: "w-3.5 h-3.5") %><span>Profile</span></p>
-  <dl class="event-meta-list mb-4">
-    <dt>User ID</dt>
-    <dd><code class="text-xs break-all"><%= @user.uuid %></code></dd>
-    <dt>Name</dt>
-    <dd><%= @user.name.presence || "—" %></dd>
-    <dt>Email</dt>
-    <dd><%= @user.email %></dd>
-    <dt>Joined</dt>
-    <dd><%= local_time_tag(@user.created_at, format: :long) %></dd>
-    <dt>Status</dt>
-    <dd>
-      <% if @user.confirmed? %>
-        <span class="pill">Confirmed</span>
-      <% else %>
-        <span class="pill bg-amber-50 text-amber-800 border-amber-200">Pending confirmation</span>
-      <% end %>
-    </dd>
-  </dl>
-
-  <% unless @user.confirmed? %>
-    <div class="flex flex-wrap gap-2 mt-4 pt-4 border-t border-slate-200">
-      <%= button_to "Confirm user",
-                    confirm_admin_user_path(@user),
-                    method: :patch,
-                    class: "btn-resolve inline-flex items-center gap-2" do %>
-        <%= app_icon(:check) %><span>Confirm user</span>
-      <% end %>
-      <%= button_to "Resend confirmation",
-                    resend_confirmation_admin_user_path(@user),
-                    method: :post,
-                    class: "btn-ghost inline-flex items-center gap-2" do %>
-        <%= app_icon(:upload) %><span>Resend confirmation</span>
-      <% end %>
-    </div>
-  <% end %>
-
-  <% if @user != current_user %>
-    <div class="flex flex-wrap gap-2 mt-4 pt-4 border-t border-slate-200">
-      <%= button_to admin_user_path(@user),
-                    method: :delete,
-                    class: "btn-ghost text-red-600 border-red-300 hover:bg-red-50 inline-flex items-center gap-2",
-                    form: { data: { turbo_confirm: "Delete this user and all owned data permanently?" } } do %>
-        <%= app_icon(:warning) %><span>Delete user</span>
-      <% end %>
-    </div>
-  <% end %>
-</div>
-
-<div class="rounded-xl bg-white border border-slate-200 shadow-sm p-6 mb-6">
-  <p class="kicker mb-3 inline-flex items-center gap-1.5"><%= app_icon(:projects, css: "w-3.5 h-3.5") %><span>Owned projects (<%= @owned_projects.size %>)</span></p>
-  <% if @owned_projects.any? %>
-    <ul class="space-y-1.5">
-      <% @owned_projects.each do |project| %>
-        <li><%= link_to project.name, settings_project_path(project), class: "inline-link" %></li>
-      <% end %>
-    </ul>
-  <% else %>
-    <p class="text-slate-600 text-sm">No owned projects.</p>
-  <% end %>
-</div>
-
-<div class="rounded-xl bg-white border border-slate-200 shadow-sm p-6 mb-6">
-  <p class="kicker mb-3 inline-flex items-center gap-1.5"><%= app_icon(:users, css: "w-3.5 h-3.5") %><span>Shared projects (<%= @shared_projects.size %>)</span></p>
-  <% if @shared_projects.any? %>
-    <ul class="space-y-1.5">
-      <% @shared_projects.each do |project| %>
-        <li><%= link_to project.name, settings_project_path(project), class: "inline-link" %></li>
-      <% end %>
-    </ul>
-  <% else %>
-    <p class="text-slate-600 text-sm">No shared projects.</p>
-  <% end %>
-</div>
-
-<div class="rounded-xl bg-white border border-slate-200 shadow-sm p-6">
-  <p class="kicker mb-3 inline-flex items-center gap-1.5"><%= app_icon(:key, css: "w-3.5 h-3.5") %><span>API keys held by this user (<%= @api_keys.size %>)</span></p>
-  <% if @api_keys.any? %>
-    <%= responsive_scroll_region do %>
-      <table class="inbox-table min-w-full">
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Project</th>
-            <th>Created</th>
-            <th>Last used</th>
-          </tr>
-        </thead>
-        <tbody>
-          <% @api_keys.each do |api_key| %>
-            <tr class="inbox-row">
-              <td class="text-slate-900"><%= api_key.name %></td>
-              <td><%= link_to api_key.project.name, project_path(api_key.project), class: "inline-link" %></td>
-              <td class="text-slate-600"><%= local_time_tag(api_key.created_at, format: :date_only) %></td>
-              <td class="text-slate-600"><%= api_key.last_used_at ? local_time_tag(api_key.last_used_at) : "Never" %></td>
-            </tr>
-          <% end %>
-        </tbody>
-      </table>
+<%= settings_frame(navigation: instance_navigation, title: @user.name.presence || @user.email,
+                   crumbs: [ [ Admin::SettingsController::AREA, admin_root_path ], [ "Users", admin_users_path ], [ @user.email, nil ] ],
+                   lead: lead,
+                   badge: confirmed ? (settings_pill("Logister admin") if logister_admin?(@user)) : settings_pill("Awaiting confirmation", tone: :warning)) do %>
+  <% unless confirmed %>
+    <%= settings_next_step(title: "Confirm this account",
+                           text: email_off ? "Email isn’t set up, so the confirmation email can’t arrive. Confirm the address yourself if you know it is theirs." : "Do it for them if you know the address is theirs, or send the email again.") do %>
+      <span class="flex flex-wrap gap-2">
+        <%= button_to "Confirm for #{first_name}", confirm_admin_user_path(@user), method: :patch, class: "st-btn st-btn-primary" %>
+        <% unless email_off %>
+          <%= button_to "Send the email again", resend_confirmation_admin_user_path(@user), method: :post, class: "st-btn st-btn-secondary" %>
+        <% end %>
+      </span>
     <% end %>
-  <% else %>
-    <p class="text-slate-600 text-sm">No API keys.</p>
   <% end %>
-</div>
+
+  <%= settings_group("Account") do %>
+    <%= settings_row("Email", value: @user.email) %>
+    <%= settings_row("Name", value: @user.name.presence || "Not given") %>
+    <%= settings_row("User ID", sub: "Support questions sometimes need it", value: @user.uuid, mono: true) %>
+  <% end %>
+
+  <% owned = @summary.owned_projects %>
+  <% shared = @summary.shared_projects %>
+  <%= settings_group("What #{first_name} has") do %>
+    <% if owned.one? %>
+      <% row = owned.first %>
+      <%= settings_row("Projects they own", value: row.project.name, href: settings_project_path(row.project)) %>
+    <% else %>
+      <%= settings_row("Projects they own", value: owned.empty? ? "None" : number_with_delimiter(owned.size)) %>
+    <% end %>
+    <% if shared.one? %>
+      <% row = shared.first %>
+      <%= settings_row("Projects shared with them", value: "#{row.project.name} · #{row.role_label.downcase}", href: settings_project_path(row.project)) %>
+    <% else %>
+      <%= settings_row("Projects shared with them", value: shared.empty? ? "None" : number_with_delimiter(shared.size)) %>
+    <% end %>
+    <%= settings_row("API keys they hold", value: @summary.api_keys_count.zero? ? "None" : number_with_delimiter(@summary.api_keys_count)) %>
+  <% end %>
+
+  <% if owned.many? %>
+    <%= settings_group("Projects they own") do %>
+      <% owned.each do |row| %>
+        <%= settings_row(row.project.name, value: pluralize(number_with_delimiter(row.issues_count), "issue"), icon: :projects, href: settings_project_path(row.project)) %>
+      <% end %>
+    <% end %>
+  <% end %>
+  <% if shared.many? %>
+    <%= settings_group("Projects shared with them") do %>
+      <% shared.each do |row| %>
+        <%= settings_row(row.project.name, value: row.role_label, icon: :projects, href: settings_project_path(row.project)) %>
+      <% end %>
+    <% end %>
+  <% end %>
+  <% if @api_keys.any? %>
+    <%= settings_group("API keys they hold", note: ("The 20 newest of #{number_with_delimiter(@summary.api_keys_count)}." if @summary.api_keys_count > @api_keys.size)) do %>
+      <% @api_keys.each do |key| %>
+        <%= settings_row(key.name, icon: :key, href: project_path(key.project),
+                         sub: safe_join([ key.project.name, " · created ", local_time_tag(key.created_at, format: :date_only) ]),
+                         value: key.last_used_at ? safe_join([ "Used ", local_time_tag(key.last_used_at) ]) : "Never used") %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <%= render "admin/users/deletion", summary: @summary, user: @user, first_name: first_name %>
+<% end %>

@@ -1,0 +1,16 @@
+<% content_for :title, "Email is set up" %>
+<% to = @recipient || "the address you gave" %>
+<%= settings_finish(title: "Email is set up",
+                    lead: "The server took the first test email. Check that both arrive at #{to}.",
+                    changed: [
+                      ("Email goes out through #{server_in_draft}, from #{sender_in_draft}." if @settings_changed),
+                      "One test email was sent straight to #{to}.",
+                      "A second one is in the job queue. Logister can’t see whether it arrives."
+                    ].compact,
+                    next_steps: [
+                      ("Restart the web and worker processes. Until then, workers send alerts and the second test with the settings they started with." if @settings_changed),
+                      "Confirmations, password resets, invitations and alerts are sent from now on.",
+                      "If only the first test arrives, check Background jobs."
+                    ].compact,
+                    primary: [ "Back to Instance settings", admin_root_path ],
+                    secondary: [ "Review who can sign up", instance_page_path(:sign_up) ]) %>

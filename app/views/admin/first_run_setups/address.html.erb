@@ -1,0 +1,17 @@
+<% content_for :title, "Set up this Logister: Its address" %>
+<%= settings_task_step(title: "Where do people open this Logister?",
+                       lead: "Every link Logister sends uses this address, so it has to be the one other people can open.",
+                       aside: [
+                         [ "Two steps", "First the address, then Redis and the workers. Email, storage and the rest can wait." ],
+                         [ "Behind a proxy?", "Type the public address, not the one inside your network." ]
+                       ]) do %>
+  <% if @check_words %>
+    <%= settings_banner("The address can’t be used", "#{@check_words.reason} Nothing was saved.", tone: :danger, focus: true) %>
+  <% end %>
+  <%= form_with url: admin_first_run_setup_step_path("address"), method: :patch, class: "st-form",
+                data: settings_draft_data(dirty: @errors.any?, within: admin_first_run_setup_path) do %>
+    <%= render "admin/settings_task/field", key: "general.public_url", first_error: true %>
+    <%= settings_leave_dialog(text: "What you typed on this step has not been saved.") %>
+    <%= settings_task_footer(primary: "Continue to Background jobs") %>
+  <% end %>
+<% end %>

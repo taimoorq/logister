@@ -1,0 +1,23 @@
+<% content_for :title, "Set up the GitHub App: The App" %>
+<% first = @errors.keys.first %>
+<%= settings_task_step(title: "Which GitHub App should Logister use?",
+                       lead: "With it, projects show the source code behind an error and open GitHub issues.",
+                       aside: [
+                         [ "No App yet?", "In GitHub, open Settings, then Developer settings, then GitHub Apps, and create one." ],
+                         [ "Webhook address", "Paste the address below into the App’s webhook field in GitHub." ]
+                       ]) do %>
+  <%= form_with url: admin_github_setup_step_path("app"), method: :patch, class: "st-form",
+                data: settings_draft_data(dirty: !draft.empty? || @errors.any?, within: admin_github_setup_path) do %>
+    <%= render "admin/settings_task/field", key: "github.app_id", first_error: first == "github.app_id" %>
+    <%= render "admin/settings_task/field", key: "github.app_slug", first_error: first == "github.app_slug" %>
+    <div class="st-field" data-controller="copy" data-copy-text-value="<%= github_webhook_address %>">
+      <div class="flex items-center justify-between gap-3">
+        <span class="st-label">Webhook address for GitHub</span>
+        <button type="button" class="st-btn st-btn-sm st-btn-secondary" data-action="copy#copy"><span data-copy-target="buttonLabel">Copy</span><span class="sr-only"> the webhook address</span></button>
+      </div>
+      <code class="break-all rounded-lg border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-3 py-2.5 text-sm"><%= github_webhook_address %></code>
+    </div>
+    <%= settings_leave_dialog(text: "What you typed in this task has not been saved.") %>
+    <%= settings_task_footer(primary: "Continue to Keys", cancel: [ "Cancel", instance_page_path(:github) ], hint: "Nothing is saved until GitHub accepts the App.") %>
+  <% end %>
+<% end %>

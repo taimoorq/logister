@@ -1,0 +1,26 @@
+<% content_for :title, "#{@page.title} · Instance settings" %>
+<% settings = InstanceSettingsPage.new(@page, overview: instance_overview) %>
+
+<%= settings_frame(navigation: instance_navigation,
+                   title: settings.title,
+                   lead: settings.lead,
+                   badge: instance_state_pill(settings.row),
+                   action: (link_to("Send a test email", admin_email_test_path, class: "st-btn st-btn-secondary") if @page.key == :email && settings.row.state != :off)) do %>
+  <%= render "admin/settings_pages/refusal", form: @form if @form.errors.any? %>
+
+  <div id="instance_check_result" class="empty:hidden"><%= render "admin/settings_pages/check_result", words: @check_words, passed: @check_passed || false, details: @check_details if @check_words %></div>
+
+  <%= form_with url: instance_page_path(@page.key), method: :patch, id: InstanceSettingsHelper::DRAFT_FORM_ID, class: "contents",
+                data: instance_draft_data(dirty: @form.errors.any?) do %>
+    <%= settings_draft_bar(discard_path: instance_page_path(@page.key), dirty: @form.errors.any?) %>
+    <%= settings_leave_dialog %>
+  <% end %>
+
+  <% check_first = InstanceSettingsHelper::CHECK_FIRST.include?(@page.key) %>
+  <%= render "admin/settings_pages/check", page: @page if check_first && settings.row.state != :off %>
+  <%= render "admin/settings_pages/body/#{@page.key}", settings: settings, form: @form %>
+  <%= render "admin/settings_pages/environment_note", settings: settings %>
+  <%= render "admin/settings_pages/check", page: @page if !check_first && InstanceSettingsHelper::CHECKS.key?(@page.key) %>
+  <%= render "admin/settings_pages/findings", details: settings.check_details unless @check_words %>
+  <%= render "admin/settings_pages/changes", settings: settings %>
+<% end %>

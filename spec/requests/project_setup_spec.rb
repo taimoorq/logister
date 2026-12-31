@@ -70,7 +70,7 @@ RSpec.describe "Project setup hub", type: :request do
       expect(alerts["data-setup-state"]).to eq("blocked")
       expect(alerts["data-setup-owner"]).to eq("instance_admin")
       expect(alerts.text).to include("Outbound email", "Logister admin", "Copy link for admin")
-      expect(alerts.at_css("[data-controller='copy']")["data-copy-text-value"]).to end_with("/admin/installation/email")
+      expect(alerts.at_css("[data-controller='copy']")["data-copy-text-value"]).to end_with("/admin/email")
     end
 
     it "lets a member who is not a manager see setup without manager actions" do

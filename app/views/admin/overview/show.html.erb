@@ -1,0 +1,33 @@
+<% content_for :title, "Instance settings" %>
+<% next_step = instance_overview.next_step unless @finish_setup %>
+
+<%= settings_frame(navigation: instance_navigation,
+                   title: "Instance settings",
+                   lead: instance_overview.sentence,
+                   badge: settings_pill(instance_overview.state_label, tone: instance_overview.state == :working ? :success : :warning)) do %>
+  <% if @finish_setup %>
+    <%= settings_next_step(title: "Finish setting up this Logister",
+                           text: "Check its address and its background jobs once. Until then, every other page brings you back here.") do %>
+      <%= link_to "Continue setup", admin_first_run_setup_path, class: "st-btn st-btn-primary" %>
+    <% end %>
+  <% elsif next_step %>
+    <%= settings_next_step(title: next_step.title, text: next_step.reason) do %>
+      <%= link_to next_step.button_label, instance_page_path(next_step.page), class: "st-btn st-btn-primary" %>
+    <% end %>
+  <% end %>
+
+  <% instance_overview.groups.each do |group| %>
+    <%= settings_group(group.title) do %>
+      <% group.pages.each do |page| %>
+        <%= settings_row(page.title, value: page.value, href: instance_page_path(page.key), icon: Admin::SettingsController::PAGE_ICONS.fetch(page.key)) do %>
+          <%= instance_state_pill(page) %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <p class="flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-[0.8125rem] text-[var(--app-muted)]">
+    <%= settings_lock_tag %>
+    <span>marks a setting that your deploy’s environment controls. You change it there.</span>
+  </p>
+<% end %>

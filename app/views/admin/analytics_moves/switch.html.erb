@@ -1,0 +1,26 @@
+<% content_for :title, "Move dashboards to ClickHouse: Switch" %>
+<% copied, all = check_facts.values_at("clickhouse_events", "postgres_events").map(&:to_i) %>
+<%= settings_task_step(title: "Switch dashboards to ClickHouse",
+                       lead: "The copy passed its check. This is the last step.",
+                       aside: [ [ "Switching back", "The Analytics store page can send dashboards back to PostgreSQL or stop using ClickHouse. Nothing is deleted either way." ] ]) do %>
+  <%= render "admin/settings_task/checklist", items: [
+    [ :done, "Tables match what Logister expects" ],
+    [ :done, "Last day copied: #{number_with_delimiter(copied)} of #{number_with_delimiter(all)} events" ],
+    [ :done, "No hour of the last day is missing events" ]
+  ] %>
+  <%= render "admin/analytics_moves/facts", facts: [
+    [ :changes, "Overview, Performance and Explore charts read from ClickHouse for every range that was copied and verified. Other ranges stay on PostgreSQL." ],
+    [ :stays, "PostgreSQL goes on storing events, so you can switch back at any time." ],
+    [ :needs, "A restart of the web and worker processes. Until then dashboards keep reading PostgreSQL." ]
+  ] %>
+  <% if mode_entry.environment_override? %>
+    <%= render "admin/analytics_moves/environment", mode: "read_preferred" %>
+    <%= settings_task_footer(back: [ "Check history", admin_analytics_move_step_path("history") ]) do %>
+      <%= link_to "Back to Analytics store", instance_page_path(:analytics), class: "st-btn st-btn-primary" %>
+    <% end %>
+  <% else %>
+    <%= form_with url: admin_analytics_move_step_path("switch"), method: :patch do %>
+      <%= settings_task_footer(back: [ "Check history", admin_analytics_move_step_path("history") ], primary: "Switch dashboards to ClickHouse") %>
+    <% end %>
+  <% end %>
+<% end %>

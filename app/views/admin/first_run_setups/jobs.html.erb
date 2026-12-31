@@ -1,0 +1,20 @@
+<% content_for :title, "Set up this Logister: Background jobs" %>
+<%= settings_task_step(title: "Check Redis and the workers",
+                       lead: "Workers send alerts and handle what your projects report. They pick their work up from Redis.",
+                       aside: [
+                         [ "No worker running?", "Start one next to the web process: bundle exec sidekiq. The check passes once it is up." ]
+                       ]) do %>
+  <% if @check_words %>
+    <%= settings_banner("Background jobs aren’t ready", "#{@check_words.reason} Nothing was saved.", tone: :danger, focus: true) %>
+  <% end %>
+  <%= form_with url: admin_first_run_setup_step_path("jobs"), method: :patch, class: "st-form",
+                data: settings_draft_data(dirty: !draft.empty? || @errors.any?, within: admin_first_run_setup_path) do %>
+    <%= render "admin/settings_task/field", key: "background_jobs.redis_url", first_error: true,
+               help: "Leave this empty to use Redis on this server. Otherwise type its address, starting with redis:// or rediss://." %>
+    <%= render "admin/settings_task/checklist", items: [ [ :waiting, "Redis answers" ], [ :waiting, "At least one worker is running" ], [ :waiting, "Workers have enough database connections" ] ] %>
+    <%= settings_leave_dialog(text: "What you typed on this step has not been saved.") %>
+    <%= settings_task_footer(back: [ "Its address", admin_first_run_setup_step_path("address") ]) do %>
+      <button type="submit" class="st-btn st-btn-primary" data-turbo-submits-with="Checking…">Check and finish</button>
+    <% end %>
+  <% end %>
+<% end %>

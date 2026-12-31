@@ -1,0 +1,50 @@
+<%# locals: (move:, connected:) %>
+<%# The five tasks of moving dashboards to ClickHouse and how far they have come. %>
+<% current = move.current_step %>
+<% if current.nil? || move.finished? %>
+  <%# Nothing left to do: the sentence at the top of the page says it. %>
+<% elsif !connected %>
+  <%= settings_next_step(title: "Move dashboards to ClickHouse", kicker: "Optional",
+                         text: "Worth it when dashboards are slow with millions of events. Five tasks; PostgreSQL keeps working all the way through.") do %>
+    <%= link_to "Start the move", admin_analytics_move_path, class: "st-btn st-btn-primary" %>
+  <% end %>
+<% else %>
+  <section class="st-group" aria-labelledby="analytics_move_title">
+    <div class="st-rows">
+      <div class="flex flex-col gap-2 px-4 pb-3 pt-4">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 class="m-0 text-base font-semibold text-[var(--app-text)]" id="analytics_move_title">Move dashboards to ClickHouse</h2>
+          <span class="text-sm text-[var(--app-muted)]"><%= move.done_count %> of <%= move.total %> done</span>
+        </div>
+        <div class="h-1.5 overflow-hidden rounded-full bg-[var(--app-neutral-200)]" aria-hidden="true">
+          <div class="h-full rounded-full bg-[var(--app-primary-600)]" style="width: <%= move.done_count * 100 / move.total %>%"></div>
+        </div>
+      </div>
+      <ol class="m-0 list-none border-t border-[var(--app-border)] p-0" role="list">
+        <% move.steps.each do |step| %>
+          <% done = step.number <= move.done_count %>
+          <% now = step == current %>
+          <li class="st-row-item">
+            <%= tag.div class: "st-row", aria: { current: ("step" if now) } do %>
+              <span class="<%= class_names("st-row-lead grid h-7 w-7 place-items-center rounded-full text-[0.8125rem] font-semibold",
+                                           "bg-[var(--app-success-50)] text-[var(--app-success-700)]": done,
+                                           "bg-[var(--app-primary-600)] text-[var(--app-primary-contrast)]": now,
+                                           "border border-[var(--app-border)] text-[var(--app-muted)]": !done && !now) %>">
+                <% if done %><%= settings_glyph(:check, size: 14, stroke: 2.4) %><span class="sr-only">Done: </span><% else %><%= step.number %><% end %>
+              </span>
+              <span class="st-row-text">
+                <span class="<%= class_names("st-row-title", "text-[var(--app-muted)]": !done && !now) %>"><%= step.title %></span>
+                <span class="st-row-sub"><%= analytics_step_words(step, done: done, now: now) %></span>
+              </span>
+              <% if now %>
+                <%= link_to analytics_step_button(step), admin_analytics_move_step_path(analytics_step_slug(step.key)), class: "st-btn st-btn-sm st-btn-primary" %>
+              <% elsif done %>
+                <%= link_to admin_analytics_move_step_path(analytics_step_slug(step.key)), class: "text-sm font-semibold text-[var(--app-primary-700)]" do %>Open<span class="sr-only"> <%= step.title.downcase_first %></span><% end %>
+              <% end %>
+            <% end %>
+          </li>
+        <% end %>
+      </ol>
+    </div>
+  </section>
+<% end %>

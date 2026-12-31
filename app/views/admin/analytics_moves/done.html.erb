@@ -1,0 +1,14 @@
+<% content_for :title, "Dashboards read from ClickHouse" %>
+<%= settings_finish(title: "Restart to finish the switch",
+                    lead: "Dashboards read from ClickHouse as soon as the web and worker processes have restarted.",
+                    changed: [
+                      "Overview, Performance and Explore charts are set to read from ClickHouse.",
+                      "PostgreSQL goes on storing every new event."
+                    ],
+                    next_steps: [
+                      "Restart the web and worker processes now.",
+                      "If ClickHouse stops answering, dashboards read from PostgreSQL until it is back.",
+                      "You can switch back at any time on the Analytics store page."
+                    ],
+                    primary: [ "Back to Instance settings", admin_root_path ],
+                    secondary: [ "Open Analytics store", instance_page_path(:analytics) ]) %>

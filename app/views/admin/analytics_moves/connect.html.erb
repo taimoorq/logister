@@ -1,0 +1,22 @@
+<% content_for :title, "Move dashboards to ClickHouse: Connect" %>
+<%= settings_task_step(title: "Where is your ClickHouse?",
+                       lead: "Logister connects with these details before it saves them.",
+                       aside: [
+                         [ "Nothing changes yet", "Dashboards go on reading from PostgreSQL until the last step." ],
+                         [ "Leaving in the middle", "Each step is saved when it is done. Come back later and continue from there." ]
+                       ]) do %>
+  <% if @check_words %>
+    <%= settings_banner("Logister couldn’t connect to ClickHouse", "#{@check_words.reason} Nothing was saved.", tone: :danger, focus: true) %>
+  <% end %>
+  <% first = @errors.keys.first %>
+  <%= form_with url: admin_analytics_move_step_path("connect"), method: :patch, class: "st-form",
+                data: settings_draft_data(dirty: !draft.empty? || @errors.any?, within: admin_analytics_move_path) do %>
+    <% %w[clickhouse.url clickhouse.database clickhouse.username clickhouse.password].each do |key| %>
+      <%= render "admin/settings_task/field", key: key, first_error: first == key %>
+    <% end %>
+    <%= settings_leave_dialog(text: "What you typed on this step has not been saved.") %>
+    <%= settings_task_footer(cancel: [ "Cancel", instance_page_path(:analytics) ], hint: "Saved once ClickHouse answers.") do %>
+      <button type="submit" class="st-btn st-btn-primary" data-turbo-submits-with="Connecting…">Connect and continue</button>
+    <% end %>
+  <% end %>
+<% end %>

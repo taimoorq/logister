@@ -1,0 +1,83 @@
+<%# locals: (page:, form:, entry:) %>
+<%# A setting whose value is typed. The row shows the value in use and opens to
+    its field, which belongs to the page's draft form through its form attribute.
+    When the deploy's environment controls the setting, opening the row names the
+    variable; the field then holds only a value to fall back on. %>
+<% key = entry.key %>
+<% words = InstanceConfiguration::Wording.for(key) %>
+<% locked = entry.environment_override? %>
+<% error = form.errors[key] %>
+<% field_id = instance_field_id(key) %>
+<% error_id = "#{field_id}_error" %>
+<% help_id = "#{field_id}_help" %>
+<% value = form.field_value(key) %>
+<% draft = InstanceSettingsHelper::DRAFT_FORM_ID %>
+<% field_options = {
+  id: field_id, form: draft,
+  aria: { describedby: [ (error_id if error), help_id ].compact.join(" "), invalid: (true if error) },
+  data: { draft_label: locked ? "the value to fall back on for #{InstanceConfiguration::Wording.in_a_sentence(key)}" : InstanceConfiguration::Wording.in_a_sentence(key) }
+} %>
+
+<li class="st-row-item" id="<%= instance_row_id(key) %>">
+  <%= tag.details class: "group/row", open: error.present? do %>
+    <summary class="st-row st-row-link cursor-pointer list-none hover:bg-[var(--app-surface-subtle)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--app-focus)] [&::-webkit-details-marker]:hidden">
+      <span class="st-row-text">
+        <span class="st-row-title"><%= words.title %></span>
+        <% if words.sub %><span class="st-row-sub"><%= words.sub %></span><% end %>
+      </span>
+      <span class="<%= class_names("st-row-value", "st-row-value-mono": instance_value_is_code?(entry)) %>"><%= instance_row_value(page, entry) %></span>
+      <% if locked %>
+        <span class="st-row-control"><%= settings_lock_tag %></span>
+      <% end %>
+      <%= settings_glyph(:chevron, css: "st-row-chevron transition-transform group-open/row:rotate-90") %>
+    </summary>
+
+    <div class="flex flex-col gap-3 border-t border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-4 py-4">
+      <% if locked %>
+        <p class="m-0 text-sm text-[var(--app-neutral-700)]">
+          Your deploy’s environment sets this with <code class="break-all font-semibold text-[var(--app-text)]"><%= entry.active_environment_key %></code>.
+          Change it there, then restart the web and worker processes.
+          <% if entry.active_environment_key == "LOGISTER_CLICKHOUSE_ENABLED" %>
+            That older variable can only copy new events. To let dashboards read from ClickHouse, replace it with <code>LOGISTER_CLICKHOUSE_MODE</code>.
+          <% end %>
+        </p>
+      <% end %>
+
+      <div class="st-field st-field-narrow">
+        <%= tag.label(locked ? "Value to fall back on" : words.title, for: field_id, class: locked ? "st-label" : "sr-only") %>
+        <%= hidden_field_tag "seen[#{key}]", InstanceSettingsForm.shown_value(entry), id: nil, form: draft unless entry.secret? %>
+        <% case entry.type %>
+        <% when :boolean, :select %>
+          <%= select_tag "settings[#{key}]", options_for_select(instance_draft_options(entry), value), class: "st-select h-11", **field_options %>
+        <% when :textarea_secret %>
+          <%= text_area_tag "settings[#{key}]", nil, rows: 7, class: "st-textarea font-mono text-xs", autocomplete: "off", spellcheck: false, **field_options %>
+        <% when :secret %>
+          <%= password_field_tag "settings[#{key}]", nil, class: "st-input", autocomplete: "new-password", **field_options %>
+        <% else %>
+          <%= text_field_tag "settings[#{key}]", value, class: "st-input", autocomplete: "off", spellcheck: false,
+                             inputmode: ({ integer: "numeric", url: "url" }[entry.type]), **field_options %>
+        <% end %>
+        <%= settings_field_error(error_id, error) %>
+        <span class="st-help" id="<%= help_id %>">
+          <% if locked %>
+            Logister uses it only if the variable is removed.<% if entry.secret? %> <%= entry.saved? ? "One is saved now. Leave this empty to keep it." : "Nothing is saved now." %><% end %>
+          <% else %>
+            <%= words.help %>
+            <% if entry.type == :url || entry.type == :string || entry.type == :integer %>
+              <% default = entry.definition.default %>
+              <% if default.present? %>Leave it empty to go back to <%= InstanceConfiguration::Wording.value_words(entry.definition, default) %>.<% end %>
+            <% end %>
+          <% end %>
+        </span>
+      </div>
+
+      <% if entry.secret? && entry.saved? %>
+        <label class="flex items-center gap-2 text-sm">
+          <%= check_box_tag "clear_keys[]", key, form.clearing?(key), id: "#{field_id}_clear", form: draft, class: "h-4 w-4",
+                            data: { draft_label: "whether #{InstanceConfiguration::Wording.in_a_sentence(key)} is kept" } %>
+          Remove the saved one
+        </label>
+      <% end %>
+    </div>
+  <% end %>
+</li>

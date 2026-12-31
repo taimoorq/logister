@@ -1,0 +1,45 @@
+<% content_for :title, "Move dashboards to ClickHouse: Check history" %>
+<% ready = check_facts["ready_for_reads"] == true %>
+<%= settings_task_step(title: "Copy the history and check it",
+                       lead: "ClickHouse has new events from the moment every process was restarted. The two commands copy what PostgreSQL had before that.",
+                       aside: [
+                         [ "What the check compares", "Every full hour of the last day, event by event. Dashboards about older dates read from PostgreSQL unless those hours were copied and verified too." ],
+                         [ "Copying more than a week", "Run the commands again with earlier dates, a week at a time." ]
+                       ]) do %>
+  <% if @check_words %>
+    <%= settings_banner("ClickHouse isn’t complete yet", "#{@check_words.reason} Dashboards still read from PostgreSQL.", tone: :warning, focus: true) %>
+  <% end %>
+
+  <% if check_facts["postgres_events"] %>
+    <% copied, all = check_facts.values_at("clickhouse_events", "postgres_events").map(&:to_i) %>
+    <%= render "admin/settings_task/checklist", items: [
+      [ copied >= all ? :done : :waiting, "Last day: #{number_with_delimiter(copied)} of #{number_with_delimiter(all)} events are in ClickHouse" ],
+      [ check_facts["coverage_gap_count"].to_i.zero? ? :done : :waiting, check_facts["coverage_gap_count"].to_i.zero? ? "No hour is missing events" : "#{pluralize(number_with_delimiter(check_facts["coverage_gap_count"]), "hour")} still missing events" ],
+      [ ready ? :done : :waiting, ready ? "Everything the check compared matches" : "Not ready for dashboards yet" ]
+    ] %>
+  <% else %>
+    <%= settings_banner("Restart the web and worker processes first", "Then run these two commands where Logister runs, and check again.", tone: :info) %>
+  <% end %>
+
+  <% unless ready %>
+    <% clickhouse_backfill_commands.each do |label, command| %>
+      <div class="st-field" data-controller="copy" data-copy-text-value="<%= command %>">
+        <div class="flex items-center justify-between gap-3">
+          <span class="st-label"><%= label %></span>
+          <button type="button" class="st-btn st-btn-sm st-btn-secondary" data-action="copy#copy"><span data-copy-target="buttonLabel">Copy</span><span class="sr-only"> the command for <%= label.downcase_first %></span></button>
+        </div>
+        <pre class="m-0 overflow-x-auto rounded-lg border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-3 py-2.5 text-xs"><code><%= command %></code></pre>
+      </div>
+    <% end %>
+    <p class="st-help m-0">They copy the last 7 days. Use a later first date if PostgreSQL no longer has every event since then.</p>
+  <% end %>
+
+  <%= form_with url: admin_analytics_move_step_path("history"), method: :patch do %>
+    <%= settings_task_footer(back: [ "Copy new events", admin_analytics_move_step_path("copy") ], hint: ("The check changes nothing." unless ready)) do %>
+      <span class="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row sm:items-center">
+        <button type="submit" class="<%= class_names("st-btn", ready ? "st-btn-quiet" : "st-btn-primary") %>" data-turbo-submits-with="Checking…"><%= check_facts["postgres_events"] ? "Check again" : "Check the history" %></button>
+        <% if ready %><%= link_to "Continue to Switch", admin_analytics_move_step_path("switch"), class: "st-btn st-btn-primary" %><% end %>
+      </span>
+    <% end %>
+  <% end %>
+<% end %>

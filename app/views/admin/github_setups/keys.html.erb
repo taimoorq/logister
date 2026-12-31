@@ -1,0 +1,23 @@
+<% content_for :title, "Set up the GitHub App: Keys" %>
+<% first = @errors.keys.first %>
+<%= settings_task_step(title: "How does GitHub know it is you?",
+                       lead: "Both are on the App’s settings page in GitHub. Logister asks GitHub to accept the key, then saves everything.",
+                       aside: [
+                         [ "Private key", "Press Generate a private key in GitHub. It downloads a .pem file: open it and paste all of it." ],
+                         [ "Webhook secret", "Make up a long random one, set it in GitHub and type the same one here." ]
+                       ]) do %>
+  <% if @check_words %>
+    <%= settings_banner("GitHub didn’t accept the App", "#{@check_words.reason} Nothing was saved.", tone: :danger, focus: true) do %>
+      <%= link_to "Back to The App", admin_github_setup_step_path("app"), class: "st-btn st-btn-sm st-btn-secondary" %>
+    <% end %>
+  <% end %>
+  <%= form_with url: admin_github_setup_step_path("keys"), method: :patch, class: "st-form",
+                data: settings_draft_data(dirty: !draft.empty? || @errors.any?, within: admin_github_setup_path) do %>
+    <%= render "admin/settings_task/field", key: "github.private_key", first_error: first == "github.private_key", css: "" %>
+    <%= render "admin/settings_task/field", key: "github.webhook_secret", first_error: first == "github.webhook_secret" %>
+    <%= settings_leave_dialog(text: "What you typed in this task has not been saved.") %>
+    <%= settings_task_footer(back: [ "The App", admin_github_setup_step_path("app") ]) do %>
+      <button type="submit" class="st-btn st-btn-primary" data-turbo-submits-with="Asking GitHub…">Check and save</button>
+    <% end %>
+  <% end %>
+<% end %>

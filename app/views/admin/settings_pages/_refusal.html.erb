@@ -1,0 +1,5 @@
+<%# locals: (form:) %>
+<% count = form.errors.size %>
+<%= settings_banner("Nothing was saved",
+                    count == 1 ? "One value needs a change. It is open below: fix it, then save again." : "#{count} values need a change. They are open below: fix them, then save again.",
+                    tone: :danger, focus: true) %>

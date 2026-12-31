@@ -185,7 +185,7 @@ RSpec.describe "Setup prompts in empty sections", type: :request do
 
       expect(prompt("alerts")).to be_present
       expect(prompt("alerts").text).to include("Outbound email", "Logister admin")
-      expect(prompt("alerts").at_css("[data-controller='copy']")["data-copy-text-value"]).to end_with("/admin/installation/email")
+      expect(prompt("alerts").at_css("[data-controller='copy']")["data-copy-text-value"]).to end_with("/admin/email")
     end
 
     it "stays quiet when email works and alerts are on" do

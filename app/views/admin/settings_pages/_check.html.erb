@@ -1,0 +1,9 @@
+<%# locals: (page:) %>
+<%# Sends the draft form, so it checks what is typed on the page, saved or not. %>
+<% label, detail = InstanceSettingsHelper::CHECKS.fetch(page.key) %>
+<%= settings_group do %>
+  <%= settings_row(label, sub: detail) do %>
+    <button type="submit" form="<%= InstanceSettingsHelper::DRAFT_FORM_ID %>" name="operation" value="check"
+            class="st-btn st-btn-sm st-btn-secondary" data-turbo-submits-with="Checking…">Check<span class="sr-only">: <%= label.downcase_first %></span></button>
+  <% end %>
+<% end %>

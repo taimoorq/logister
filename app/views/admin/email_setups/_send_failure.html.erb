@@ -1,0 +1,21 @@
+<%# locals: (failure:) %>
+<%# The check passed and the settings are in use, but a test email did not go out. %>
+<% if failure == InstanceConfiguration::EmailTest::NOT_QUEUED %>
+  <%= settings_banner("The second test couldn’t be added to the job queue",
+                      "The first email was sent, so these settings are saved and work. Alerts go through the job queue, so check background jobs, then test again.",
+                      tone: :warning, focus: true) do %>
+    <%= link_to "Open Background jobs", instance_page_path(:jobs), class: "st-btn st-btn-sm st-btn-secondary" %>
+  <% end %>
+<% elsif InstanceConfiguration::PreviousEmailSettings.usable? %>
+  <%= settings_banner("The test email wasn’t sent",
+                      "The new settings are saved and in use. Put back the ones you had, or fix these and test again.",
+                      tone: :warning, focus: true) do %>
+    <%= button_to "Put previous settings back", admin_email_restore_path, class: "st-btn st-btn-sm st-btn-secondary" %>
+  <% end %>
+<% else %>
+  <%= settings_banner("The test email wasn’t sent",
+                      "The server took the sign-in but not the email. The settings are saved and in use. Check that the sender address is verified with your provider, then test again.",
+                      tone: :warning, focus: true) do %>
+    <%= link_to "Back to Server", admin_email_setup_step_path("server"), class: "st-btn st-btn-sm st-btn-secondary" %>
+  <% end %>
+<% end %>

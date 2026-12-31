@@ -1,0 +1,11 @@
+<% content_for :title, "The GitHub App is set up" %>
+<%= settings_finish(title: "The GitHub App is set up",
+                    lead: "GitHub accepted its ID and its private key.",
+                    changed: [ "Logister can sign in to GitHub as your App.", "It is in use now. Nothing has to restart." ],
+                    next_steps: [
+                      "Install the App on the repositories you want in GitHub.",
+                      "Project managers connect a repository in their project’s settings.",
+                      "The webhook secret isn’t tested until GitHub sends its first webhook."
+                    ],
+                    primary: [ "Back to Instance settings", admin_root_path ],
+                    secondary: [ "Open GitHub App", instance_page_path(:github) ]) %>

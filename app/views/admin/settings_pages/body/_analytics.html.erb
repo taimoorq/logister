@@ -1,0 +1,61 @@
+<%# locals: (settings:, form:) %>
+<% move = settings.overview.analytics_move %>
+<% mode = settings.entry("clickhouse.mode") %>
+<% connection = settings.groups.first %>
+<% connected = move.started? || move.done_count.positive? || settings.entry("clickhouse.url").source != :default %>
+
+<%= render "admin/settings_pages/analytics_move", move: move, connected: connected %>
+
+<% if mode.environment_override? %>
+  <%= settings_group("In use") do %>
+    <%= instance_setting_row(settings, form, "clickhouse.mode") %>
+  <% end %>
+<% end %>
+
+<%= settings_group(connection.title) do %>
+  <% connection.setting_keys.each do |key| %>
+    <%= instance_setting_row(settings, form, key) %>
+  <% end %>
+<% end %>
+
+<%= render "admin/settings_pages/advanced", settings: settings, form: form %>
+
+<%= settings_group("Checks and repairs", note: "Neither one changes what dashboards read from.") do %>
+  <%= settings_row("Check ClickHouse", sub: "Reads from ClickHouse and compares the last day with PostgreSQL. It changes nothing.") do %>
+    <button type="submit" form="<%= InstanceSettingsHelper::DRAFT_FORM_ID %>" name="operation" value="check"
+            class="st-btn st-btn-sm st-btn-secondary" data-turbo-submits-with="Checking…">Check<span class="sr-only">: ClickHouse</span></button>
+  <% end %>
+  <%= settings_row("Create or repair the tables", sub: "Adds what is missing in ClickHouse with the saved account. Events that are there stay.") do %>
+    <%= button_to admin_analytics_tables_path, class: "st-btn st-btn-sm st-btn-secondary",
+                  data: { turbo_submits_with: "Repairing…" }, form: { data: instance_draft_first_data } do %>Repair<span class="sr-only"> the tables</span><% end %>
+  <% end %>
+<% end %>
+
+<% if move.started? && !mode.environment_override? %>
+  <%= settings_group("Stop") do %>
+    <% if move.finished? %>
+      <%= settings_row("Read dashboards from PostgreSQL again", sub: "ClickHouse goes on getting a copy of every new event.") do %>
+        <%= button_to admin_analytics_move_step_path("switch"), method: :patch, params: { direction: "back" }, class: "st-btn st-btn-sm st-btn-secondary",
+                      form: { data: instance_draft_first_data(settings_confirm_data("read_from_postgresql", "Read dashboards from PostgreSQL again?")) } do %>Switch back…<% end %>
+      <% end %>
+    <% end %>
+    <%= settings_row("Stop using ClickHouse", sub: "Dashboards read from PostgreSQL, and nothing new is copied.", danger: true) do %>
+      <%= button_to admin_analytics_clickhouse_path, method: :delete, class: "st-btn st-btn-sm st-btn-danger-quiet",
+                    form: { data: instance_draft_first_data(settings_confirm_data("stop_clickhouse", "Stop using ClickHouse?")) } do %>Stop…<% end %>
+    <% end %>
+  <% end %>
+
+  <%= settings_dialog(id: "stop_clickhouse", title: "Stop using ClickHouse?", confirm: "Stop using ClickHouse", cancel: "Keep using it",
+                      facts: [
+                        [ :stops, "New events are no longer copied to ClickHouse." ],
+                        [ :changes, move.finished? ? "Dashboards read from PostgreSQL again after the web and worker processes restart. They can be slower." : "Dashboards already read from PostgreSQL, so they don’t change." ],
+                        [ :stays, "PostgreSQL goes on storing events. What is in ClickHouse stays there, and so do the connection settings. To use it again you have to copy what it missed." ]
+                      ]) %>
+  <% if move.finished? %>
+    <%= settings_dialog(id: "read_from_postgresql", title: "Read dashboards from PostgreSQL again?", confirm: "Switch back", cancel: "Keep ClickHouse", tone: :primary,
+                        facts: [
+                          [ :changes, "Dashboards read from PostgreSQL after the web and worker processes restart. They can be slower." ],
+                          [ :stays, "ClickHouse goes on getting a copy of every new event, so you can switch again later." ]
+                        ]) %>
+  <% end %>
+<% end %>

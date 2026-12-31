@@ -32,10 +32,12 @@ RSpec.describe "Instance setup", type: :request do
     expect(installation).to be_claimed
     expect(installation).to be_onboarding_required
     expect(installation.claimed_by_user).to eq(operator)
-    expect(response).to redirect_to(admin_installation_section_path("general"))
+    expect(response).to redirect_to(admin_first_run_setup_path)
 
     follow_redirect!
-    expect(response.body).to include("General", "Canonical URLs and instance identity")
+    expect(response).to redirect_to(admin_first_run_setup_step_path("address"))
+    follow_redirect!
+    expect(response.body).to include("Where do people open this Logister?", "Your administrator account is ready.")
   end
 
   it "does not store or accept an incorrect setup token" do

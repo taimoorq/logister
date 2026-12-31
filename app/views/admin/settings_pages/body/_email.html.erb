@@ -1,0 +1,31 @@
+<%# locals: (settings:, form:) %>
+<% off = settings.row.state == :off %>
+<% check = settings.row.check %>
+<% ses = settings.mail_provider == "Amazon SES" %>
+
+<% if off %>
+  <%= settings_next_step(title: "Set up email", text: "Three short steps: the server, its sign-in, and a test. Nothing is saved until the check passes.") do %>
+    <%= link_to "Set up email", admin_email_setup_path, class: "st-btn st-btn-primary" %>
+  <% end %>
+<% elsif check&.current? && check.failed? && InstanceConfiguration::PreviousEmailSettings.usable? %>
+  <%= settings_banner("The last test failed", "These settings are saved and in use. Put back the ones you had before, or change them and test again.", tone: :warning) do %>
+    <%= button_to "Put previous settings back", admin_email_restore_path, class: "st-btn st-btn-sm st-btn-secondary", form: { data: instance_draft_first_data } %>
+  <% end %>
+<% end %>
+
+<% server, sign_in = settings.groups %>
+<% change = link_to("Change email settings", admin_email_setup_path) unless off %>
+<%= settings_group(server.title, action: change) do %>
+  <%= settings_row("Provider", value: off ? "None yet" : settings.mail_provider) %>
+  <% (server.setting_keys - (ses ? [] : [ "email.ses_region" ])).each do |key| %>
+    <%= instance_setting_row(settings, form, key) %>
+  <% end %>
+<% end %>
+
+<%= settings_group(sign_in.title) do %>
+  <% sign_in.setting_keys.each do |key| %>
+    <%= instance_setting_row(settings, form, key) %>
+  <% end %>
+<% end %>
+
+<%= render "admin/settings_pages/advanced", settings: settings, form: form, extra_keys: ses ? [] : [ "email.ses_region" ] %>

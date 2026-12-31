@@ -188,7 +188,7 @@ RSpec.describe "Project setup paths", type: :request do
 
       blocked = document.at_css("[data-wizard-blocked='instance']")
       expect(blocked.text).to include("needs your Logister admin", "Outbound email")
-      expect(blocked.at_css("[data-controller='copy']")["data-copy-text-value"]).to end_with("/admin/installation/email")
+      expect(blocked.at_css("[data-controller='copy']")["data-copy-text-value"]).to end_with("/admin/email")
     end
 
     it "gives a Logister admin a direct link" do
@@ -201,7 +201,7 @@ RSpec.describe "Project setup paths", type: :request do
 
       get step_path("team", "alerts")
 
-      expect(document.at_css("[data-wizard-blocked='instance'] a")["href"]).to eq("/admin/installation/email")
+      expect(document.at_css("[data-wizard-blocked='instance'] a")["href"]).to eq("/admin/email")
     end
   end
 

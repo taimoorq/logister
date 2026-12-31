@@ -3,6 +3,8 @@
 class ProjectPurge < ApplicationRecord
   STATUSES = %w[requested tombstoned running awaiting_external verifying completed failed].freeze
   TERMINAL_STATUSES = %w[completed failed].freeze
+  # Stopped before everything was gone. Starting these again is safe.
+  STOPPED_STATUSES = %w[failed awaiting_external].freeze
   # Keep the PostgreSQL control plane (including ownership and the durable
   # recovery handle) until external ClickHouse cleanup has been verified.
   # Redis-derived state remains last so no earlier cleanup can recreate it.

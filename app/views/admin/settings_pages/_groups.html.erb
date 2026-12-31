@@ -1,0 +1,9 @@
+<%# locals: (settings:, form:, only: nil) %>
+<% settings.groups.each do |group| %>
+  <% next if only && !group.key.in?(only) %>
+  <%= settings_group(group.title, note: group.note) do %>
+    <% group.setting_keys.each do |key| %>
+      <%= instance_setting_row(settings, form, key) %>
+    <% end %>
+  <% end %>
+<% end %>

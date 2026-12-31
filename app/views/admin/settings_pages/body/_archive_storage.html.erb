@@ -1,0 +1,15 @@
+<%# locals: (settings:, form:) %>
+<% where, bucket = settings.groups %>
+<% s3 = settings.value("archive_storage.service") == "s3" %>
+<%= settings_group(where.title) do %>
+  <%= instance_setting_row(settings, form, "archive_storage.service") %>
+<% end %>
+
+<%= settings_group(bucket.title, note: s3 ? bucket.note : "Used once archives are kept in an S3 bucket. #{bucket.note}",
+                   action: link_to(s3 ? "Change the bucket" : "Set up S3 storage", admin_archive_storage_setup_path)) do %>
+  <% bucket.setting_keys.each do |key| %>
+    <%= instance_setting_row(settings, form, key) %>
+  <% end %>
+<% end %>
+
+<%= render "admin/settings_pages/advanced", settings: settings, form: form %>

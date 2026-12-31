@@ -35,13 +35,19 @@ class ApplicationController < ActionController::Base
 
   def continue_incomplete_installation
     return unless user_signed_in? && admin_user?
-    return if controller_path.start_with?("admin/installation") || controller_path == "instance_setup"
+    return if finishes_installation?
     return if devise_controller?
 
     installation = Installation.current_if_available
     return unless installation&.claimed? && installation.onboarding_required? && !installation.complete?
 
-    redirect_to admin_installation_path, alert: "Finish the required installation checks before continuing."
+    redirect_to admin_first_run_setup_path, alert: "Finish the required installation checks before continuing."
+  end
+
+  # Claiming the installation, its setup and the instance settings stay open
+  # until setup is finished. The users pages wait like the rest of Logister.
+  def finishes_installation?
+    controller_path == "instance_setup" || (controller_path.start_with?("admin/") && controller_path != "admin/users")
   end
 
   def nav_active_projects

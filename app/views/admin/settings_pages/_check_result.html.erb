@@ -1,0 +1,5 @@
+<%# locals: (words:, passed:, details: {}) %>
+<div class="flex flex-col gap-3">
+  <%= settings_banner(words.title, words.detail, tone: passed ? :success : :danger, focus: true) %>
+  <%= render "admin/settings_pages/findings", details: details %>
+</div>

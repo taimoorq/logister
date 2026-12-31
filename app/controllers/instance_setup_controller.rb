@@ -42,7 +42,7 @@ class InstanceSetupController < ApplicationController
     end
 
     sign_in(@user)
-    redirect_to admin_installation_section_path("general"), notice: "Administrator account created. Start with the canonical instance settings."
+    redirect_to admin_first_run_setup_path, notice: "Your administrator account is ready. Two short checks are left."
   rescue ActiveRecord::RecordInvalid
     @setup_token_available = setup_token.present?
     render :new, status: :unprocessable_content

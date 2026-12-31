@@ -1,0 +1,27 @@
+<%# locals: (details:) %>
+<%# What a check measured, for whoever has to find out more. It holds no secret
+    and no text of an error, only the kind of error. %>
+<% findings = check_findings(details) %>
+<% if findings.any? %>
+  <section class="st-group">
+    <div class="st-rows">
+      <details class="group/findings">
+        <summary class="st-row st-row-link cursor-pointer list-none hover:bg-[var(--app-surface-subtle)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--app-focus)] [&::-webkit-details-marker]:hidden">
+          <span class="st-row-text">
+            <span class="st-row-title">What the check found</span>
+            <span class="st-row-sub">The measurements behind the result, for support questions</span>
+          </span>
+          <%= settings_glyph(:chevron, css: "st-row-chevron rotate-90 transition-transform group-open/findings:-rotate-90") %>
+        </summary>
+        <dl class="m-0 grid gap-x-6 gap-y-3 border-t border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-4 py-4 text-xs sm:grid-cols-2">
+          <% findings.each do |label, words| %>
+            <div class="min-w-0">
+              <dt class="font-semibold text-[var(--app-muted)]"><%= label %></dt>
+              <dd class="m-0 mt-0.5 break-words"><%= words %></dd>
+            </div>
+          <% end %>
+        </dl>
+      </details>
+    </div>
+  </section>
+<% end %>

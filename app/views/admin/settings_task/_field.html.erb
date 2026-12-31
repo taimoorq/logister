@@ -1,0 +1,42 @@
+<%# locals: (key:, first_error: false, choices: nil, help: nil, css: "st-field-narrow", label: nil) %>
+<%# One setting typed in a task. A setting the environment controls is shown with
+    its value and the variable to change, and cannot be typed. A secret never
+    comes back from the server; the help line says when one is already kept. %>
+<% entry = InstanceConfiguration.entry(key) %>
+<% words = InstanceConfiguration::Wording.for(key) %>
+<% locked = entry.environment_override? %>
+<% error = field_error(key) %>
+<% id = instance_field_id(key) %>
+<% error_id = "#{id}_error" %>
+<% help_id = "#{id}_help" %>
+<% kept = entry.secret? && (draft.typed?(key) || (entry.saved? && !locked)) %>
+<% options = { id: id, disabled: locked, aria: { describedby: [ (error_id if error), help_id ].compact.join(" "), invalid: (true if error) } } %>
+
+<div class="st-field <%= css %>">
+  <label class="st-label flex items-center gap-2" for="<%= id %>"><%= label || words.title %><% if locked %> <%= settings_lock_tag %><% end %></label>
+
+  <% if locked %>
+    <%= text_field_tag nil, InstanceConfiguration::Wording.value(entry), class: "st-input disabled:bg-[var(--app-surface-subtle)] disabled:text-[var(--app-muted)]", **options %>
+  <% elsif choices %>
+    <%= select_tag "settings[#{key}]", options_for_select(choices, field_value(key)), class: "st-select h-11 w-full", **options %>
+  <% elsif entry.type == :textarea_secret %>
+    <%= text_area_tag "settings[#{key}]", nil, rows: 7, class: "st-textarea font-mono text-xs", autocomplete: "off", spellcheck: false, **options %>
+  <% elsif entry.secret? %>
+    <%= password_field_tag "settings[#{key}]", nil, class: "st-input", autocomplete: "new-password", **options %>
+  <% else %>
+    <%= text_field_tag "settings[#{key}]", field_value(key), class: "st-input", autocomplete: "off", spellcheck: false,
+                       inputmode: ({ integer: "numeric", url: "url" }[entry.type]), **options %>
+  <% end %>
+
+  <%= settings_field_error(error_id, error, focus: first_error) %>
+
+  <span class="st-help" id="<%= help_id %>">
+    <% if locked %>
+      Your environment sets this with <code class="break-all"><%= entry.active_environment_key %></code>. Change it there and restart to edit it here.
+    <% elsif kept %>
+      <%= draft.typed?(key) ? "The one you typed is kept. Leave this empty to use it, or type another." : "One is saved. Leave this empty to keep it." %>
+    <% else %>
+      <%= help || words.help.to_s.delete_suffix(InstanceConfiguration::Wording::KEPT_SECRET_HELP).strip %>
+    <% end %>
+  </span>
+</div>

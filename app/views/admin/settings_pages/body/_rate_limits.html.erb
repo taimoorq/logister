@@ -1,0 +1,20 @@
+<%# locals: (settings:, form:) %>
+<%= render "admin/settings_pages/groups", settings: settings, form: form %>
+
+<% overrides = InstanceConfiguration::ProjectRateLimitOverrides.all %>
+<%= settings_group("Projects with their own limit", note: "A limit is set, changed or cleared in the project’s own settings.") do %>
+  <% overrides.each do |row| %>
+    <% set_by = row.set_at ? safe_join([ "Set by #{person_name(row.set_by)} on ", local_time_tag(row.set_at, format: :date_only) ]) : "Set in the project’s settings" %>
+    <%= settings_row(row.project.name, sub: safe_join([ set_by, ("archived" if row.project.archived?) ].compact, " · "), value: row.limit_words, icon: :projects,
+                     href: project_rate_limit_page_path(row.project)) %>
+  <% end %>
+  <% others = Project.active.where.not(id: overrides.map { |row| row.project.id }).order(:name).pluck(:name, :uuid) %>
+  <% if others.any? %>
+    <%= settings_row("Set a limit for a project", sub: overrides.empty? ? "No project has its own limit yet." : "Opens that project’s settings.") do %>
+      <%= form_with url: admin_project_rate_limit_path, method: :get, class: "flex flex-wrap items-center gap-2" do %>
+        <%= select_tag :project_uuid, options_for_select(others), class: "st-select max-w-56", aria: { label: "Project" } %>
+        <button type="submit" class="st-btn st-btn-sm st-btn-secondary">Open<span class="sr-only"> its settings</span></button>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>

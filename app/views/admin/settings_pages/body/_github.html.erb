@@ -1,0 +1,20 @@
+<%# locals: (settings:, form:) %>
+<% app = settings.groups.first %>
+<% off = settings.row.state == :off %>
+<% if off %>
+  <%= settings_next_step(title: "Set up the GitHub App", text: "Projects can then show the source code behind an error and open GitHub issues.") do %>
+    <%= link_to "Set up the GitHub App", admin_github_setup_path, class: "st-btn st-btn-primary" %>
+  <% end %>
+<% end %>
+
+<%= settings_group(app.title, action: (link_to("Change the App", admin_github_setup_path) unless off)) do %>
+  <% app.setting_keys.each do |key| %>
+    <%= instance_setting_row(settings, form, key) %>
+  <% end %>
+<% end %>
+
+<%= settings_group("What GitHub needs to know", note: "Paste this on the App’s settings page in GitHub.") do %>
+  <%= settings_row("Webhook address", value: github_webhook_address, mono: true) %>
+<% end %>
+
+<%= render "admin/settings_pages/advanced", settings: settings, form: form %>
