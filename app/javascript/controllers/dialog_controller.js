@@ -11,13 +11,22 @@ export function askDialog(dialog) {
     const opener = document.activeElement
 
     dialog.addEventListener("close", () => {
-      if (opener && opener.isConnected && typeof opener.focus === "function") opener.focus()
+      returnFocus(opener)
       resolve(dialog.returnValue === "confirm")
     }, { once: true })
 
     dialog.returnValue = ""
     dialog.showModal()
   })
+}
+
+// The browser gives focus back itself as the dialog closes, and reports the
+// close a moment later. By then focus may be in a field someone went on to, so
+// it is only moved when it was left nowhere.
+function returnFocus(opener) {
+  if (document.activeElement && document.activeElement !== document.body) return
+
+  if (opener && opener.isConnected && typeof opener.focus === "function") opener.focus()
 }
 
 // Turbo asks this before it submits a form that carries data-turbo-confirm. A

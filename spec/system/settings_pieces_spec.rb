@@ -172,6 +172,23 @@ RSpec.describe "Settings pieces in a browser", type: :system do
       expect(severe_console_messages).to be_empty
     end
 
+    it "leaves focus in a field that was reached before the browser reported the close" do
+      visit dev_settings_kit_page_path
+      fill_in "Name", with: "Harbor API v2"
+      within("nav.st-nav") { click_link "API keys" }
+      expect(page).to have_css("dialog#settings_leave_dialog[open]")
+
+      focused = page.evaluate_async_script(<<~JS)
+        const done = arguments[arguments.length - 1]
+        const dialog = document.querySelector("#settings_leave_dialog")
+        dialog.addEventListener("close", () => requestAnimationFrame(() => done(document.activeElement.id)), { once: true })
+        dialog.close("cancel")
+        document.querySelector("#draft_name").focus()
+      JS
+
+      expect(focused).to eq("draft_name")
+    end
+
     it "does not ask when nothing changed, or when the draft is being saved" do
       visit dev_settings_kit_page_path
       within("nav.st-nav") { click_link "API keys" }
