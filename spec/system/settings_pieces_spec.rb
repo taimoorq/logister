@@ -314,6 +314,15 @@ RSpec.describe "Settings pieces in a browser", type: :system do
       expect(page).to have_css("h1.st-task-title:focus", text: "production-worker is ready")
     end
 
+    # Turbo keeps a message that is still there, so nothing new appears.
+    it "goes back to the message when the same step is refused again" do
+      visit dev_settings_kit_task_path("name")
+      2.times do
+        find_button("Continue to review").send_keys(:enter)
+        expect(page).to have_css(".st-banner-danger:focus", text: "The key has no name yet")
+      end
+    end
+
     it "asks before Exit leaves a step someone typed into" do
       visit dev_settings_kit_task_path("name")
       fill_in "Key name", with: "production-worker"

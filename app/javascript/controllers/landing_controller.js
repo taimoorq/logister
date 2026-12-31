@@ -7,7 +7,18 @@ export default class extends Controller {
   static targets = ["heading", "message"]
 
   connect() {
+    document.addEventListener("turbo:render", this.landAgain)
     if (!this.hasMessageTarget && this.hasHeadingTarget) this.land(this.headingTarget)
+  }
+
+  disconnect() {
+    document.removeEventListener("turbo:render", this.landAgain)
+  }
+
+  // The same refusal twice: a morph keeps the message that is already there, so
+  // it never connects again and focus would stay on the button.
+  landAgain = () => {
+    if (this.hasMessageTarget) this.land(this.messageTarget)
   }
 
   messageTargetConnected(element) {
