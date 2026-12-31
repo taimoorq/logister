@@ -6150,6 +6150,65 @@
     font-size: 0.8125rem;
     font-weight: 600;
   }
+  /* One radio button or checkbox with its explanation, all of it clickable. */
+  .st-options {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .st-options > legend {
+    margin-bottom: 0.5rem;
+    padding: 0;
+  }
+  .st-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.75rem 0.875rem;
+    border: 1px solid var(--app-control-border);
+    border-radius: 0.625rem;
+    background-color: var(--app-surface);
+    cursor: pointer;
+  }
+  .st-option:hover {
+    background-color: var(--app-surface-subtle);
+  }
+  .st-option:has(input:checked) {
+    border-color: var(--app-primary-600);
+    background-color: var(--app-primary-50);
+  }
+  .st-option:has(input:focus-visible) {
+    outline: 2px solid var(--app-focus);
+    outline-offset: 1px;
+  }
+  .st-option:has(input:disabled) {
+    cursor: default;
+    opacity: 0.7;
+  }
+  .st-option input {
+    width: 1.125rem;
+    height: 1.125rem;
+    flex: none;
+    margin: 0.125rem 0 0;
+    accent-color: var(--app-primary-600);
+  }
+  .st-option-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .st-option-text strong {
+    display: block;
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+  .st-option-text .st-help {
+    display: block;
+  }
   .st-card {
     display: flex;
     flex-direction: column;
