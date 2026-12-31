@@ -80,6 +80,24 @@ RSpec.describe "Settings pieces in a browser", type: :system do
       expect(severe_console_messages).to be_empty
     end
 
+    # The browser reports a close on its next frame, which a busy page draws late.
+    it "takes the second answer when it is asked again before the first close was reported" do
+      visit dev_settings_kit_page_path
+      page.execute_script(<<~JS)
+        const dialog = document.getElementById("kit_remove_sam")
+        const [keep, remove] = dialog.querySelectorAll(".st-dialog-actions button")
+        const opener = document.querySelector("form[data-confirm-dialog='kit_remove_sam'] button")
+        opener.click()
+        keep.click()
+        opener.click()
+        requestAnimationFrame(() => requestAnimationFrame(() => remove.click()))
+      JS
+
+      expect(page).to have_css(".st-banner-success", text: "Sam no longer has access to Harbor API")
+      expect(page).to have_no_css("dialog[open]")
+      expect(severe_console_messages).to be_empty
+    end
+
     it "keeps its confirm button locked until the phrase is typed" do
       visit dev_settings_kit_page_path
       click_button "Delete…"

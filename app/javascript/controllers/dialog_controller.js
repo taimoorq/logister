@@ -7,14 +7,22 @@ import { Turbo } from "@hotwired/turbo-rails"
 export function askDialog(dialog) {
   if (dialog.open) return Promise.resolve(false)
 
-  return new Promise((resolve) => {
-    const opener = document.activeElement
+  const opener = document.activeElement
 
-    dialog.addEventListener("close", () => {
+  // The browser reports a close on its next frame. Asked again before that, the
+  // earlier question gets its answer now, so the late report can't answer this one.
+  dialog.dispatchEvent(new Event("close"))
+
+  return new Promise((resolve) => {
+    const closed = () => {
+      if (dialog.open) return
+
+      dialog.removeEventListener("close", closed)
       returnFocus(opener)
       resolve(dialog.returnValue === "confirm")
-    }, { once: true })
+    }
 
+    dialog.addEventListener("close", closed)
     dialog.returnValue = ""
     dialog.showModal()
   })
